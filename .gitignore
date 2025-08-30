@@ -1,0 +1,6 @@
+# Ignore built files
+/target
+/cache
+
+# Ignore package manager lock file
+/foundry.lock

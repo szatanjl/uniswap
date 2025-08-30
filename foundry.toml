@@ -1,0 +1,7 @@
+[profile.default]
+src = "src"
+test = "tests"
+libs = ["lib"]
+out = "target"
+optimizer = true
+optimizer_runs = 1_000_000_000
