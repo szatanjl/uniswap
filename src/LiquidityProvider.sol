@@ -20,6 +20,19 @@ contract LiquidityProvider
 	int24 public MINT_RANGE     = 1397;  // 15%
 	int24 public MINT_THRESHOLD = 953;   // 10%
 
+	struct Prices {
+		uint160 lower;
+		uint160 upper;
+	}
+	Prices public m_prices;
+
+	struct Ticks {
+		int24 lower;
+		int24 upper;
+	}
+	Ticks public m_range;
+	Ticks public m_threshold;
+
 	/// forge-lint: disable-end(mixed-case-variable)
 
 	constructor(address pool, address recipient)
@@ -41,6 +54,8 @@ contract LiquidityProvider
 		POOL = _pool;
 		TOKEN0 = IERC20(_pool.token0());
 		TOKEN1 = IERC20(_pool.token1());
+
+		_recalculateTicks();
 	}
 
 
@@ -60,5 +75,20 @@ contract LiquidityProvider
 		require(SWAP_RANGE > (1 << 96), "LP_CS");
 		require(MINT_RANGE >= MINT_THRESHOLD, "LP_CR");
 		require(MINT_THRESHOLD > 1, "LP_CT");
+	}
+
+
+	function _recalculateTicks() internal
+	{
+		(,int24 tick,,,,,) = POOL.slot0();
+		int24 spacing = POOL.tickSpacing();
+
+		(m_range.lower, m_range.upper) =
+			LPMath.tickRange(tick, spacing, MINT_RANGE);
+		(m_threshold.lower, m_threshold.upper) =
+			LPMath.tickRange(tick, spacing, MINT_THRESHOLD);
+
+		m_prices.lower = TickMath.getSqrtRatioAtTick(m_range.lower);
+		m_prices.upper = TickMath.getSqrtRatioAtTick(m_range.upper);
 	}
 }

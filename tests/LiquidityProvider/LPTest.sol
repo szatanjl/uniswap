@@ -3,7 +3,7 @@ pragma solidity ^0.8.30;
 
 import { Test } from "testing/Test.sol";
 import { TickMath } from "src/LPMath.sol";
-import { LiquidityProvider } from "src/LiquidityProvider.sol";
+import { LiquidityProviderWrapper } from "src/tests/LiquidityProviderWrapper.sol";
 import { Pool } from "src/tests/Pool.sol";
 
 contract LPTest is Test
@@ -14,7 +14,7 @@ contract LPTest is Test
 
 	/// forge-lint: disable-start(mixed-case-variable)
 	Pool POOL;
-	LiquidityProvider LP;
+	LiquidityProviderWrapper LP;
 	/// forge-lint: disable-end(mixed-case-variable)
 
 	function setUp() public
@@ -46,7 +46,7 @@ contract LPTest is Test
 
 		address pool_ = address(POOL.POOL());
 		vm.prank(ADMIN);
-		LP = new LiquidityProvider(pool_, RECIPIENT);
+		LP = new LiquidityProviderWrapper(pool_, RECIPIENT);
 
 		vm.label(address(POOL), "POOL");
 		vm.label(address(LP), "LP");

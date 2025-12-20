@@ -30,12 +30,14 @@ contract TestLiquidityProvider is LPTest
 
 		_assertConsts();
 		_assertConfigurable();
+		_assertVariables();
 	}
 
 	function invariant() public view
 	{
 		_assertConsts();
 		_assertConfigurable();
+		_assertVariables();
 	}
 
 	function _assertConsts() public view
@@ -52,5 +54,31 @@ contract TestLiquidityProvider is LPTest
 		assertGe(LP.SWAP_RANGE(), 1 << 96);
 		assertGe(LP.MINT_RANGE(), LP.MINT_THRESHOLD());
 		assertGt(LP.MINT_THRESHOLD(), 1);
+	}
+
+	function _assertVariables() public view
+	{
+		int24 spacing = LP.POOL().tickSpacing();
+		(uint160 plower, uint160 pupper) = LP.m_prices();
+		(int24 rlower, int24 rupper) = LP.m_range();
+		(int24 tlower, int24 tupper) = LP.m_threshold();
+
+		assertEq(plower, TickMath.getSqrtRatioAtTick(rlower));
+		assertEq(pupper, TickMath.getSqrtRatioAtTick(rupper));
+
+		assertLe(rlower, rupper);
+		assertGe(rlower, TickMath.MIN_TICK);
+		assertLe(rupper, TickMath.MAX_TICK);
+		assertEq(rlower % spacing, 0);
+		assertEq(rupper % spacing, 0);
+
+		assertLe(tlower, tlower);
+		assertGe(tlower, TickMath.MIN_TICK);
+		assertLe(tupper, TickMath.MAX_TICK);
+		assertEq(tlower % spacing, 0);
+		assertEq(tupper % spacing, 0);
+
+		assertLe(rlower, tlower);
+		assertGe(rupper, tupper);
 	}
 }
