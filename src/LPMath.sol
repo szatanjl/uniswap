@@ -129,6 +129,25 @@ library LPMath
 		}
 	}
 
+	function mint(
+		uint256 amount0,
+		uint256 amount1,
+		uint160 priceCur,
+		uint160 priceLower,
+		uint160 priceUpper
+	) internal pure returns (uint256)
+	{
+		(uint256 liquidity0, uint256 liquidity1) = liquidities(
+			amount0,
+			amount1,
+			priceCur,
+			priceLower,
+			priceUpper
+		);
+
+		return Math.min(liquidity0, liquidity1);
+	}
+
 	function _price2(
 		uint256 price1,
 		uint256 price2
