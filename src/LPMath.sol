@@ -5,6 +5,13 @@ import { Math } from "std/contracts/utils/math/Math.sol";
 
 library LPMath
 {
+	function sqrtRatio(uint64 ratio) internal pure returns (uint128)
+	{
+		uint256 one = 1000000;
+		// Cast is safe because sqrt(uint256) = uint128
+		return uint128(Math.sqrt(Math.mulDiv(ratio + one, 1 << 192, one)));
+	}
+
 	function _price2(
 		uint256 price1,
 		uint256 price2
