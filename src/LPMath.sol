@@ -97,6 +97,38 @@ library LPMath
 		}
 	}
 
+	function liquidities(
+		uint256 amount0,
+		uint256 amount1,
+		uint160 priceCur,
+		uint160 priceLower,
+		uint160 priceUpper
+	) internal pure returns (uint256 liquidity0, uint256 liquidity1)
+	{
+		require(priceLower < priceUpper, "LPM_L");
+
+		liquidity0 = liquidity1 = type(uint256).max;
+
+		if (priceCur < priceUpper) {
+			uint256 lower = Math.max(priceCur, priceLower);
+			(uint256 price2, uint8 shr) = _price2(priceUpper, lower);
+			liquidity0 = _satMulDiv(
+				amount0,
+				price2,
+				(priceUpper - lower) << (96 - shr)
+			);
+		}
+
+		if (priceCur > priceLower) {
+			uint256 upper = Math.min(priceCur, priceUpper);
+			liquidity1 = _satShlDiv(
+				amount1,
+				96,
+				upper - priceLower
+			);
+		}
+	}
+
 	function _price2(
 		uint256 price1,
 		uint256 price2
