@@ -66,6 +66,37 @@ library LPMath
 		return (tick - shift) / spacing * spacing + shift;
 	}
 
+	function amounts(
+		uint256 liquidity,
+		uint160 priceCur,
+		uint160 priceLower,
+		uint160 priceUpper
+	) internal pure returns (uint256 amount0, uint256 amount1)
+	{
+		require(priceLower < priceUpper, "LPM_A");
+
+		amount0 = amount1 = 0;
+
+		if (priceCur < priceUpper) {
+			uint256 lower = Math.max(priceCur, priceLower);
+			(uint256 price2, uint8 shr) = _price2(priceUpper, lower);
+			amount0 = _satMulDiv(
+				liquidity,
+				(priceUpper - lower) << (96 - shr),
+				price2
+			);
+		}
+
+		if (priceCur > priceLower) {
+			uint256 upper = Math.min(priceCur, priceUpper);
+			amount1 = _satMulShr(
+				liquidity,
+				upper - priceLower,
+				96
+			);
+		}
+	}
+
 	function _price2(
 		uint256 price1,
 		uint256 price2
