@@ -1,0 +1,99 @@
+// SPDX-License-Identifier: UNLICENSED
+pragma solidity ^0.8.20;
+
+import { SafeCast } from "std/contracts/utils/math/SafeCast.sol";
+import { IUniswapV3Pool } from "uniswap/contracts/interfaces/IUniswapV3Pool.sol";
+import { IUniswapV3MintCallback } from "uniswap/contracts/interfaces/callback/IUniswapV3MintCallback.sol";
+import { IUniswapV3SwapCallback } from "uniswap/contracts/interfaces/callback/IUniswapV3SwapCallback.sol";
+import { IPoolFactory } from "./IPoolFactory.sol";
+import { Token } from "./Token.sol";
+
+contract Pool is IUniswapV3MintCallback, IUniswapV3SwapCallback
+{
+	IUniswapV3Pool public immutable POOL;
+	Token public immutable TOKEN0;
+	Token public immutable TOKEN1;
+
+	constructor(address factory, uint24 fee, int24 spacing, uint160 price_)
+	{
+		TOKEN0 = new Token("TOKEN0");
+		TOKEN1 = new Token("TOKEN1");
+
+		POOL = IUniswapV3Pool(IPoolFactory(factory).create(
+			address(TOKEN0),
+			address(TOKEN1),
+			fee,
+			spacing
+		));
+
+		POOL.initialize(price_);
+	}
+
+	function price() public view returns (uint160)
+	{
+		(uint160 price_,,,,,,) = POOL.slot0();
+		return price_;
+	}
+
+	function maxLiquidityPerTick() public view returns (uint128)
+	{
+		return POOL.maxLiquidityPerTick();
+	}
+
+	function mint(
+		int24 lower,
+		int24 upper,
+		uint128 liquidity_
+	) public returns (uint256, uint256)
+	{
+		return POOL.mint(address(this), lower, upper, liquidity_, "");
+	}
+
+	function burn(
+		int24 lower,
+		int24 upper,
+		uint128 liquidity_
+	) public returns (uint256, uint256)
+	{
+		return POOL.burn(lower, upper, liquidity_);
+	}
+
+	function swap(
+		bool zeroForOne,
+		int256 amount,
+		uint160 priceLimit
+	) public returns (int256, int256)
+	{
+		return POOL.swap(address(this), zeroForOne, amount, priceLimit, "");
+	}
+
+	function uniswapV3MintCallback(
+		uint256 amount0,
+		uint256 amount1,
+		bytes calldata
+	) external override
+	{
+		if (amount0 > 0) {
+			require(TOKEN0.transfer(msg.sender, amount0));
+		}
+		if (amount1 > 0) {
+			require(TOKEN1.transfer(msg.sender, amount1));
+		}
+	}
+
+	function uniswapV3SwapCallback(
+		int256 amount0,
+		int256 amount1,
+		bytes calldata
+	) external override
+	{
+		if (amount0 > 0) {
+			uint256 amount0_ = SafeCast.toUint256(amount0);
+			require(TOKEN0.transfer(msg.sender, amount0_));
+		}
+		if (amount1 > 0) {
+			uint256 amount1_ = SafeCast.toUint256(amount1);
+			require(TOKEN1.transfer(msg.sender, amount1_));
+		}
+	}
+}
