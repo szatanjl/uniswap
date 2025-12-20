@@ -248,6 +248,22 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 		require(MINT_THRESHOLD > 1, "LP_CT");
 	}
 
+	function shouldReallocate() public view returns (bool)
+	{
+		(,int24 tick,,,,,) = POOL.slot0();
+		return tick < m_threshold.lower || tick > m_threshold.upper;
+	}
+
+	function reallocate() public
+	{
+		require(msg.sender == ADMIN, "LP_RA");
+
+		_burn(type(uint256).max);
+		_swap();
+		_recalculateTicks();
+		_mint();
+	}
+
 	function collect() public
 	{
 		require(msg.sender == ADMIN, "LP_COL");
