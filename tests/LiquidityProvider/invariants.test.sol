@@ -29,11 +29,13 @@ contract TestLiquidityProvider is LPTest
 		_setUp(price, spacing);
 
 		_assertConsts();
+		_assertConfigurable();
 	}
 
 	function invariant() public view
 	{
 		_assertConsts();
+		_assertConfigurable();
 	}
 
 	function _assertConsts() public view
@@ -43,5 +45,12 @@ contract TestLiquidityProvider is LPTest
 		assertEq(address(LP.POOL()), address(POOL.POOL()));
 		assertEq(address(LP.TOKEN0()), address(POOL.TOKEN0()));
 		assertEq(address(LP.TOKEN1()), address(POOL.TOKEN1()));
+	}
+
+	function _assertConfigurable() public view
+	{
+		assertGe(LP.SWAP_RANGE(), 1 << 96);
+		assertGe(LP.MINT_RANGE(), LP.MINT_THRESHOLD());
+		assertGt(LP.MINT_THRESHOLD(), 1);
 	}
 }
