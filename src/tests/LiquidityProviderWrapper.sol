@@ -16,8 +16,18 @@ contract LiquidityProviderWrapper is LiquidityProvider
 		return (amount0, amount1);
 	}
 
+	function tryMint() public
+	{
+		POOL.mint(address(this), m_range.lower, m_range.upper, 1, "");
+	}
+
 	function recalculateTicks() public
 	{
 		_recalculateTicks();
+	}
+
+	function mint() public
+	{
+		_mint();
 	}
 }

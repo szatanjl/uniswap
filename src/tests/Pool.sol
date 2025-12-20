@@ -40,11 +40,22 @@ contract Pool is IUniswapV3MintCallback, IUniswapV3SwapCallback
 		return POOL.maxLiquidityPerTick();
 	}
 
+	function liquidity(int24 tick) public view returns (uint128)
+	{
+		(uint128 liquidity_,,,,,,,) = POOL.ticks(tick);
+		return liquidity_;
+	}
+
 	function balanceOf(address account) public view returns (uint256, uint256)
 	{
 		uint256 amount0 = TOKEN0.balanceOf(account);
 		uint256 amount1 = TOKEN1.balanceOf(account);
 		return (amount0, amount1);
+	}
+
+	function balance() public view returns (uint256, uint256)
+	{
+		return balanceOf(address(POOL));
 	}
 
 	function transfer(address to, uint256 amount0, uint256 amount1) public

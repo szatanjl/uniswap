@@ -1,16 +1,21 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.30;
 
+/// forge-lint: disable-start(unused-import)
+import { SafeCast } from "std/contracts/utils/math/SafeCast.sol";
 import { Test } from "testing/Test.sol";
-import { TickMath } from "src/LPMath.sol";
-import { LiquidityProviderWrapper } from "src/tests/LiquidityProviderWrapper.sol";
+import { Math, TickMath } from "src/LPMath.sol";
+import { LiquidityProvider, LiquidityProviderWrapper } from "src/tests/LiquidityProviderWrapper.sol";
 import { Pool } from "src/tests/Pool.sol";
+/// forge-lint: disable-end(unused-import)
 
 contract LPTest is Test
 {
 	address immutable RECIPIENT = vm.addr(1);
 	address immutable ADMIN = vm.addr(2);
 	address immutable FACTORY = deployCode("PoolFactory.sol");
+
+	uint256 constant RANDOM_MINTS = 100;
 
 	/// forge-lint: disable-start(mixed-case-variable)
 	Pool POOL;
@@ -50,5 +55,54 @@ contract LPTest is Test
 
 		vm.label(address(POOL), "POOL");
 		vm.label(address(LP), "LP");
+	}
+
+	function _setUp(uint160 price, uint256 amount0, uint256 amount1) internal
+	{
+		uint256 seed = price ^ amount0 ^ amount1;
+		int24 spacing = int8(seed % 3 == 0 ? 1 : seed % 3 == 1 ? 10 : 60);
+
+		_setUp(price, spacing);
+
+		vm.pauseTracing();
+		vm.pauseGasMetering();
+
+		vm.setSeed(seed);
+
+		uint128 max = POOL.maxLiquidityPerTick() - 1;
+
+		if (seed % 2 != 0) {
+			int24 lower = TickMath.MIN_TICK / spacing * spacing;
+			int24 upper = TickMath.MAX_TICK / spacing * spacing;
+			uint128 liquidity = SafeCast.toUint128(vm.randomUint(0, max));
+			POOL.mint(lower, upper, liquidity);
+		}
+
+		if (seed / 2 % 2 != 0) {
+			int24 limit = TickMath.MAX_TICK / spacing - 1;
+			for (uint256 i = 0; i < RANDOM_MINTS; i++) {
+				int24 lower = SafeCast.toInt24(_randomInt(limit)) * spacing;
+				int24 upper = SafeCast.toInt24(_randomInt(limit)) * spacing;
+				(lower, upper) = lower < upper ? (lower, upper) : (upper, lower);
+				uint128 liquidity = SafeCast.toUint128(vm.randomUint(0, max));
+
+				if (lower < upper &&
+				    POOL.liquidity(lower) <= 0 &&
+				    POOL.liquidity(upper) <= 0) {
+					POOL.mint(lower, upper, liquidity);
+				}
+			}
+		}
+
+		vm.assumeNoRevert();
+		POOL.transfer(address(LP), amount0, amount1);
+
+		vm.resumeGasMetering();
+		vm.resumeTracing();
+	}
+
+	function _randomInt(int256 limit) private view returns (int256)
+	{
+		return SafeCast.toInt256(vm.randomUint(0, SafeCast.toUint256(limit) * 2)) - limit;
 	}
 }

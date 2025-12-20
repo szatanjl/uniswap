@@ -3,9 +3,10 @@ pragma solidity ^0.8.30;
 
 import { IERC20 } from "std/contracts/interfaces/IERC20.sol";
 import { IUniswapV3Pool } from "uniswap/contracts/interfaces/IUniswapV3Pool.sol";
-import { LPMath, TickMath } from "./LPMath.sol";
+import { IUniswapV3MintCallback } from "uniswap/contracts/interfaces/callback/IUniswapV3MintCallback.sol";
+import { LPMath, Math, TickMath } from "./LPMath.sol";
 
-contract LiquidityProvider
+contract LiquidityProvider is IUniswapV3MintCallback
 {
 	address public immutable RECIPIENT;
 	address public immutable ADMIN;
@@ -34,6 +35,15 @@ contract LiquidityProvider
 	Ticks public m_threshold;
 
 	/// forge-lint: disable-end(mixed-case-variable)
+
+	// Mint: cannot mint more liquidity
+	error LP_ML(int24 tickLower, int24 tickUpper);
+	// Mint: callback not called by pool
+	error LP_MP(address sender);
+	// Mint: cannot transfer token0
+	error LP_M0(uint256 amount0, uint256 amount1);
+	// Mint: cannot transfer token1
+	error LP_M1(uint256 amount0, uint256 amount1);
 
 	constructor(address pool, address recipient)
 	{
@@ -109,5 +119,58 @@ contract LiquidityProvider
 
 		m_prices.lower = TickMath.getSqrtRatioAtTick(m_range.lower);
 		m_prices.upper = TickMath.getSqrtRatioAtTick(m_range.upper);
+	}
+
+	function _mint() internal
+	{
+		(uint128 liquidityLower,,,,,,,) = POOL.ticks(m_range.lower);
+		(uint128 liquidityUpper,,,,,,,) = POOL.ticks(m_range.upper);
+		// Cast is safe because max(uint128, uint128) = uint128
+		uint128 max = POOL.maxLiquidityPerTick() -
+			uint128(Math.max(liquidityLower, liquidityUpper));
+
+		require(max > 0, LP_ML(m_range.lower, m_range.upper));
+
+		(uint160 price,,,,,,) = POOL.slot0();
+		uint256 amount0 = TOKEN0.balanceOf(address(this));
+		uint256 amount1 = TOKEN1.balanceOf(address(this));
+
+		uint256 liquidity_ = LPMath.mint(
+			amount0,
+			amount1,
+			price,
+			m_prices.lower,
+			m_prices.upper
+		);
+		// Cast is safe because min(uint256, uint128) = uint128
+		uint128 liquidity = uint128(Math.min(liquidity_, max));
+
+		if (liquidity <= 0) {
+			return;
+		}
+
+		POOL.mint(address(this), m_range.lower, m_range.upper, liquidity, "");
+	}
+
+	function uniswapV3MintCallback(
+		uint256 amount0,
+		uint256 amount1,
+		bytes calldata
+	) external override
+	{
+		require(msg.sender == address(POOL), LP_MP(msg.sender));
+
+		if (amount0 > 0) {
+			require(
+				TOKEN0.transfer(msg.sender, amount0),
+				LP_M0(amount0, amount1)
+			);
+		}
+		if (amount1 > 0) {
+			require(
+				TOKEN1.transfer(msg.sender, amount1),
+				LP_M1(amount0, amount1)
+			);
+		}
 	}
 }
