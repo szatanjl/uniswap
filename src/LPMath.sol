@@ -2,6 +2,8 @@
 pragma solidity ^0.8.30;
 
 import { Math } from "std/contracts/utils/math/Math.sol";
+import { SignedMath } from "std/contracts/utils/math/SignedMath.sol";
+import { TickMath } from "./TickMath.sol";
 
 library LPMath
 {
@@ -10,6 +12,40 @@ library LPMath
 		uint256 one = 1000000;
 		// Cast is safe because sqrt(uint256) = uint128
 		return uint128(Math.sqrt(Math.mulDiv(ratio + one, 1 << 192, one)));
+	}
+
+	function tickRange(
+		int24 tick,
+		int24 spacing,
+		int24 range
+	) internal pure returns (int24, int24)
+	{
+		require(spacing != 0, "LPM_TS");
+		require(tick >= TickMath.MIN_TICK, "LPM_TTL");
+		require(tick <= TickMath.MAX_TICK, "LPM_TTU");
+		require(range >= 0, "LPM_TRL");
+		require(range <= TickMath.MAX_TICK, "LPM_TRU");
+
+		int24 lower = _tickRound(tick - range, spacing, TickMath.MIN_TICK);
+		int24 upper = _tickRound(tick + range, spacing, TickMath.MAX_TICK);
+
+		return (lower, upper);
+	}
+
+	function _tickRound(
+		int24 tick,
+		int24 spacing,
+		int24 shift
+	) internal pure returns (int24)
+	{
+		// Cast is safe because tick >= MIN_TICK && tick <= MAX_TICK which are int24
+		tick = int24(SignedMath.min(
+			SignedMath.max(tick, TickMath.MIN_TICK),
+			TickMath.MAX_TICK
+		));
+		shift = shift / spacing * spacing;
+
+		return (tick - shift) / spacing * spacing + shift;
 	}
 
 	function _price2(
