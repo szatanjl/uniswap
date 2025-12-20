@@ -58,6 +58,11 @@ contract Pool is IUniswapV3MintCallback, IUniswapV3SwapCallback
 		return balanceOf(address(POOL));
 	}
 
+	function reserves() public view returns (uint256, uint256)
+	{
+		return balanceOf(address(this));
+	}
+
 	function transfer(address to, uint256 amount0, uint256 amount1) public
 	{
 		require(TOKEN0.transfer(to, amount0));

@@ -16,9 +16,26 @@ contract LiquidityProviderWrapper is LiquidityProvider
 		return (amount0, amount1);
 	}
 
+	function liquidity() public view returns (uint128)
+	{
+		(uint128 liquidity_,,,,) = POOL.positions(
+			keccak256(abi.encodePacked(
+				address(this),
+				m_range.lower,
+				m_range.upper
+			))
+		);
+		return liquidity_;
+	}
+
 	function tryMint() public
 	{
 		POOL.mint(address(this), m_range.lower, m_range.upper, 1, "");
+	}
+
+	function burn(uint256 liquidity_) public
+	{
+		_burn(liquidity_);
 	}
 
 	function swap() public

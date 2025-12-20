@@ -16,6 +16,7 @@ contract LPTest is Test
 	address immutable FACTORY = deployCode("PoolFactory.sol");
 
 	uint256 constant RANDOM_MINTS = 100;
+	uint256 constant RANDOM_SWAPS = 30;
 
 	/// forge-lint: disable-start(mixed-case-variable)
 	Pool POOL;
@@ -96,6 +97,33 @@ contract LPTest is Test
 
 		vm.assumeNoRevert();
 		POOL.transfer(address(LP), amount0, amount1);
+
+		vm.resumeGasMetering();
+		vm.resumeTracing();
+	}
+
+	function _runSwaps() internal
+	{
+		vm.pauseTracing();
+		vm.pauseGasMetering();
+
+		(uint256 amount0, uint256 amount1) = POOL.balance();
+		uint256 amount = Math.min(LPMath.as1(amount0, POOL.price()), amount1);
+
+		for (uint256 i = 0; i < RANDOM_SWAPS; i++) {
+			int256 amount_ = 0;
+			for (uint256 j = 0; j < 16; j++) {
+				amount_ += _randomInt(SafeCast.toInt256(amount / 16));
+			}
+
+			if (amount_ > 0) {
+				try POOL.swap(false, amount_, TickMath.MAX_SQRT_RATIO - 1) {
+				} catch {}
+			} else if (amount_ < 0) {
+				try POOL.swap(true, amount_, TickMath.MIN_SQRT_RATIO + 1) {
+				} catch {}
+			}
+		}
 
 		vm.resumeGasMetering();
 		vm.resumeTracing();
