@@ -7,6 +7,24 @@ import { TickMath } from "./TickMath.sol";
 
 library LPMath
 {
+	function as0(
+		uint256 amount,
+		uint160 price
+	) internal pure returns (uint256)
+	{
+		(uint256 price2, uint8 shr) = _price2(price, price);
+		return _satShlDiv(amount, 192 - shr, price2);
+	}
+
+	function as1(
+		uint256 amount,
+		uint160 price
+	) internal pure returns (uint256)
+	{
+		(uint256 price2, uint8 shr) = _price2(price, price);
+		return _satMulShr(amount, price2, 192 - shr);
+	}
+
 	function sqrtRatio(uint64 ratio) internal pure returns (uint128)
 	{
 		uint256 one = 1000000;
