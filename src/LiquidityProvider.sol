@@ -248,6 +248,14 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 		require(MINT_THRESHOLD > 1, "LP_CT");
 	}
 
+	function collect() public
+	{
+		require(msg.sender == ADMIN, "LP_COL");
+
+		_burn(0);
+		_mint();
+	}
+
 
 	function _position() private view returns (
 		uint128 liquidity,
