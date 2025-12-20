@@ -129,6 +129,40 @@ library LPMath
 		}
 	}
 
+	function burn(
+		uint256 amount1,
+		uint160 priceCur,
+		uint160 priceLower,
+		uint160 priceUpper
+	) internal pure returns (uint256)
+	{
+		uint256 min = 1;
+		uint256 max = type(uint256).max;
+
+		while (min < max) {
+			uint256 liquidity = Math.average(min, max);
+
+			(uint256 amount0_, uint256 amount1_) = amounts(
+				liquidity,
+				priceCur,
+				priceLower,
+				priceUpper
+			);
+			uint256 amount = Math.saturatingAdd(
+				as1(amount0_, priceCur),
+				amount1_
+			);
+
+			if (amount <= amount1) {
+				min = liquidity + 1;
+			} else {
+				max = liquidity;
+			}
+		}
+
+		return max;
+	}
+
 	function mint(
 		uint256 amount0,
 		uint256 amount1,

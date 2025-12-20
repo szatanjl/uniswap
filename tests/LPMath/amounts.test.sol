@@ -3,9 +3,12 @@ pragma solidity ^0.8.30;
 
 import { Test } from "testing/Test.sol";
 import { LPMath, TickMath } from "src/LPMath.sol";
+import { Pool } from "src/tests/Pool.sol";
 
 contract TestLPMath is Test
 {
+	address immutable FACTORY = deployCode("PoolFactory.sol");
+
 	function test_amounts() public pure
 	{
 		uint256 liquidity = type(uint128).max;
@@ -170,6 +173,42 @@ contract TestLPMath is Test
 		);
 
 		assertEq(amount0, amount1);
+	}
+
+	function testFuzz_amounts_burn(
+		uint128 liquidity,
+		uint160 priceCur,
+		int24 tickLower,
+		int24 tickUpper
+	) public
+	{
+		vm.assume(liquidity > 0);
+		vm.assume(priceCur >= TickMath.MIN_SQRT_RATIO);
+		vm.assume(priceCur < TickMath.MAX_SQRT_RATIO);
+		vm.assume(tickLower >= TickMath.MIN_TICK);
+		vm.assume(tickLower < tickUpper);
+		vm.assume(tickUpper <= TickMath.MAX_TICK);
+
+		uint160 priceLower = TickMath.getSqrtRatioAtTick(tickLower);
+		uint160 priceUpper = TickMath.getSqrtRatioAtTick(tickUpper);
+
+		(uint256 amount0, uint256 amount1) = LPMath.amounts(
+			liquidity,
+			priceCur,
+			priceLower,
+			priceUpper
+		);
+
+		Pool pool = new Pool(FACTORY, 0, 1, priceCur);
+
+		vm.assume(liquidity <= pool.maxLiquidityPerTick());
+
+		pool.mint(tickLower, tickUpper, liquidity);
+		(uint256 amount0_, uint256 amount1_) =
+			pool.burn(tickLower, tickUpper, liquidity);
+
+		assertEq(amount0, amount0_);
+		assertEq(amount1, amount1_);
 	}
 
 	/// forge-config: default.allow_internal_expect_revert = true
