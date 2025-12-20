@@ -59,6 +59,25 @@ contract LiquidityProvider
 	}
 
 
+	function withdrawAll0() public returns (bool)
+	{
+		require(msg.sender == RECIPIENT, "LP_WA0");
+
+		uint256 amount = TOKEN0.balanceOf(address(this));
+
+		return TOKEN0.transfer(msg.sender, amount);
+	}
+
+	function withdrawAll1() public returns (bool)
+	{
+		require(msg.sender == RECIPIENT, "LP_WA1");
+
+		uint256 amount = TOKEN1.balanceOf(address(this));
+
+		return TOKEN1.transfer(msg.sender, amount);
+	}
+
+
 	function configure(
 		uint64 swapRange,
 		uint64 mintRange,

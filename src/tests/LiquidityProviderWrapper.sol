@@ -9,6 +9,13 @@ contract LiquidityProviderWrapper is LiquidityProvider
 		LiquidityProvider(pool, recipient)
 	{}
 
+	function balance() public view returns (uint256, uint256)
+	{
+		uint256 amount0 = TOKEN0.balanceOf(address(this));
+		uint256 amount1 = TOKEN1.balanceOf(address(this));
+		return (amount0, amount1);
+	}
+
 	function recalculateTicks() public
 	{
 		_recalculateTicks();
