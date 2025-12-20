@@ -182,6 +182,60 @@ library LPMath
 		return Math.min(liquidity0, liquidity1);
 	}
 
+	function swap(
+		uint256 amount0,
+		uint256 amount1,
+		uint160 price,
+		uint160 range
+	) internal pure returns (int256 amount, uint160 priceLimit)
+	{
+		uint256 amount0As1 = as1(amount0, price);
+		uint256 amount1As0 = as0(amount1, price);
+
+		if (amount0 > amount1As0) {
+			// Cast is safe because uint256 / 2 fits in int256
+			amount = int256((amount0 - amount1As0) / 2);
+			priceLimit = priceLimit1(price, range);
+		} else if (amount1 > amount0As1) {
+			// Cast is safe because uint256 / 2 fits in int256
+			amount = int256((amount1 - amount0As1) / 2);
+			priceLimit = priceLimit0(price, range);
+		} else {
+			amount = 0;
+			priceLimit = price;
+		}
+	}
+
+	function priceLimit0(
+		uint160 price,
+		uint160 range
+	) internal pure returns (uint160)
+	{
+		require(price < TickMath.MAX_SQRT_RATIO - 1, "LPM_P0P");
+		require(range > (1 << 96), "LPM_P0R");
+
+		uint256 limit = Math.mulShr(price, range, 96);
+		limit = Math.max(limit, price + 1);
+
+		// Cast is safe because <= MAX_SQRT_RATIO - 1 which is uint160
+		return uint160(Math.min(limit, TickMath.MAX_SQRT_RATIO - 1));
+	}
+
+	function priceLimit1(
+		uint160 price,
+		uint160 range
+	) internal pure returns (uint160)
+	{
+		require(price > TickMath.MIN_SQRT_RATIO + 1, "LPM_P1P");
+		require(range > (1 << 96), "LPM_P1R");
+
+		uint256 limit = Math.mulDiv(price, 1 << 96, range);
+		limit = Math.max(limit, TickMath.MIN_SQRT_RATIO + 1);
+
+		// Cast is safe because <= price - 1 which is uint160
+		return uint160(Math.min(limit, price - 1));
+	}
+
 	function _price2(
 		uint256 price1,
 		uint256 price2
