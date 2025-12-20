@@ -21,6 +21,11 @@ contract LiquidityProviderWrapper is LiquidityProvider
 		POOL.mint(address(this), m_range.lower, m_range.upper, 1, "");
 	}
 
+	function swap() public
+	{
+		_swap();
+	}
+
 	function recalculateTicks() public
 	{
 		_recalculateTicks();

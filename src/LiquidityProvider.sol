@@ -4,9 +4,10 @@ pragma solidity ^0.8.30;
 import { IERC20 } from "std/contracts/interfaces/IERC20.sol";
 import { IUniswapV3Pool } from "uniswap/contracts/interfaces/IUniswapV3Pool.sol";
 import { IUniswapV3MintCallback } from "uniswap/contracts/interfaces/callback/IUniswapV3MintCallback.sol";
+import { IUniswapV3SwapCallback } from "uniswap/contracts/interfaces/callback/IUniswapV3SwapCallback.sol";
 import { LPMath, Math, TickMath } from "./LPMath.sol";
 
-contract LiquidityProvider is IUniswapV3MintCallback
+contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 {
 	address public immutable RECIPIENT;
 	address public immutable ADMIN;
@@ -35,6 +36,15 @@ contract LiquidityProvider is IUniswapV3MintCallback
 	Ticks public m_threshold;
 
 	/// forge-lint: disable-end(mixed-case-variable)
+
+	// Swap: callback not called by pool
+	error LP_SP(address sender);
+	// Swap: no money in exchange
+	error LP_SA(int256 amount0, int256 amount1);
+	// Swap: cannot transfer token0
+	error LP_S0(int256 amount0, int256 amount1);
+	// Swap: cannot transfer token1
+	error LP_S1(int256 amount0, int256 amount1);
 
 	// Mint: cannot mint more liquidity
 	error LP_ML(int24 tickLower, int24 tickUpper);
@@ -106,6 +116,50 @@ contract LiquidityProvider is IUniswapV3MintCallback
 		require(MINT_THRESHOLD > 1, "LP_CT");
 	}
 
+
+	function _swap() internal
+	{
+		(uint160 price,,,,,,) = POOL.slot0();
+		uint256 amount0 = TOKEN0.balanceOf(address(this));
+		uint256 amount1 = TOKEN1.balanceOf(address(this));
+
+		(int256 amount, uint160 priceLimit) =
+			LPMath.swap(amount0, amount1, price, SWAP_RANGE);
+
+		if (amount <= 0) {
+			return;
+		}
+
+		POOL.swap(address(this), priceLimit < price, amount, priceLimit, "");
+	}
+
+	function uniswapV3SwapCallback(
+		int256 amount0,
+		int256 amount1,
+		bytes calldata
+	) external override
+	{
+		require(msg.sender == address(POOL), LP_SP(msg.sender));
+		require(amount0 < 0 || amount1 < 0, LP_SA(amount0, amount1));
+
+		if (amount0 > 0) {
+			// Cast is safe because amount0 > 0
+			/// forge-lint: disable-next-line(unsafe-typecast)
+			uint256 amount0_ = uint256(amount0);
+			require(
+				TOKEN0.transfer(msg.sender, amount0_),
+				LP_S0(amount0, amount1)
+			);
+		} else if (amount1 > 0) {
+			// Cast is safe because amount1 > 0
+			/// forge-lint: disable-next-line(unsafe-typecast)
+			uint256 amount1_ = uint256(amount1);
+			require(
+				TOKEN1.transfer(msg.sender, amount1_),
+				LP_S1(amount0, amount1)
+			);
+		}
+	}
 
 	function _recalculateTicks() internal
 	{

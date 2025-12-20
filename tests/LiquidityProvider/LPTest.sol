@@ -3,8 +3,8 @@ pragma solidity ^0.8.30;
 
 /// forge-lint: disable-start(unused-import)
 import { SafeCast } from "std/contracts/utils/math/SafeCast.sol";
-import { Test } from "testing/Test.sol";
-import { Math, TickMath } from "src/LPMath.sol";
+import { Test, console } from "testing/Test.sol";
+import { LPMath, Math, TickMath } from "src/LPMath.sol";
 import { LiquidityProvider, LiquidityProviderWrapper } from "src/tests/LiquidityProviderWrapper.sol";
 import { Pool } from "src/tests/Pool.sol";
 /// forge-lint: disable-end(unused-import)
