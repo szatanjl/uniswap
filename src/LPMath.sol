@@ -1,0 +1,100 @@
+// SPDX-License-Identifier: UNLICENSED
+pragma solidity ^0.8.30;
+
+import { Math } from "std/contracts/utils/math/Math.sol";
+
+library LPMath
+{
+	function _price2(
+		uint256 price1,
+		uint256 price2
+	) internal pure returns (uint256, uint8)
+	{
+		// Cast is safe because log2(uint160) * 2 + 1 - 255 <= 64
+		// Function signature takes uint256 but in reality it is uint160
+		uint8 shr = uint8(Math.saturatingSub(
+			Math.log2(price1) + Math.log2(price2) + 1,
+			255
+		));
+		uint256 prod = Math.mulShr(price1, price2, shr);
+
+		return (prod, shr);
+	}
+
+	function _satMulDiv(
+		uint256 x,
+		uint256 y,
+		uint256 d
+	) internal pure returns (uint256)
+	{
+		(uint256 high, uint256 low) = Math.mul512(x, y);
+		return _satDiv512(high, low, d);
+	}
+
+	function _satMulShr(
+		uint256 x,
+		uint256 y,
+		uint8 shr
+	) internal pure returns (uint256)
+	{
+		(uint256 high, uint256 low) = Math.mul512(x, y);
+
+		if ((high >> shr) > 0) {
+			return type(uint256).max;
+		}
+
+		return (high << (256 - shr)) | (low >> shr);
+	}
+
+	function _satShlDiv(
+		uint256 x,
+		uint8 shl,
+		uint256 d
+	) internal pure returns (uint256)
+	{
+		uint256 high = x >> (256 - shl);
+		uint256 low = x << shl;
+		return _satDiv512(high, low, d);
+	}
+
+	function _satDiv512(
+		uint256 high,
+		uint256 low,
+		uint256 denominator
+	) internal pure returns (uint256 result)
+	{
+		if (high >= denominator) {
+			return type(uint256).max;
+		}
+
+		if (high <= 0) {
+			return low / denominator;
+		}
+
+		assembly ("memory-safe") {
+			let remainder := mulmod(high, not(0), denominator)
+			remainder := addmod(remainder, high, denominator)
+			remainder := addmod(remainder, low, denominator)
+
+			high := sub(high, gt(remainder, low))
+			low := sub(low, remainder)
+
+			let twos := and(denominator, sub(0, denominator))
+			denominator := div(denominator, twos)
+
+			low := div(low, twos)
+			twos := add(div(sub(0, twos), twos), 1)
+			low := or(low, mul(high, twos))
+
+			let inverse := xor(mul(3, denominator), 2)
+			inverse := mul(inverse, sub(2, mul(denominator, inverse)))
+			inverse := mul(inverse, sub(2, mul(denominator, inverse)))
+			inverse := mul(inverse, sub(2, mul(denominator, inverse)))
+			inverse := mul(inverse, sub(2, mul(denominator, inverse)))
+			inverse := mul(inverse, sub(2, mul(denominator, inverse)))
+			inverse := mul(inverse, sub(2, mul(denominator, inverse)))
+
+			result := mul(low, inverse)
+		}
+	}
+}
