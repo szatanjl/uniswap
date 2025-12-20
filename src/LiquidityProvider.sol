@@ -82,6 +82,54 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 	}
 
 
+	function kill(uint256 liquidity) public
+	{
+		require(msg.sender == ADMIN, "LP_KA");
+
+		_burn(liquidity);
+	}
+
+	function kill0(uint256 liquidity) public returns (bool)
+	{
+		require(msg.sender == ADMIN, "LP_K0");
+
+		_burn(liquidity);
+
+		// Cast is safe because min(uint256, int256.max) fits in int256
+		int256 amount = int256(Math.min(
+			TOKEN0.balanceOf(address(this)),
+			uint256(type(int256).max)
+		));
+		uint160 priceLimit = TickMath.MIN_SQRT_RATIO + 1;
+
+		try POOL.swap(address(this), true, amount, priceLimit, "") {
+			return true;
+		} catch {
+			return false;
+		}
+	}
+
+	function kill1(uint256 liquidity) public returns (bool)
+	{
+		require(msg.sender == ADMIN, "LP_K1");
+
+		_burn(liquidity);
+
+		// Cast is safe because min(uint256, int256.max) fits in int256
+		int256 amount = int256(Math.min(
+			TOKEN1.balanceOf(address(this)),
+			uint256(type(int256).max)
+		));
+		uint160 priceLimit = TickMath.MAX_SQRT_RATIO - 1;
+
+		try POOL.swap(address(this), false, amount, priceLimit, "") {
+			return true;
+		} catch {
+			return false;
+		}
+	}
+
+
 	function withdrawAll0() public returns (bool)
 	{
 		require(msg.sender == RECIPIENT, "LP_WA0");
