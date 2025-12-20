@@ -148,6 +148,87 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 		return TOKEN1.transfer(msg.sender, amount);
 	}
 
+	function withdraw0(uint256 amount) public returns (bool)
+	{
+		require(msg.sender == RECIPIENT, "LP_W0");
+
+		_burn(0);
+
+		uint256 amount0 = TOKEN0.balanceOf(address(this));
+		if (amount <= amount0) {
+			return TOKEN0.transfer(msg.sender, amount);
+		}
+
+		(uint160 price,,,,,,) = POOL.slot0();
+		uint256 amountAs1 = LPMath.as1(amount - amount0, price);
+		uint256 amount1 = TOKEN1.balanceOf(address(this));
+
+		if (amountAs1 > amount1) {
+			uint256 liquidity = LPMath.burn(
+				amountAs1 - amount1,
+				price,
+				m_prices.lower,
+				m_prices.upper
+			);
+			if (liquidity > 0) {
+				_burn(liquidity);
+			}
+		}
+
+		// Cast is safe because min(uint256, int256.max) fits in int256
+		int256 amount_ = int256(Math.min(
+			Math.min(amountAs1, TOKEN1.balanceOf(address(this))),
+			uint256(type(int256).max)
+		));
+		uint160 priceLimit = LPMath.priceLimit0(price, SWAP_RANGE);
+		try POOL.swap(address(this), false, amount_, priceLimit, "") {
+		} catch {}
+
+		amount = Math.min(amount, TOKEN0.balanceOf(address(this)));
+		return TOKEN0.transfer(msg.sender, amount);
+	}
+
+	function withdraw1(uint256 amount) public returns (bool)
+	{
+		require(msg.sender == RECIPIENT, "LP_W1");
+
+		_burn(0);
+
+		uint256 amount1 = TOKEN1.balanceOf(address(this));
+		if (amount <= amount1) {
+			return TOKEN1.transfer(msg.sender, amount);
+		}
+
+		(uint160 price,,,,,,) = POOL.slot0();
+		uint256 amountAs0 = LPMath.as0(amount - amount1, price);
+		uint256 amount0 = TOKEN0.balanceOf(address(this));
+		uint256 amount0As1 = LPMath.as1(amount0, price);
+
+		if (amount - amount1 > amount0As1) {
+			uint256 liquidity = LPMath.burn(
+				amount - amount1 - amount0As1,
+				price,
+				m_prices.lower,
+				m_prices.upper
+			);
+			if (liquidity > 0) {
+				_burn(liquidity);
+			}
+		}
+
+		// Cast is safe because min(uint256, int256.max) fits in int256
+		int256 amount_ = int256(Math.min(
+			Math.min(amountAs0, TOKEN0.balanceOf(address(this))),
+			uint256(type(int256).max)
+		));
+		uint160 priceLimit = LPMath.priceLimit1(price, SWAP_RANGE);
+		try POOL.swap(address(this), true, amount_, priceLimit, "") {
+		} catch {}
+
+		amount = Math.min(amount, TOKEN1.balanceOf(address(this)));
+		return TOKEN1.transfer(msg.sender, amount);
+	}
+
 
 	function configure(
 		uint64 swapRange,
