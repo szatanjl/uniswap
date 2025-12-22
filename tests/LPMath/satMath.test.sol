@@ -6,6 +6,14 @@ import { LPMath, Math } from "src/LPMath.sol";
 
 contract TestLPMath is Test
 {
+	function test_price2() public pure
+	{
+		testFuzz_price2(
+			340282366920938463463374607431768211456,
+			1461501637330902918203684832716283019655932542976
+		);
+	}
+
 	function testFuzz_price2(uint248 price1, uint248 price2) public pure
 	{
 		(uint256 prod, uint8 shr) = LPMath._price2(price1, price2);
@@ -13,7 +21,7 @@ contract TestLPMath is Test
 		if (prod <= 0 || shr <= 0) {
 			assertEq(prod, uint256(price1) * uint256(price2));
 		} else {
-			assertGt(prod, 1 << 254);
+			assertGe(prod, 1 << 254);
 		}
 	}
 

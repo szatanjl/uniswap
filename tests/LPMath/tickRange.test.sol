@@ -189,6 +189,24 @@ contract TestLPMath is Test
 
 		assertEq(testFuzz_tickRound(type(int24).min, 10, false), -887270);
 		assertEq(testFuzz_tickRound(type(int24).max, 10, false), 887270);
+
+		assertEq(testFuzz_tickRound(TickMath.MIN_TICK, TickMath.MIN_TICK, false), -887272);
+		assertEq(testFuzz_tickRound(-1, TickMath.MIN_TICK, false), -887272);
+		assertEq(testFuzz_tickRound(0, TickMath.MIN_TICK, false), 0);
+		assertEq(testFuzz_tickRound(1, TickMath.MIN_TICK, false), 0);
+		assertEq(testFuzz_tickRound(TickMath.MAX_TICK, TickMath.MIN_TICK, false), 887272);
+
+		assertEq(testFuzz_tickRound(TickMath.MIN_TICK, TickMath.MAX_TICK, false), -887272);
+		assertEq(testFuzz_tickRound(-1, TickMath.MAX_TICK, false), -887272);
+		assertEq(testFuzz_tickRound(0, TickMath.MAX_TICK, false), 0);
+		assertEq(testFuzz_tickRound(1, TickMath.MAX_TICK, false), 0);
+		assertEq(testFuzz_tickRound(TickMath.MAX_TICK, TickMath.MAX_TICK, false), 887272);
+
+		assertEq(testFuzz_tickRound(TickMath.MIN_TICK, type(int24).min, false), 0);
+		assertEq(testFuzz_tickRound(TickMath.MIN_TICK, type(int24).max, false), 0);
+
+		assertEq(testFuzz_tickRound(TickMath.MAX_TICK, type(int24).min, false), 0);
+		assertEq(testFuzz_tickRound(TickMath.MAX_TICK, type(int24).max, false), 0);
 	}
 
 	function test_tickRound_ceil() public pure
@@ -209,6 +227,24 @@ contract TestLPMath is Test
 
 		assertEq(testFuzz_tickRound(type(int24).min, 10, true), -887270);
 		assertEq(testFuzz_tickRound(type(int24).max, 10, true), 887270);
+
+		assertEq(testFuzz_tickRound(TickMath.MIN_TICK, TickMath.MIN_TICK, false), -887272);
+		assertEq(testFuzz_tickRound(-1, TickMath.MIN_TICK, true), 0);
+		assertEq(testFuzz_tickRound(0, TickMath.MIN_TICK, true), 0);
+		assertEq(testFuzz_tickRound(1, TickMath.MIN_TICK, true), 887272);
+		assertEq(testFuzz_tickRound(TickMath.MAX_TICK, TickMath.MIN_TICK, false), 887272);
+
+		assertEq(testFuzz_tickRound(TickMath.MIN_TICK, TickMath.MAX_TICK, false), -887272);
+		assertEq(testFuzz_tickRound(-1, TickMath.MAX_TICK, true), 0);
+		assertEq(testFuzz_tickRound(0, TickMath.MAX_TICK, true), 0);
+		assertEq(testFuzz_tickRound(1, TickMath.MAX_TICK, true), 887272);
+		assertEq(testFuzz_tickRound(TickMath.MAX_TICK, TickMath.MAX_TICK, false), 887272);
+
+		assertEq(testFuzz_tickRound(TickMath.MIN_TICK, type(int24).min, true), 0);
+		assertEq(testFuzz_tickRound(TickMath.MIN_TICK, type(int24).max, true), 0);
+
+		assertEq(testFuzz_tickRound(TickMath.MAX_TICK, type(int24).min, true), 0);
+		assertEq(testFuzz_tickRound(TickMath.MAX_TICK, type(int24).max, true), 0);
 	}
 
 	function testFuzz_tickRound(
@@ -230,7 +266,9 @@ contract TestLPMath is Test
 			spacing > TickMath.MAX_TICK ? TickMath.MAX_TICK :
 			spacing < 0 ? -spacing : spacing;
 
-		if (tick >= TickMath.MIN_TICK && tick <= TickMath.MAX_TICK) {
+		if (spacing < TickMath.MIN_TICK || spacing > TickMath.MAX_TICK) {
+			assertEq(tick_, 0);
+		} else if (tick >= TickMath.MIN_TICK && tick <= TickMath.MAX_TICK) {
 			assertGt(tick_, tick - spacing_);
 			assertLt(tick_, tick + spacing_);
 		}
