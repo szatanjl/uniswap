@@ -35,6 +35,27 @@ contract BaseScript is Script, Config
 		revert("Chain not found");
 	}
 
+	function privkey(string memory name) internal returns (uint256)
+	{
+		for (uint256 i = 0; i < ACCOUNTS.length; i++) {
+			if (Strings.equal(ACCOUNTS[i].name, name)) {
+				string memory pass = vm.promptSecret(
+					string.concat(name, " password")
+				);
+
+				bytes32 hash = ACCOUNTS[i].hash;
+				if (hash != 0 && hash != sha256(bytes(pass))) {
+					revert("Invalid password");
+				}
+
+				/// forge-lint: disable-next-line(unsafe-cheatcode)
+				return vm.deriveKey(pass, 0);
+			}
+		}
+
+		revert("Account not found");
+	}
+
 	function transfer(
 		uint256 sender,
 		string memory recipientName,
