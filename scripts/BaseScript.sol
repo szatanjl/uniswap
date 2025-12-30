@@ -35,6 +35,18 @@ contract BaseScript is Script, Config
 		revert("Chain not found");
 	}
 
+	function lp(string memory name) internal view returns (LiquidityProvider)
+	{
+		Contract_[] storage lps = chain().lps;
+		for (uint256 i = 0; i < lps.length; i++) {
+			if (Strings.equal(lps[i].name, name)) {
+				return LiquidityProvider(lps[i].addr);
+			}
+		}
+
+		revert("LiquidityProvider not found");
+	}
+
 	function privkey(string memory name) internal returns (uint256)
 	{
 		for (uint256 i = 0; i < ACCOUNTS.length; i++) {
@@ -133,6 +145,29 @@ contract BaseScript is Script, Config
 		}
 	}
 
+	function transferAll(
+		uint256 sender,
+		string memory recipientName,
+		string memory tokenName
+	) internal
+	{
+		address addr = vm.addr(sender);
+		uint256 amount = 0;
+
+		if (Strings.equal(tokenName, "ETH")) {
+			amount = addr.balance;
+		} else {
+			Contract_[] storage tokens = chain().tokens;
+			for (uint256 i = 0; i < tokens.length; i++) {
+				if (Strings.equal(tokens[i].name, tokenName)) {
+					amount = IERC20(tokens[i].addr).balanceOf(addr);
+				}
+			}
+		}
+
+		return transfer(sender, recipientName, amount, tokenName);
+	}
+
 	function deploy(
 		uint256 admin,
 		address pool
@@ -149,6 +184,36 @@ contract BaseScript is Script, Config
 
 		vm.broadcast(admin);
 		return new LiquidityProvider(pool, recipient);
+	}
+
+	function withdraw(
+		uint256 recipient,
+		string memory lpName,
+		uint256 amount,
+		string memory tokenName
+	) internal
+	{
+		LiquidityProvider lp_ = lp(lpName);
+		address token;
+
+		Contract_[] storage tokens = chain().tokens;
+		for (uint256 i = 0; i < tokens.length; i++) {
+			if (Strings.equal(tokens[i].name, tokenName)) {
+				token = tokens[i].addr;
+			}
+		}
+
+		require(token != address(0), "Token not found");
+
+		if (token == address(lp_.TOKEN0())) {
+			vm.broadcast(recipient);
+			require(lp_.withdraw0(amount), "Transfer failed");
+		} else if (token == address(lp_.TOKEN1())) {
+			vm.broadcast(recipient);
+			require(lp_.withdraw1(amount), "Transfer failed");
+		} else {
+			revert("Invalid token");
+		}
 	}
 
 	function _state(Account_ storage account) private view
