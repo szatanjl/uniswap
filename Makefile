@@ -10,7 +10,7 @@ all:
 -include config.mk
 
 .PHONY: all contracts check test lint clean distclean
-.PHONY: serve
+.PHONY: serve state state-all
 
 all: contracts
 
@@ -33,3 +33,10 @@ distclean: clean
 
 serve:
 	$(ANVIL) -f $(CHAIN)
+
+state:
+	@echo 'STATE FOR $(CHAIN)'
+	$(FORGE) script -f $(CHAIN) ./scripts/state.script.sol
+
+state-all:
+	$(FORGE) script -s runAll ./scripts/state.script.sol

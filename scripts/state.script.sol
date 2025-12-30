@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: UNLICENSED
+pragma solidity ^0.8.30;
+
+import { BaseScript, console } from "./BaseScript.sol";
+
+contract StateScript is BaseScript
+{
+	function run() public view
+	{
+		state();
+	}
+
+	function runAll() public
+	{
+		for (uint256 i = 0; i < CHAINS.length; i++) {
+			console.log("=== ", CHAINS[i].name);
+			vm.createSelectFork(CHAINS[i].name);
+			state();
+			console.log();
+		}
+	}
+}
