@@ -1,7 +1,13 @@
 [profile.default]
 src = "src"
 test = "tests"
+script = "scripts"
 libs = ["lib"]
 out = "target"
 optimizer = true
 optimizer_runs = 1_000_000_000
+
+[rpc_endpoints]
+localhost = "http://127.0.0.1:8545"
+mainnet = "https://eth-mainnet.g.alchemy.com/v2/<token>"
+arbitrum = "https://arb-mainnet.g.alchemy.com/v2/<token>"
