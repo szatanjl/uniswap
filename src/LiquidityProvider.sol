@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.30;
 
-import { IERC20 } from "std/contracts/interfaces/IERC20.sol";
+import { IERC20, SafeERC20 } from "std/contracts/token/ERC20/utils/SafeERC20.sol";
 import { IUniswapV3Pool } from "uniswap/contracts/interfaces/IUniswapV3Pool.sol";
 import { IUniswapV3MintCallback } from "uniswap/contracts/interfaces/callback/IUniswapV3MintCallback.sol";
 import { IUniswapV3SwapCallback } from "uniswap/contracts/interfaces/callback/IUniswapV3SwapCallback.sol";
@@ -9,6 +9,8 @@ import { LPMath, Math, TickMath } from "./LPMath.sol";
 
 contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 {
+	using SafeERC20 for IERC20;
+
 	address public immutable RECIPIENT;
 	address public immutable ADMIN;
 
@@ -136,7 +138,7 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 
 		uint256 amount = TOKEN0.balanceOf(address(this));
 
-		return TOKEN0.transfer(msg.sender, amount);
+		return TOKEN0.trySafeTransfer(msg.sender, amount);
 	}
 
 	function withdrawAll1() public returns (bool)
@@ -145,7 +147,7 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 
 		uint256 amount = TOKEN1.balanceOf(address(this));
 
-		return TOKEN1.transfer(msg.sender, amount);
+		return TOKEN1.trySafeTransfer(msg.sender, amount);
 	}
 
 	function withdraw0(uint256 amount) public returns (bool)
@@ -156,7 +158,7 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 
 		uint256 amount0 = TOKEN0.balanceOf(address(this));
 		if (amount <= amount0) {
-			return TOKEN0.transfer(msg.sender, amount);
+			return TOKEN0.trySafeTransfer(msg.sender, amount);
 		}
 
 		(uint160 price,,,,,,) = POOL.slot0();
@@ -185,7 +187,7 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 		} catch {}
 
 		amount = Math.min(amount, TOKEN0.balanceOf(address(this)));
-		return TOKEN0.transfer(msg.sender, amount);
+		return TOKEN0.trySafeTransfer(msg.sender, amount);
 	}
 
 	function withdraw1(uint256 amount) public returns (bool)
@@ -196,7 +198,7 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 
 		uint256 amount1 = TOKEN1.balanceOf(address(this));
 		if (amount <= amount1) {
-			return TOKEN1.transfer(msg.sender, amount);
+			return TOKEN1.trySafeTransfer(msg.sender, amount);
 		}
 
 		(uint160 price,,,,,,) = POOL.slot0();
@@ -226,7 +228,7 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 		} catch {}
 
 		amount = Math.min(amount, TOKEN1.balanceOf(address(this)));
-		return TOKEN1.transfer(msg.sender, amount);
+		return TOKEN1.trySafeTransfer(msg.sender, amount);
 	}
 
 
@@ -341,7 +343,7 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 			/// forge-lint: disable-next-line(unsafe-typecast)
 			uint256 amount0_ = uint256(amount0);
 			require(
-				TOKEN0.transfer(msg.sender, amount0_),
+				TOKEN0.trySafeTransfer(msg.sender, amount0_),
 				LP_S0(amount0, amount1)
 			);
 		} else if (amount1 > 0) {
@@ -349,7 +351,7 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 			/// forge-lint: disable-next-line(unsafe-typecast)
 			uint256 amount1_ = uint256(amount1);
 			require(
-				TOKEN1.transfer(msg.sender, amount1_),
+				TOKEN1.trySafeTransfer(msg.sender, amount1_),
 				LP_S1(amount0, amount1)
 			);
 		}
@@ -410,13 +412,13 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 
 		if (amount0 > 0) {
 			require(
-				TOKEN0.transfer(msg.sender, amount0),
+				TOKEN0.trySafeTransfer(msg.sender, amount0),
 				LP_M0(amount0, amount1)
 			);
 		}
 		if (amount1 > 0) {
 			require(
-				TOKEN1.transfer(msg.sender, amount1),
+				TOKEN1.trySafeTransfer(msg.sender, amount1),
 				LP_M1(amount0, amount1)
 			);
 		}

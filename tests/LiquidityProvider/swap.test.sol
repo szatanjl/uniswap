@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.30;
 
-import { IERC20Errors } from "std/contracts/token/ERC20/ERC20.sol";
 import { LPMath, LPTest, LiquidityProvider, SafeCast, TickMath, console } from "./LPTest.sol";
 
 contract TestLiquidityProvider is LPTest
@@ -186,7 +185,19 @@ contract TestLiquidityProvider is LPTest
 		POOL.transfer(address(LP), amount0, amount1);
 
 		vm.prank(address(LP.POOL()));
-		vm.expectPartialRevert(IERC20Errors.ERC20InsufficientBalance.selector);
+		if (withdrawAmount0 > 0) {
+			vm.expectRevert(abi.encodeWithSelector(
+				LiquidityProvider.LP_S0.selector,
+				withdrawAmount0,
+				withdrawAmount1
+			));
+		} else {
+			vm.expectRevert(abi.encodeWithSelector(
+				LiquidityProvider.LP_S1.selector,
+				withdrawAmount0,
+				withdrawAmount1
+			));
+		}
 		LP.uniswapV3SwapCallback(withdrawAmount0, withdrawAmount1, "");
 	}
 }
