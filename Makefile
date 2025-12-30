@@ -10,7 +10,7 @@ all:
 -include config.mk
 
 .PHONY: all contracts check test lint clean distclean
-.PHONY: serve state state-all
+.PHONY: serve state state-all dry-run run
 
 all: contracts
 
@@ -43,3 +43,11 @@ state:
 
 state-all:
 	$(FORGE) script -s runAll ./scripts/state.script.sol
+
+dry-run:
+	@echo 'DRY-RUN ON $(CHAIN)'
+	$(FORGE) script -f $(CHAIN) ./scripts/run.script.sol
+
+run:
+	@echo 'RUNNING ON $(CHAIN)'
+	$(FORGE) script -f $(CHAIN) --broadcast ./scripts/run.script.sol
