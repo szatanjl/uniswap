@@ -2,12 +2,15 @@ FORGE = forge
 FORGE_BUILD_FLAGS =
 FORGE_TEST_FLAGS = -vvv
 FORGE_LINT_FLAGS = --force -D notes
+ANVIL = anvil
+CHAIN = localhost
 
 all:
 
 -include config.mk
 
 .PHONY: all contracts check test lint clean distclean
+.PHONY: serve
 
 all: contracts
 
@@ -27,3 +30,6 @@ clean:
 
 distclean: clean
 	rm -f config.mk
+
+serve:
+	$(ANVIL) -f $(CHAIN)
