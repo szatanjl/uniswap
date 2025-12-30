@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.30;
 
+import { Strings } from "std/contracts/utils/Strings.sol";
 import { Script, console } from "testing/Script.sol";
-import { IERC20, LiquidityProvider } from "src/LiquidityProvider.sol";
+import { IERC20, LiquidityProvider, SafeERC20 } from "src/LiquidityProvider.sol";
 import { Config } from "./Config.sol";
 
 contract BaseScript is Script, Config
@@ -32,6 +33,83 @@ contract BaseScript is Script, Config
 		}
 
 		revert("Chain not found");
+	}
+
+	function transfer(
+		uint256 sender,
+		string memory recipientName,
+		uint256 amount,
+		string memory tokenName
+	) internal
+	{
+		address token;
+
+		Contract_[] storage tokens = chain().tokens;
+
+		if (!Strings.equal(tokenName, "ETH")) {
+			for (uint256 i = 0; i < tokens.length; i++) {
+				if (Strings.equal(tokens[i].name, tokenName)) {
+					token = tokens[i].addr;
+				}
+			}
+
+			require(token != address(0), "Token not found");
+		}
+
+		address recipient;
+		address token0;
+		address token1;
+
+		Contract_[] storage lps = chain().lps;
+		for (uint256 i = 0; i < lps.length; i++) {
+			if (Strings.equal(lps[i].name, recipientName)) {
+				recipient = lps[i].addr;
+				token0 = address(LiquidityProvider(recipient).TOKEN0());
+				token1 = address(LiquidityProvider(recipient).TOKEN1());
+			}
+		}
+
+		for (uint256 i = 0; i < ACCOUNTS.length; i++) {
+			if (Strings.equal(ACCOUNTS[i].name, recipientName)) {
+				recipient = ACCOUNTS[i].addr;
+				token0 = token;
+				token1 = token;
+			}
+		}
+
+		if (Strings.equal(recipientName, "WETH")) {
+			for (uint256 i = 0; i < tokens.length; i++) {
+				if (Strings.equal(tokens[i].name, "WETH")) {
+					recipient = tokens[i].addr;
+				}
+			}
+			token1 = recipient;
+		}
+
+		require(recipient != address(0), "Recipient not found");
+
+		if (token != token0 && token != token1) {
+			revert(string.concat(
+				"Cannot send ", tokenName, " to ", recipientName
+			));
+		}
+
+		if (Strings.equal(tokenName, "ETH")) {
+			vm.broadcast(sender);
+			(bool result,) = recipient.call{ value: amount }("");
+			require(result, "Transfer failed");
+		} else if (Strings.equal(recipientName, "WETH")) {
+			vm.broadcast(sender);
+			IWETH(token).withdraw(amount);
+		} else {
+			vm.broadcast(sender);
+			bool result = SafeERC20.trySafeTransfer(
+				IERC20(token),
+				recipient,
+				amount
+			);
+			require(result, "Transfer failed");
+		}
 	}
 
 	function _state(Account_ storage account) private view
@@ -67,4 +145,9 @@ contract BaseScript is Script, Config
 		console.log("   ", token0Name, "\t", IERC20(token0).balanceOf(lp_.addr));
 		console.log("   ", token1Name, "\t", IERC20(token1).balanceOf(lp_.addr));
 	}
+}
+
+interface IWETH
+{
+	function withdraw(uint256 amount) external;
 }

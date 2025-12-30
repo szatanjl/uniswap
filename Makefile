@@ -26,13 +26,16 @@ lint:
 	$(FORGE) lint $(FORGE_LINT_FLAGS)
 
 clean:
-	rm -Rf cache target
+	rm -Rf cache target broadcast
 
 distclean: clean
 	rm -f config.mk
 
 serve:
-	$(ANVIL) -f $(CHAIN)
+	$(ANVIL) -f $(CHAIN) & \
+	sleep 1; \
+	$(FORGE) script -f localhost --broadcast ./scripts/serve.script.sol; \
+	wait
 
 state:
 	@echo 'STATE FOR $(CHAIN)'
