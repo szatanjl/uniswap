@@ -133,6 +133,24 @@ contract BaseScript is Script, Config
 		}
 	}
 
+	function deploy(
+		uint256 admin,
+		address pool
+	) internal returns (LiquidityProvider)
+	{
+		address recipient;
+		for (uint256 i = 0; i < ACCOUNTS.length; i++) {
+			if (Strings.equal(ACCOUNTS[i].name, "RECIPIENT")) {
+				recipient = ACCOUNTS[i].addr;
+			}
+		}
+
+		require(recipient != address(0), "Recipient not found");
+
+		vm.broadcast(admin);
+		return new LiquidityProvider(pool, recipient);
+	}
+
 	function _state(Account_ storage account) private view
 	{
 		console.log(account.name, "\t//", account.addr);
