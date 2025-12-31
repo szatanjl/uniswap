@@ -5,14 +5,20 @@ FORGE_LINT_FLAGS = --force -D notes
 ANVIL = anvil
 CHAIN = localhost
 
+DOCKER = docker
+DOCKER_FLAGS =
+DOCKER_RUN_FLAGS = -it --rm --init --name $(DOCKERNAME)
+DOCKERNAME = uniswap
+
 all:
 
 -include config.mk
 
 .PHONY: all contracts check test lint clean distclean
 .PHONY: serve state state-all dry-run run
+.PHONY: docker docker-run
 
-all: contracts
+all: contracts docker
 
 contracts:
 	$(FORGE) build $(FORGE_BUILD_FLAGS)
@@ -51,3 +57,9 @@ dry-run:
 run:
 	@echo 'RUNNING ON $(CHAIN)'
 	$(FORGE) script -f $(CHAIN) --broadcast ./scripts/run.script.sol
+
+docker:
+	$(DOCKER) build $(DOCKER_FLAGS) -t $(DOCKERNAME) .
+
+docker-run:
+	$(DOCKER) run $(DOCKER_RUN_FLAGS) $(DOCKERNAME)
