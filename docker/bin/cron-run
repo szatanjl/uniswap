@@ -1,0 +1,51 @@
+#!/bin/sh -Ceu
+
+timeout=${1-}
+cmd=${2-}
+logs="/var/log/cron/${cmd}/$(date '+%Y-%m-%d.%H-%M')"
+pid="/var/run/cron/${cmd}/pid"
+
+shift 2
+
+if [ "${timeout}" -le 0 ] || [ -z "${cmd}" ]; then
+	printf 'Invalid usage\n' >&2
+	exit 254
+fi
+
+mkdir -p "/var/log/cron/${cmd}" "/var/run/cron/${cmd}"
+
+exec > "${logs}.running.log" 2>&1
+
+
+log() {
+	time=$(date '+%Y-%m-%d %H:%M:%S')
+	printf '=== [%s] %s\n' "${time}" "$*" >&2
+}
+
+onexit() {
+	err=$?
+
+	log "STOP: ${cmd}"
+	rm -f -- "${pid}"
+
+	if [ "${err}" = 0 ]; then
+		log 'DONE'
+		logs_ext='done'
+	else
+		log "ERROR: ${err}"
+		logs_ext='error'
+	fi
+	mv -f -- "${logs}.running.log" "${logs}.${logs_ext}.log"
+}
+trap onexit EXIT
+
+
+log "PID: $$"
+log 'ENV:'
+env
+
+log 'CHECK IF JOB IS ALREADY RUNNING'
+printf '%u\n' $$ > "${pid}"
+
+log "START: ${cmd}"
+timeout -k 30 "${timeout}" "cron-${cmd}" "$@"

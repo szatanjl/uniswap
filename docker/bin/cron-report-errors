@@ -1,0 +1,59 @@
+#!/bin/sh -Ceu
+
+appname=uniswap
+libdir=/var/lib/cron/report-errors
+cachedir=/var/cache/cron/report-errors
+maildir=/var/spool/mail/reports
+done="${libdir}/done"
+
+log() {
+	printf ' -- %s\n' "$*" >&2
+}
+
+get_days() {
+	if [ -f "${done}" ] && [ -r "${done}" ]; then
+		first_day=$(cat -- "${done}")
+	else
+		first_day=0000-00-00
+	fi
+	last_day=$(date '+%Y-%m-%d')
+
+	{
+		printf '0\n%s\n%s\n' "${first_day}" "${last_day}"
+		find -L /var/log -type f -name '*.error.log' |
+		sed -n 's|^.*/\([0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}\)\([._-][^/]*\)\{0,1\}$|\1|p'
+	} |
+	sort -u |
+	sed -n "/^${last_day}$/q; 1,/^${first_day}$/d; p"
+}
+
+
+log 'Clear cache'
+rm -Rf -- "${cachedir}"
+mkdir -p -- "${libdir}" "${cachedir}"
+
+for day in $(get_days); do
+	log "Pack logs for ${day}"
+	logs="${cachedir}/${appname}.${day}.errors.logs.tar.gz"
+	(
+		cd /var
+		find -L log -type f -name "${day}[._-]*.error.log" \
+			-exec tar -chzf "${logs}" {} +
+	)
+
+	log "Create email for ${day}"
+	{
+		err=$(find -L /var/log -type f -name "${day}[._-]*.error.log" | wc -l)
+		printf 'Failed jobs (%u):\n\t' "${err}"
+
+		find -L /var/log -type f -name "${day}[._-]*.error.log" |
+		sed 's|^.*/\([^/]*\)/[^/]*$|\1|' |
+		sort -u | paste -sd, | sed 's/,/, /g'
+	} |
+	mail -Smta=test -Sfrom="${appname} <reports@${appname}>" \
+		-s "[REPORT] Errors: ${day}" -a "${logs}" \
+		reports >| "${maildir}/${day}.errors.eml"
+
+	log "Mark ${day} done"
+	printf '%s\n' "${day}" >| "${done}"
+done

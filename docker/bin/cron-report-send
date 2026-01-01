@@ -1,0 +1,18 @@
+#!/bin/sh -Ceu
+
+maildir=/var/spool/mail/reports
+
+log() {
+	printf ' -- %s\n' "$*" >&2
+}
+
+
+cd -- "${maildir}"
+emails=$(find . -type f -name '*.eml')
+for email in ${emails}; do
+	log "Send email: ${email}"
+	tail -n+2 "${email}" | mail -t reports
+
+	log "Remove email: ${email}"
+	rm -f "./${email}"
+done

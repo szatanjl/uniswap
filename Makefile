@@ -10,6 +10,9 @@ DOCKER_FLAGS =
 DOCKER_RUN_FLAGS = -it --rm --init --name $(DOCKERNAME)
 DOCKERNAME = uniswap
 
+SHELLCHECK = shellcheck
+SHELLCHECK_FLAGS = -o all -s sh
+
 all:
 
 -include config.mk
@@ -30,6 +33,7 @@ test:
 
 lint:
 	$(FORGE) lint $(FORGE_LINT_FLAGS)
+	$(SHELLCHECK) $(SHELLCHECK_FLAGS) ./docker/bin/*
 
 clean:
 	rm -Rf cache target broadcast

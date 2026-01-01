@@ -1,0 +1,9 @@
+#!/bin/sh -Ceu
+
+mkdir -p /mnt/lib /mnt/log /mnt/mail
+
+cron-run 300 report-summary
+cron-run 300 report-errors
+cron-run 300 report-send
+
+exec crond -f
