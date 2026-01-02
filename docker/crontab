@@ -1,3 +1,4 @@
-15 00 * * * cron-run 300 report-summary
-15 00 * * * cron-run 300 report-errors
-30 00 * * * cron-run 300 report-send
+15  00 * * * cron-run 300 report-summary
+15  00 * * * cron-run 300 report-errors
+30  00 * * * cron-run 300 report-send
+*/2  * * * * cron-run  60 uniswap

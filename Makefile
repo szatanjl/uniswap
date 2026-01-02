@@ -7,7 +7,9 @@ CHAIN = localhost
 
 DOCKER = docker
 DOCKER_FLAGS =
-DOCKER_RUN_FLAGS = -it --rm --init --name $(DOCKERNAME)
+DOCKER_RUN_FLAGS = -it --rm --init --name $(DOCKERNAME) \
+	--add-host host.docker.internal:host-gateway \
+	-v ./docker/config.cfg:/mnt/config.cfg:ro
 DOCKERNAME = uniswap
 
 SHELLCHECK = shellcheck
@@ -42,7 +44,7 @@ distclean: clean
 	rm -f config.mk
 
 serve:
-	$(ANVIL) -f $(CHAIN) & \
+	$(ANVIL) -f $(CHAIN) --host 0.0.0.0 & \
 	sleep 1; \
 	$(FORGE) script -f localhost --broadcast ./scripts/serve.script.sol; \
 	wait

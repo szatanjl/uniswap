@@ -1,0 +1,73 @@
+#!/bin/sh -Ceu
+
+libdir=/var/lib/cron/uniswap
+config=/mnt/config.cfg
+
+log() {
+	printf ' -- %s\n' "$*" >&2
+}
+
+list() {
+	sed -n '/^#/d; /^\['"${1}"'\]/,/^\[/s/ = /=/p' "${config}"
+}
+
+cast_nonce() {
+	address=$(sed -n '/^\[admin\]/,/^\[/s/^address = //p' "${config}")
+	cast nonce "${address}"
+}
+
+cast_send() {
+	sed -n '/^\[admin\]/,/^\[/s/^privkey = //p' "${config}" |
+	sshpass -P 'Enter private key:' cast send -i "$@"
+}
+
+run() {
+	network=${1}
+	name=${2}
+	addr=${3}
+	nonce=${4}
+
+	log "${network} ${name}: CHECK"
+	should_reallocate=$(cast call "${addr}" 'shouldReallocate()(bool)')
+	should_collect=0
+	if [ -f "${libdir}/${1}/${2}" ]; then
+		cur=$(date -u '+%s')
+		last=$(cat -- "${libdir}/${1}/${2}")
+		should_collect=$(( cur < last + 24 * 60 * 60 ))
+	fi
+
+	if [ "${should_reallocate}" = true ]; then
+		log "${network} ${name}: REALLOCATE"
+		cast_send --nonce "${nonce}" "${addr}" 'reallocate()'
+		date -u '+%s' >| "${libdir}/${network}/${name}"
+	elif [ "${should_collect}" = 0 ]; then
+		log "${network} ${name}: COLLECT"
+		cast_send --nonce "${nonce}" "${addr}" 'collect()'
+		date -u '+%s' >| "${libdir}/${network}/${name}"
+	fi
+}
+
+
+urls=$(list urls)
+for i in ${urls}; do
+	network=${i%%=*}
+	ETH_RPC_URL=${i#*=}
+	export ETH_RPC_URL
+
+	log "${network}: NONCE"
+	nonce=$(cast_nonce)
+	mkdir -p -- "${libdir}/${network}"
+
+	lps=$(list "${network}")
+	for j in ${lps}; do
+		name=${j%%=*}
+		addr=${j#*=}
+		run "${network}" "${name}" "${addr}" "${nonce}" &
+		pids="${pids-} $!"
+		nonce=$(( nonce + 1 ))
+	done
+done
+
+for pid in ${pids-}; do
+	wait "${pid}"
+done
