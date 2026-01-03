@@ -104,11 +104,7 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 		));
 		uint160 priceLimit = TickMath.MIN_SQRT_RATIO + 1;
 
-		try POOL.swap(address(this), true, amount, priceLimit, "") {
-			return true;
-		} catch {
-			return false;
-		}
+		return _trySwap(true, amount, priceLimit);
 	}
 
 	function kill1(uint256 liquidity) public returns (bool)
@@ -124,11 +120,7 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 		));
 		uint160 priceLimit = TickMath.MAX_SQRT_RATIO - 1;
 
-		try POOL.swap(address(this), false, amount, priceLimit, "") {
-			return true;
-		} catch {
-			return false;
-		}
+		return _trySwap(false, amount, priceLimit);
 	}
 
 
@@ -183,8 +175,7 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 			uint256(type(int256).max)
 		));
 		uint160 priceLimit = LPMath.priceLimit0(price, SWAP_RANGE);
-		try POOL.swap(address(this), false, amount_, priceLimit, "") {
-		} catch {}
+		_trySwap(false, amount_, priceLimit);
 
 		amount = Math.min(amount, TOKEN0.balanceOf(address(this)));
 		return TOKEN0.trySafeTransfer(msg.sender, amount);
@@ -224,8 +215,7 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 			uint256(type(int256).max)
 		));
 		uint160 priceLimit = LPMath.priceLimit1(price, SWAP_RANGE);
-		try POOL.swap(address(this), true, amount_, priceLimit, "") {
-		} catch {}
+		_trySwap(true, amount_, priceLimit);
 
 		amount = Math.min(amount, TOKEN1.balanceOf(address(this)));
 		return TOKEN1.trySafeTransfer(msg.sender, amount);
@@ -327,6 +317,19 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 		}
 
 		POOL.swap(address(this), priceLimit < price, amount, priceLimit, "");
+	}
+
+	function _trySwap(
+		bool zeroForOne,
+		int256 amount,
+		uint160 priceLimit
+	) internal returns (bool)
+	{
+		try POOL.swap(address(this), zeroForOne, amount, priceLimit, "") {
+			return true;
+		} catch {
+			return false;
+		}
 	}
 
 	function uniswapV3SwapCallback(
