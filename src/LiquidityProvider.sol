@@ -40,7 +40,10 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 	/// forge-lint: disable-end(mixed-case-variable)
 
 	// Burn: tokensOwed overflowed - uniswap bug
-	error LP_BA(uint256 amount0, uint256 amount1, uint128 owed0, uint128 owed1);
+	error LP_BA(
+		uint256 burned0, uint256 burned1,
+		uint128 collected0, uint128 collected1
+	);
 
 	// Swap: callback not called by pool
 	error LP_SP(address sender);
@@ -290,17 +293,21 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 
 		// Cast is safe because min(uint256, uint128) = uint128
 		liquidity_ = uint128(Math.min(liquidity, liquidity_));
-		(uint256 amount0, uint256 amount1) =
+		(uint256 burned0, uint256 burned1) =
 			POOL.burn(m_range.lower, m_range.upper, liquidity_);
 
-		(,uint128 owed0, uint128 owed1) = _position();
-		require(
-			amount0 <= owed0 && amount1 <= owed1,
-			LP_BA(amount0, amount1, owed0, owed1)
+		(uint128 collected0, uint128 collected1) = POOL.collect(
+			address(this),
+			m_range.lower,
+			m_range.upper,
+			type(uint128).max,
+			type(uint128).max
 		);
 
-		uint128 max = type(uint128).max;
-		POOL.collect(address(this), m_range.lower, m_range.upper, max, max);
+		require(
+			burned0 <= collected0 && burned1 <= collected1,
+			LP_BA(burned0, burned1, collected0, collected1)
+		);
 	}
 
 	function _swap() internal
