@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.30;
 
-import { LPTest, TickMath } from "./LPTest.sol";
+import { LPMath, LPTest, TickMath } from "./LPTest.sol";
 
 contract TestLiquidityProvider is LPTest
 {
@@ -31,6 +31,18 @@ contract TestLiquidityProvider is LPTest
 		_assertConsts();
 		_assertConfigurable();
 		_assertVariables();
+		_assertState();
+
+		(
+			,,
+			uint256 amount0,
+			uint256 amount1,
+			uint128 liquidity,
+			,,,
+		) = LP.state();
+		assertEq(amount0, 0);
+		assertEq(amount1, 0);
+		assertEq(liquidity, 0);
 	}
 
 	function invariant() public view
@@ -38,6 +50,7 @@ contract TestLiquidityProvider is LPTest
 		_assertConsts();
 		_assertConfigurable();
 		_assertVariables();
+		_assertState();
 	}
 
 	function _assertConsts() public view
@@ -80,5 +93,31 @@ contract TestLiquidityProvider is LPTest
 
 		assertLe(rlower, tlower);
 		assertGe(rupper, tupper);
+	}
+
+	function _assertState() public view
+	{
+		(
+			,,
+			uint256 free0,
+			uint256 free1,
+			uint128 liquidity,
+			uint256 locked0,
+			uint256 locked1,
+			uint128 owed0,
+			uint128 owed1
+		) = LP.state();
+
+		(uint160 price,,,,,,) = LP.POOL().slot0();
+		(uint160 lower, uint160 upper) = LP.m_prices();
+		(uint256 amount0, uint256 amount1) =
+			LPMath.amounts(liquidity, price, lower, upper);
+
+		assertEq(free0, LP.TOKEN0().balanceOf(address(LP)));
+		assertEq(free1, LP.TOKEN1().balanceOf(address(LP)));
+		assertEq(locked0, amount0);
+		assertEq(locked1, amount1);
+		assertEq(owed0, 0);
+		assertEq(owed1, 0);
 	}
 }

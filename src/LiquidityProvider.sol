@@ -112,6 +112,41 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 		_recalculateTicks();
 	}
 
+	function state() public view returns (
+		uint256 all0,
+		uint256 all1,
+		uint256 free0,
+		uint256 free1,
+		uint128 liquidity,
+		uint256 locked0,
+		uint256 locked1,
+		uint128 owed0,
+		uint128 owed1
+	)
+	{
+		free0 = TOKEN0.balanceOf(address(this));
+		free1 = TOKEN1.balanceOf(address(this));
+
+		(liquidity, owed0, owed1) = _position();
+
+		(uint160 price,,,,,,) = POOL.slot0();
+		(locked0, locked1) = LPMath.amounts(
+			liquidity,
+			price,
+			m_prices.lower,
+			m_prices.upper
+		);
+
+		all0 = Math.saturatingAdd(
+			free0 + locked0 + owed0,
+			LPMath.as0(free1 + locked1 + owed1, price)
+		);
+		all1 = Math.saturatingAdd(
+			LPMath.as1(free0 + locked0 + owed0, price),
+			free1 + locked1 + owed1
+		);
+	}
+
 
 	function kill(uint256 liquidity) public
 	{
