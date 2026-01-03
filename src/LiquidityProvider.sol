@@ -63,6 +63,32 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 	// Mint: cannot transfer token1
 	error LP_M1(uint256 amount0, uint256 amount1);
 
+	event LP_Kill();
+	event LP_Kill0(bool swap);
+	event LP_Kill1(bool swap);
+
+	event LP_WithdrawAll0(uint256 amount, bool transfer);
+	event LP_WithdrawAll1(uint256 amount, bool transfer);
+	event LP_Withdraw0(
+		uint256 requested, uint256 withdrawn,
+		bool burn, bool swap, bool transfer
+	);
+	event LP_Withdraw1(
+		uint256 requested, uint256 withdrawn,
+		bool burn, bool swap, bool transfer
+	);
+
+	event LP_Configure(uint64 swapRange, uint64 mintRange, uint64 mintThreshold);
+	event LP_Reallocate();
+	event LP_Collect();
+
+	event LP_Burn(
+		uint128 liquidity, uint256 burned0, uint256 burned1,
+		uint128 collected0, uint128 collected1
+	);
+	event LP_Swap(int256 amount0, int256 amount1, bool limit);
+	event LP_Mint(uint256 amount0, uint256 amount1, uint128 liquidity);
+
 	constructor(address pool, address recipient)
 	{
 		require(pool != address(0));
@@ -92,6 +118,8 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 		require(msg.sender == ADMIN, "LP_KA");
 
 		_burn(liquidity);
+
+		emit LP_Kill();
 	}
 
 	function kill0(uint256 liquidity) public returns (bool)
@@ -106,8 +134,10 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 			uint256(type(int256).max)
 		));
 		uint160 priceLimit = TickMath.MIN_SQRT_RATIO + 1;
+		bool swap = _trySwap(true, amount, priceLimit);
 
-		return _trySwap(true, amount, priceLimit);
+		emit LP_Kill0(swap);
+		return swap;
 	}
 
 	function kill1(uint256 liquidity) public returns (bool)
@@ -122,8 +152,10 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 			uint256(type(int256).max)
 		));
 		uint160 priceLimit = TickMath.MAX_SQRT_RATIO - 1;
+		bool swap = _trySwap(false, amount, priceLimit);
 
-		return _trySwap(false, amount, priceLimit);
+		emit LP_Kill1(swap);
+		return swap;
 	}
 
 
@@ -132,8 +164,10 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 		require(msg.sender == RECIPIENT, "LP_WA0");
 
 		uint256 amount = TOKEN0.balanceOf(address(this));
+		bool transfer = TOKEN0.trySafeTransfer(msg.sender, amount);
 
-		return TOKEN0.trySafeTransfer(msg.sender, amount);
+		emit LP_WithdrawAll0(amount, transfer);
+		return transfer;
 	}
 
 	function withdrawAll1() public returns (bool)
@@ -141,8 +175,10 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 		require(msg.sender == RECIPIENT, "LP_WA1");
 
 		uint256 amount = TOKEN1.balanceOf(address(this));
+		bool transfer = TOKEN1.trySafeTransfer(msg.sender, amount);
 
-		return TOKEN1.trySafeTransfer(msg.sender, amount);
+		emit LP_WithdrawAll1(amount, transfer);
+		return transfer;
 	}
 
 	function withdraw0(uint256 amount) public returns (bool)
@@ -153,12 +189,15 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 
 		uint256 amount0 = TOKEN0.balanceOf(address(this));
 		if (amount <= amount0) {
-			return TOKEN0.trySafeTransfer(msg.sender, amount);
+			bool transfer = TOKEN0.trySafeTransfer(msg.sender, amount);
+			emit LP_Withdraw0(amount, amount, false, false, transfer);
+			return transfer;
 		}
 
 		(uint160 price,,,,,,) = POOL.slot0();
 		uint256 amountAs1 = LPMath.as1(amount - amount0, price);
 		uint256 amount1 = TOKEN1.balanceOf(address(this));
+		bool burn = false;
 
 		if (amountAs1 > amount1) {
 			uint256 liquidity = LPMath.burn(
@@ -169,6 +208,7 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 			);
 			if (liquidity > 0) {
 				_burn(liquidity);
+				burn = true;
 			}
 		}
 
@@ -178,10 +218,13 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 			uint256(type(int256).max)
 		));
 		uint160 priceLimit = LPMath.priceLimit0(price, SWAP_RANGE);
-		_trySwap(false, amount_, priceLimit);
+		bool swap = _trySwap(false, amount_, priceLimit);
 
-		amount = Math.min(amount, TOKEN0.balanceOf(address(this)));
-		return TOKEN0.trySafeTransfer(msg.sender, amount);
+		uint256 withdraw = Math.min(amount, TOKEN0.balanceOf(address(this)));
+		bool transfer_ = TOKEN0.trySafeTransfer(msg.sender, withdraw);
+
+		emit LP_Withdraw0(amount, withdraw, burn, swap, transfer_);
+		return transfer_;
 	}
 
 	function withdraw1(uint256 amount) public returns (bool)
@@ -192,13 +235,16 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 
 		uint256 amount1 = TOKEN1.balanceOf(address(this));
 		if (amount <= amount1) {
-			return TOKEN1.trySafeTransfer(msg.sender, amount);
+			bool transfer = TOKEN1.trySafeTransfer(msg.sender, amount);
+			emit LP_Withdraw1(amount, amount, false, false, transfer);
+			return transfer;
 		}
 
 		(uint160 price,,,,,,) = POOL.slot0();
 		uint256 amountAs0 = LPMath.as0(amount - amount1, price);
 		uint256 amount0 = TOKEN0.balanceOf(address(this));
 		uint256 amount0As1 = LPMath.as1(amount0, price);
+		bool burn = false;
 
 		if (amount - amount1 > amount0As1) {
 			uint256 liquidity = LPMath.burn(
@@ -209,6 +255,7 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 			);
 			if (liquidity > 0) {
 				_burn(liquidity);
+				burn = true;
 			}
 		}
 
@@ -218,10 +265,13 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 			uint256(type(int256).max)
 		));
 		uint160 priceLimit = LPMath.priceLimit1(price, SWAP_RANGE);
-		_trySwap(true, amount_, priceLimit);
+		bool swap = _trySwap(true, amount_, priceLimit);
 
-		amount = Math.min(amount, TOKEN1.balanceOf(address(this)));
-		return TOKEN1.trySafeTransfer(msg.sender, amount);
+		uint256 withdraw = Math.min(amount, TOKEN1.balanceOf(address(this)));
+		bool transfer_ = TOKEN1.trySafeTransfer(msg.sender, withdraw);
+
+		emit LP_Withdraw1(amount, withdraw, burn, swap, transfer_);
+		return transfer_;
 	}
 
 
@@ -241,6 +291,8 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 		require(SWAP_RANGE > (1 << 96), "LP_CS");
 		require(MINT_RANGE >= MINT_THRESHOLD, "LP_CR");
 		require(MINT_THRESHOLD > 1, "LP_CT");
+
+		emit LP_Configure(swapRange, mintRange, mintThreshold);
 	}
 
 	function shouldReallocate() public view returns (bool)
@@ -257,6 +309,8 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 		_swap();
 		_recalculateTicks();
 		_mint();
+
+		emit LP_Reallocate();
 	}
 
 	function collect() public
@@ -265,6 +319,8 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 
 		_burn(0);
 		_mint();
+
+		emit LP_Collect();
 	}
 
 
@@ -288,6 +344,7 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 		(uint128 liquidity_,,) = _position();
 
 		if (liquidity_ <= 0) {
+			emit LP_Burn(0, 0, 0, 0, 0);
 			return;
 		}
 
@@ -308,6 +365,8 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 			burned0 <= collected0 && burned1 <= collected1,
 			LP_BA(burned0, burned1, collected0, collected1)
 		);
+
+		emit LP_Burn(liquidity_, burned0, burned1, collected0, collected1);
 	}
 
 	function _swap() internal
@@ -320,10 +379,24 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 			LPMath.swap(amount0, amount1, price, SWAP_RANGE);
 
 		if (amount <= 0) {
+			emit LP_Swap(0, 0, false);
 			return;
 		}
 
-		POOL.swap(address(this), priceLimit < price, amount, priceLimit, "");
+		(int256 amount0_, int256 amount1_) = POOL.swap(
+			address(this),
+			priceLimit < price,
+			amount,
+			priceLimit,
+			""
+		);
+
+		(uint160 price_,,,,,,) = POOL.slot0();
+		bool limit =
+			(price_ > price && price_ >= priceLimit) ||
+			(price_ < price && price_ <= priceLimit);
+
+		emit LP_Swap(amount0_, amount1_, limit);
 	}
 
 	function _trySwap(
@@ -332,7 +405,17 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 		uint160 priceLimit
 	) internal returns (bool)
 	{
-		try POOL.swap(address(this), zeroForOne, amount, priceLimit, "") {
+		(uint160 price,,,,,,) = POOL.slot0();
+
+		try POOL.swap(address(this), zeroForOne, amount, priceLimit, "")
+			returns (int256 amount0, int256 amount1)
+		{
+			(uint160 price_,,,,,,) = POOL.slot0();
+			bool limit =
+				(price_ > price && price_ >= priceLimit) ||
+				(price_ < price && price_ <= priceLimit);
+
+			emit LP_Swap(amount0, amount1, limit);
 			return true;
 		} catch {
 			return false;
@@ -406,10 +489,19 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 		uint128 liquidity = uint128(Math.min(liquidity_, max));
 
 		if (liquidity <= 0) {
+			emit LP_Mint(0, 0, 0);
 			return;
 		}
 
-		POOL.mint(address(this), m_range.lower, m_range.upper, liquidity, "");
+		(uint256 amount0_, uint256 amount1_) = POOL.mint(
+			address(this),
+			m_range.lower,
+			m_range.upper,
+			liquidity,
+			""
+		);
+
+		emit LP_Mint(amount0_, amount1_, liquidity);
 	}
 
 	function uniswapV3MintCallback(
