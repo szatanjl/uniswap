@@ -2,12 +2,13 @@
 pragma solidity ^0.8.30;
 
 import { IERC20, SafeERC20 } from "std/contracts/token/ERC20/utils/SafeERC20.sol";
+import { ReentrancyGuardTransient } from "std/contracts/utils/ReentrancyGuardTransient.sol";
 import { IUniswapV3Pool } from "uniswap/contracts/interfaces/IUniswapV3Pool.sol";
 import { IUniswapV3MintCallback } from "uniswap/contracts/interfaces/callback/IUniswapV3MintCallback.sol";
 import { IUniswapV3SwapCallback } from "uniswap/contracts/interfaces/callback/IUniswapV3SwapCallback.sol";
 import { LPMath, Math, TickMath } from "./LPMath.sol";
 
-contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
+contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback, ReentrancyGuardTransient
 {
 	using SafeERC20 for IERC20;
 
@@ -148,7 +149,7 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 	}
 
 
-	function kill(uint256 liquidity) public
+	function kill(uint256 liquidity) public nonReentrant
 	{
 		require(msg.sender == ADMIN, "LP_KA");
 
@@ -157,7 +158,7 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 		emit LP_Kill();
 	}
 
-	function kill0(uint256 liquidity) public returns (bool)
+	function kill0(uint256 liquidity) public nonReentrant returns (bool)
 	{
 		require(msg.sender == ADMIN, "LP_K0");
 
@@ -175,7 +176,7 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 		return swap;
 	}
 
-	function kill1(uint256 liquidity) public returns (bool)
+	function kill1(uint256 liquidity) public nonReentrant returns (bool)
 	{
 		require(msg.sender == ADMIN, "LP_K1");
 
@@ -194,7 +195,7 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 	}
 
 
-	function withdrawAll0() public returns (bool)
+	function withdrawAll0() public nonReentrant returns (bool)
 	{
 		require(msg.sender == RECIPIENT, "LP_WA0");
 
@@ -205,7 +206,7 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 		return transfer;
 	}
 
-	function withdrawAll1() public returns (bool)
+	function withdrawAll1() public nonReentrant returns (bool)
 	{
 		require(msg.sender == RECIPIENT, "LP_WA1");
 
@@ -216,7 +217,7 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 		return transfer;
 	}
 
-	function withdraw0(uint256 amount) public returns (bool)
+	function withdraw0(uint256 amount) public nonReentrant returns (bool)
 	{
 		require(msg.sender == RECIPIENT, "LP_W0");
 
@@ -262,7 +263,7 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 		return transfer_;
 	}
 
-	function withdraw1(uint256 amount) public returns (bool)
+	function withdraw1(uint256 amount) public nonReentrant returns (bool)
 	{
 		require(msg.sender == RECIPIENT, "LP_W1");
 
@@ -314,7 +315,7 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 		uint64 swapRange,
 		uint64 mintRange,
 		uint64 mintThreshold
-	) public
+	) public nonReentrant
 	{
 		require(msg.sender == ADMIN, "LP_CA");
 		require(mintRange >= mintThreshold, "LP_CR");
@@ -336,7 +337,7 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 		return tick < m_threshold.lower || tick > m_threshold.upper;
 	}
 
-	function reallocate() public
+	function reallocate() public nonReentrant
 	{
 		require(msg.sender == ADMIN, "LP_RA");
 
@@ -348,7 +349,7 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback
 		emit LP_Reallocate();
 	}
 
-	function collect() public
+	function collect() public nonReentrant
 	{
 		require(msg.sender == ADMIN, "LP_COL");
 
