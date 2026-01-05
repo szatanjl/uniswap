@@ -15,6 +15,13 @@ DOCKERNAME = uniswap
 SHELLCHECK = shellcheck
 SHELLCHECK_FLAGS = -o all -s sh
 
+SLITHER = slither
+SLITHER_FLAGS = --filter-paths lib/
+SLITHER_EXCLUDE_SRC = assembly,divide-before-multiply,incorrect-exp,naming-convention,solc-version,too-many-digits,unused-return
+SLITHER_EXCLUDE_SCRIPTS = $(SLITHER_EXCLUDE_SRC)
+SLITHER_EXCLUDE_TESTS = $(SLITHER_EXCLUDE_SRC),calls-loop,cyclomatic-complexity,function-init-state,reentrancy-benign,reentrancy-no-eth
+
+
 all:
 
 -include config.mk
@@ -36,6 +43,9 @@ test:
 lint:
 	$(FORGE) lint $(FORGE_LINT_FLAGS)
 	$(SHELLCHECK) $(SHELLCHECK_FLAGS) ./docker/bin/*
+	$(SLITHER) --exclude $(SLITHER_EXCLUDE_SRC) $(SLITHER_FLAGS) ./src
+	$(SLITHER) --exclude $(SLITHER_EXCLUDE_SCRIPTS) $(SLITHER_FLAGS) ./scripts
+	$(SLITHER) --exclude $(SLITHER_EXCLUDE_TESTS) $(SLITHER_FLAGS) ./tests
 
 clean:
 	rm -Rf cache target broadcast

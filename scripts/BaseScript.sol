@@ -7,19 +7,23 @@ import { Script, console } from "testing/Script.sol";
 import { IERC20, LiquidityProvider, SafeERC20 } from "src/LiquidityProvider.sol";
 import { Config } from "./Config.sol";
 
+// slither-disable-start calls-loop,dead-code
+
 contract BaseScript is Script, Config
 {
 	function state() internal view
 	{
 		console.log("--- ACCOUNTS");
-		for (uint256 i = 0; i < ACCOUNTS.length; i++) {
+		uint256 alen = ACCOUNTS.length;
+		for (uint256 i = 0; i < alen; i++) {
 			_state(ACCOUNTS[i]);
 			console.log();
 		}
 
 		Contract_[] storage lps = chain().lps;
 		console.log("--- LPS");
-		for (uint256 i = 0; i < lps.length; i++) {
+		uint256 llen = lps.length;
+		for (uint256 i = 0; i < llen; i++) {
 			_state(lps[i]);
 			console.log();
 		}
@@ -27,7 +31,8 @@ contract BaseScript is Script, Config
 
 	function chain() internal view returns (Chain_ storage)
 	{
-		for (uint256 i = 0; i < CHAINS.length; i++) {
+		uint256 len = CHAINS.length;
+		for (uint256 i = 0; i < len; i++) {
 			if (CHAINS[i].chainid == block.chainid) {
 				return CHAINS[i];
 			}
@@ -39,7 +44,8 @@ contract BaseScript is Script, Config
 	function lp(string memory name) internal view returns (LiquidityProvider)
 	{
 		Contract_[] storage lps = chain().lps;
-		for (uint256 i = 0; i < lps.length; i++) {
+		uint256 len = lps.length;
+		for (uint256 i = 0; i < len; i++) {
 			if (Strings.equal(lps[i].name, name)) {
 				return LiquidityProvider(lps[i].addr);
 			}
@@ -50,7 +56,8 @@ contract BaseScript is Script, Config
 
 	function privkey(string memory name) internal returns (uint256)
 	{
-		for (uint256 i = 0; i < ACCOUNTS.length; i++) {
+		uint256 len = ACCOUNTS.length;
+		for (uint256 i = 0; i < len; i++) {
 			if (Strings.equal(ACCOUNTS[i].name, name)) {
 				string memory pass = vm.promptSecret(
 					string.concat(name, " password")
@@ -69,6 +76,7 @@ contract BaseScript is Script, Config
 		revert("Account not found");
 	}
 
+	// slither-disable-next-line cyclomatic-complexity
 	function transfer(
 		uint256 sender,
 		string memory recipientName,
@@ -76,12 +84,13 @@ contract BaseScript is Script, Config
 		string memory tokenName
 	) internal
 	{
-		address token;
+		address token = address(0);
 
 		Contract_[] storage tokens = chain().tokens;
 
 		if (!Strings.equal(tokenName, "ETH")) {
-			for (uint256 i = 0; i < tokens.length; i++) {
+			uint256 len = tokens.length;
+			for (uint256 i = 0; i < len; i++) {
 				if (Strings.equal(tokens[i].name, tokenName)) {
 					token = tokens[i].addr;
 				}
@@ -90,12 +99,13 @@ contract BaseScript is Script, Config
 			require(token != address(0), "Token not found");
 		}
 
-		address recipient;
-		address token0;
-		address token1;
+		address recipient = address(0);
+		address token0 = address(0);
+		address token1 = address(0);
 
 		Contract_[] storage lps = chain().lps;
-		for (uint256 i = 0; i < lps.length; i++) {
+		uint256 llen = lps.length;
+		for (uint256 i = 0; i < llen; i++) {
 			if (Strings.equal(lps[i].name, recipientName)) {
 				recipient = lps[i].addr;
 				token0 = address(LiquidityProvider(recipient).TOKEN0());
@@ -103,7 +113,8 @@ contract BaseScript is Script, Config
 			}
 		}
 
-		for (uint256 i = 0; i < ACCOUNTS.length; i++) {
+		uint256 alen = ACCOUNTS.length;
+		for (uint256 i = 0; i < alen; i++) {
 			if (Strings.equal(ACCOUNTS[i].name, recipientName)) {
 				recipient = ACCOUNTS[i].addr;
 				token0 = token;
@@ -112,7 +123,8 @@ contract BaseScript is Script, Config
 		}
 
 		if (Strings.equal(recipientName, "WETH")) {
-			for (uint256 i = 0; i < tokens.length; i++) {
+			uint256 len = tokens.length;
+			for (uint256 i = 0; i < len; i++) {
 				if (Strings.equal(tokens[i].name, "WETH")) {
 					recipient = tokens[i].addr;
 				}
@@ -157,7 +169,8 @@ contract BaseScript is Script, Config
 			amount = addr.balance;
 		} else {
 			Contract_[] storage tokens = chain().tokens;
-			for (uint256 i = 0; i < tokens.length; i++) {
+			uint256 len = tokens.length;
+			for (uint256 i = 0; i < len; i++) {
 				if (Strings.equal(tokens[i].name, tokenName)) {
 					amount = IERC20(tokens[i].addr).balanceOf(addr);
 				}
@@ -172,8 +185,9 @@ contract BaseScript is Script, Config
 		address pool
 	) internal returns (LiquidityProvider)
 	{
-		address recipient;
-		for (uint256 i = 0; i < ACCOUNTS.length; i++) {
+		address recipient = address(0);
+		uint256 len = ACCOUNTS.length;
+		for (uint256 i = 0; i < len; i++) {
 			if (Strings.equal(ACCOUNTS[i].name, "RECIPIENT")) {
 				recipient = ACCOUNTS[i].addr;
 			}
@@ -193,10 +207,11 @@ contract BaseScript is Script, Config
 	) internal
 	{
 		LiquidityProvider lp_ = lp(lpName);
-		address token;
+		address token = address(0);
 
 		Contract_[] storage tokens = chain().tokens;
-		for (uint256 i = 0; i < tokens.length; i++) {
+		uint256 len = tokens.length;
+		for (uint256 i = 0; i < len; i++) {
 			if (Strings.equal(tokens[i].name, tokenName)) {
 				token = tokens[i].addr;
 			}
@@ -221,7 +236,8 @@ contract BaseScript is Script, Config
 		console.log("     ETH\t", account.addr.balance);
 
 		Contract_[] storage tokens = chain().tokens;
-		for (uint256 i = 0; i < tokens.length; i++) {
+		uint256 len = tokens.length;
+		for (uint256 i = 0; i < len; i++) {
 			uint256 amount = IERC20(tokens[i].addr).balanceOf(account.addr);
 			console.log("   ", tokens[i].name, "\t", amount);
 		}
@@ -237,7 +253,8 @@ contract BaseScript is Script, Config
 		string memory token0Name = "ERROR";
 		string memory token1Name = "ERROR";
 		Contract_[] storage tokens = chain().tokens;
-		for (uint256 i = 0; i < tokens.length; i++) {
+		uint256 len = tokens.length;
+		for (uint256 i = 0; i < len; i++) {
 			if (tokens[i].addr == token0) {
 				token0Name = tokens[i].name;
 			} else if (tokens[i].addr == token1) {
@@ -249,6 +266,8 @@ contract BaseScript is Script, Config
 		console.log("   ", token1Name, "\t", IERC20(token1).balanceOf(lp_.addr));
 	}
 }
+
+// slither-disable-end calls-loop,dead-code
 
 interface IWETH
 {

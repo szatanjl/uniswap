@@ -41,6 +41,7 @@ contract TestLPMath is Test
 
 		pool.mint(tickLower, tickUpper, pool.maxLiquidityPerTick());
 
+		// slither-disable-next-line write-after-write
 		(uint256 amount0_, uint256 amount1_) =
 			pool.burn(tickLower, tickUpper, liquidity);
 

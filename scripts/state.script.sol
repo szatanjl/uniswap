@@ -10,6 +10,7 @@ contract StateScript is BaseScript
 		state();
 	}
 
+	// slither-disable-next-line calls-loop
 	function runAll() public
 	{
 		for (uint256 i = 0; i < CHAINS.length; i++) {

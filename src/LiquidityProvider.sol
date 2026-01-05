@@ -337,6 +337,7 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback, Re
 		return tick < m_threshold.lower || tick > m_threshold.upper;
 	}
 
+	// slither-disable-next-line reentrancy-benign,reentrancy-no-eth
 	function reallocate() public nonReentrant
 	{
 		require(msg.sender == ADMIN, "LP_RA");
