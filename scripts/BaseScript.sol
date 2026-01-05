@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.30;
 
+import { Address } from "std/contracts/utils/Address.sol";
 import { Strings } from "std/contracts/utils/Strings.sol";
 import { Script, console } from "testing/Script.sol";
 import { IERC20, LiquidityProvider, SafeERC20 } from "src/LiquidityProvider.sol";
@@ -129,19 +130,17 @@ contract BaseScript is Script, Config
 
 		if (Strings.equal(tokenName, "ETH")) {
 			vm.broadcast(sender);
-			(bool result,) = recipient.call{ value: amount }("");
-			require(result, "Transfer failed");
+			Address.sendValue(payable(recipient), amount);
 		} else if (Strings.equal(recipientName, "WETH")) {
 			vm.broadcast(sender);
 			IWETH(token).withdraw(amount);
 		} else {
 			vm.broadcast(sender);
-			bool result = SafeERC20.trySafeTransfer(
+			SafeERC20.safeTransfer(
 				IERC20(token),
 				recipient,
 				amount
 			);
-			require(result, "Transfer failed");
 		}
 	}
 
