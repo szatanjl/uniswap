@@ -5,7 +5,7 @@ import { LPTest } from "./LPTest.sol";
 
 contract TestLiquidityProvider is LPTest
 {
-	function test_transfer(uint256 amount0, uint256 amount1) public
+	function testFuzz_transfer(uint256 amount0, uint256 amount1) public
 	{
 		POOL.transfer(address(LP), amount0, amount1);
 
