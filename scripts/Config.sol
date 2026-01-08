@@ -21,7 +21,12 @@ contract Config
 	{
 		string name;
 		uint256 chainid;
+
+		address factory;
 		Contract_[] tokens;
+		Contract_[] pools;
+
+		address swap;
 		Contract_[] lps;
 	}
 	/// forge-lint: disable-end(pascal-case-struct)
@@ -59,11 +64,28 @@ contract Config
 		Chain_ storage chain = CHAINS.push();
 		chain.name = "mainnet";
 		chain.chainid = 1;
+		chain.factory = 0x1F98431c8aD98523631AE4a59f267346ea31F984;
+		chain.swap = address(0);
 
+		// TOKENS
 		Contract_[] storage tokens = chain.tokens;
 		tokens.push(Contract_("WETH", 0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2));
 		tokens.push(Contract_("USDC", 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48));
 		tokens.push(Contract_("USDT", 0xdAC17F958D2ee523a2206206994597C13D831ec7));
+
+		// POOLS
+		Contract_[] storage pools = chain.pools;
+		pools.push(Contract_("ETH_USDC_001", 0xE0554a476A092703abdB3Ef35c80e0D76d32939F));
+		pools.push(Contract_("ETH_USDC_005", 0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640));
+		pools.push(Contract_("ETH_USDC_03", 0x8ad599c3A0ff1De082011EFDDc58f1908eb6e6D8));
+
+		pools.push(Contract_("ETH_USDT_001", 0xc7bBeC68d12a0d1830360F8Ec58fA599bA1b0e9b));
+		pools.push(Contract_("ETH_USDT_005", 0x11b815efB8f581194ae79006d24E0d814B7697F6));
+		pools.push(Contract_("ETH_USDT_03", 0x4e68Ccd3E89f51C3074ca5072bbAC773960dFa36));
+
+		pools.push(Contract_("USDC_USDT", 0x3416cF6C708Da44DB2624D63ea0AAef7113527C6));
+
+		// LPS
 	}
 
 	function arbitrum() private
@@ -71,11 +93,29 @@ contract Config
 		Chain_ storage chain = CHAINS.push();
 		chain.name = "arbitrum";
 		chain.chainid = 42161;
+		chain.factory = 0x1F98431c8aD98523631AE4a59f267346ea31F984;
+		chain.swap = address(0);
 
+		// TOKENS
 		Contract_[] storage tokens = chain.tokens;
 		tokens.push(Contract_("WETH", 0x82aF49447D8a07e3bd95BD0d56f35241523fBab1));
 		tokens.push(Contract_("USDC", 0xaf88d065e77c8cC2239327C5EDb3A432268e5831));
 		tokens.push(Contract_("USDT", 0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9));
+
+		// POOLS
+		Contract_[] storage pools = chain.pools;
+
+		pools.push(Contract_("ETH_USDC_001", 0x6f38e884725a116C9C7fBF208e79FE8828a2595F));
+		pools.push(Contract_("ETH_USDC_005", 0xC6962004f452bE9203591991D15f6b388e09E8D0));
+		pools.push(Contract_("ETH_USDC_03", 0xc473e2aEE3441BF9240Be85eb122aBB059A3B57c));
+
+		pools.push(Contract_("ETH_USDT_005", 0x641C00A822e8b671738d32a431a4Fb6074E5c79d));
+		pools.push(Contract_("ETH_USDT_03", 0xc82819F72A9e77E2c0c3A69B3196478f44303cf4));
+
+		pools.push(Contract_("USDC_USDT_001", 0xbE3aD6a5669Dc0B8b12FeBC03608860C31E2eef6));
+		pools.push(Contract_("USDC_USDT_005", 0xbcE73c2e5A623054B0e8e2428E956f4b9d0412a5));
+
+		// LPS
 	}
 	/// forge-lint: disable-end(named-struct-fields)
 }

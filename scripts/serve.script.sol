@@ -46,6 +46,7 @@ contract ServeScript is BaseScript
 		transfer(recipient, "ADMIN", 1e10, "USDC");
 		transfer(recipient, "ADMIN", 1e10, "USDT");
 
+		console.log("SWAP:", address(deploySwap(recipient)));
 		console.log("ETH_USDC:", address(deploy(admin, poolUsdc)));
 		console.log("ETH_USDT:", address(deploy(admin, poolUsdt)));
 	}

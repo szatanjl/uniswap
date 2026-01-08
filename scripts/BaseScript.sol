@@ -3,13 +3,16 @@ pragma solidity ^0.8.30;
 
 import { Strings } from "std/contracts/utils/Strings.sol";
 import { Script, console } from "testing/Script.sol";
-import { IERC20, LiquidityProvider, SafeERC20 } from "src/LiquidityProvider.sol";
+import { IERC20, IUniswapV3Pool, LiquidityProvider, SafeERC20 } from "src/LiquidityProvider.sol";
+import { SafeCast, Swap } from "src/Swap.sol";
 import { Config } from "./Config.sol";
 
 // slither-disable-start calls-loop,dead-code
 
 contract BaseScript is Script, Config
 {
+	uint160 constant SWAP_RANGE = 79247967079631601766367806747;  // 0.05%
+
 	function state() internal view
 	{
 		console.log("--- ACCOUNTS");
@@ -18,6 +21,18 @@ contract BaseScript is Script, Config
 			_state(ACCOUNTS[i]);
 			console.log();
 		}
+
+		address swap_ = chain().swap;
+		console.log("--- SWAP \t//", swap_);
+		console.log("     ETH\t", swap_.balance);
+
+		Contract_[] storage tokens = chain().tokens;
+		uint256 len = tokens.length;
+		for (uint256 i = 0; i < len; i++) {
+			uint256 amount = IERC20(tokens[i].addr).balanceOf(swap_);
+			console.log("   ", tokens[i].name, "\t", amount);
+		}
+		console.log();
 
 		Contract_[] storage lps = chain().lps;
 		console.log("--- LPS");
@@ -225,6 +240,125 @@ contract BaseScript is Script, Config
 		} else {
 			revert("Invalid token");
 		}
+	}
+
+	function deploySwap(uint256 admin) internal returns (Swap)
+	{
+		vm.broadcast(admin);
+		return new Swap(chain().factory);
+	}
+
+	// slither-disable-next-line cyclomatic-complexity
+	function swap(
+		uint256 admin,
+		uint256 sender,
+		string memory recipientName,
+		uint256 amount,
+		string memory tokenInName,
+		string memory tokenOutName,
+		string memory poolName
+	) internal
+	{
+		address tokenIn = address(0);
+		address tokenOut = address(0);
+		{
+			Contract_[] storage tokens = chain().tokens;
+			uint256 len = tokens.length;
+			for (uint256 i = 0; i < len; i++) {
+				if (Strings.equal(tokens[i].name, tokenInName)) {
+					tokenIn = tokens[i].addr;
+				}
+				if (Strings.equal(tokens[i].name, tokenOutName)) {
+					tokenOut = tokens[i].addr;
+				}
+			}
+
+			require(tokenIn != address(0), "TokenIn not found");
+			require(tokenOut != address(0), "TokenOut not found");
+			require(tokenIn != tokenOut, "TokenIn must be different than TokenOut");
+		}
+
+		address recipient = address(0);
+		{
+			address token0_ = address(0);
+			address token1_ = address(0);
+
+			Contract_[] storage lps = chain().lps;
+			uint256 llen = lps.length;
+			for (uint256 i = 0; i < llen; i++) {
+				if (Strings.equal(lps[i].name, recipientName)) {
+					recipient = lps[i].addr;
+					token0_ = address(LiquidityProvider(recipient).TOKEN0());
+					token1_ = address(LiquidityProvider(recipient).TOKEN1());
+				}
+			}
+
+			uint256 alen = ACCOUNTS.length;
+			for (uint256 i = 0; i < alen; i++) {
+				if (Strings.equal(ACCOUNTS[i].name, recipientName)) {
+					recipient = ACCOUNTS[i].addr;
+					token0_ = tokenOut;
+					token1_ = tokenOut;
+				}
+			}
+
+			require(recipient != address(0), "Recipient not found");
+
+			if (tokenOut != token0_ && tokenOut != token1_) {
+				revert(string.concat(
+					"Cannot send ", tokenOutName, " to ", recipientName
+				));
+			}
+		}
+
+		address pool = address(0);
+		address token0 = address(0);
+		{
+			Contract_[] storage pools = chain().pools;
+			uint256 len = pools.length;
+			for (uint256 i = 0; i < len; i++) {
+				if (Strings.equal(pools[i].name, poolName)) {
+					pool = pools[i].addr;
+				}
+			}
+
+			require(pool != address(0), "Pool not found");
+
+			token0 = IUniswapV3Pool(pool).token0();
+			address token1 = IUniswapV3Pool(pool).token1();
+
+			require(
+				(tokenIn == token0 && tokenOut == token1) ||
+				(tokenIn == token1 && tokenOut == token0),
+				string.concat(
+					"Cannot swap ", tokenInName, " to ",
+					tokenOutName, " using ", poolName
+				)
+			);
+		}
+
+		address swap_ = chain().swap;
+
+		vm.broadcast(sender);
+		SafeERC20.safeTransfer(IERC20(tokenIn), swap_, amount);
+
+		vm.broadcast(admin);
+		(int256 amount0, int256 amount1) =
+			Swap(swap_).swap(recipient, pool, tokenOut, SWAP_RANGE);
+
+		if (tokenIn == token0) {
+			amount1 = -amount1;
+		} else {
+			(amount0, amount1) = (amount1, -amount0);
+		}
+
+		console.log(
+			string.concat("SWAP (", poolName, ") ", tokenInName, " -> ", tokenOutName, ":"),
+			SafeCast.toUint256(amount0),
+			SafeCast.toUint256(amount1)
+		);
+
+		require(amount == SafeCast.toUint256(amount0), "Run out of liquidity");
 	}
 
 	function _state(Account_ storage account) private view
