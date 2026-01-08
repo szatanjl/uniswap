@@ -41,6 +41,7 @@ test:
 	$(FORGE) test $(FORGE_TEST_FLAGS)
 
 lint:
+	$(FORGE) build $(FORGE_BUILD_FLAGS) --sizes ./src/LiquidityProvider.sol
 	$(FORGE) lint $(FORGE_LINT_FLAGS)
 	$(SHELLCHECK) $(SHELLCHECK_FLAGS) ./docker/bin/*
 	$(SLITHER) --exclude $(SLITHER_EXCLUDE_SRC) $(SLITHER_FLAGS) ./src

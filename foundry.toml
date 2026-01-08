@@ -5,7 +5,7 @@ script = "scripts"
 libs = ["lib"]
 out = "target"
 optimizer = true
-optimizer_runs = 1_000_000_000
+optimizer_runs = 10_000
 
 [rpc_endpoints]
 localhost = "http://127.0.0.1:8545"
