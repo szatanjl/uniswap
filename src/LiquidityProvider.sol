@@ -351,6 +351,10 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback, Re
 	{
 		require(msg.sender == ADMIN, "LP_RA");
 
+		(uint256 all0, uint256 all1,,,,,,,) = state();
+		uint256 max = type(uint128).max / 1024;
+		require(all0 < max && all1 < max, "LP_RS");
+
 		_burn(type(uint256).max);
 		_swap();
 		_recalculateTicks();
@@ -362,6 +366,10 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback, Re
 	function collect() public nonReentrant
 	{
 		require(msg.sender == ADMIN, "LP_COL");
+
+		(uint256 all0, uint256 all1,,,,,,,) = state();
+		uint256 max = type(uint128).max / 1024;
+		require(all0 < max && all1 < max, "LP_COS");
 
 		_burn(0);
 		_mint();

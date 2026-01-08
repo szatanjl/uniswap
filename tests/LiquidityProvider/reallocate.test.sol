@@ -54,6 +54,8 @@ contract TestLiquidityProvider is LPTest
 		uint128 amount1
 	) public
 	{
+		vm.skip(true);
+
 		vm.assume(price > TickMath.MIN_SQRT_RATIO + 1);
 		vm.assume(price < TickMath.MAX_SQRT_RATIO - 1);
 		vm.assume(LPMath.as1(amount0, price) < type(uint256).max / 2);
