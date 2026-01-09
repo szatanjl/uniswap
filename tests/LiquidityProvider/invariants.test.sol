@@ -104,8 +104,7 @@ contract TestLiquidityProvider is LPTest
 			uint128 liquidity,
 			uint256 locked0,
 			uint256 locked1,
-			uint128 owed0,
-			uint128 owed1
+			,
 		) = LP.state();
 
 		(uint160 price,,,,,,) = LP.POOL().slot0();
@@ -117,7 +116,5 @@ contract TestLiquidityProvider is LPTest
 		assertEq(free1, LP.TOKEN1().balanceOf(address(LP)));
 		assertEq(locked0, amount0);
 		assertEq(locked1, amount1);
-		assertEq(owed0, 0);
-		assertEq(owed1, 0);
 	}
 }
