@@ -56,6 +56,8 @@ contract TestSwap is Test
 	) public
 	{
 		vm.assume(recipient != address(0));
+		vm.assume(recipient != address(this));
+		vm.assume(recipient != address(SWAP));
 
 		require(TOKEN0.transfer(address(SWAP), amount0));
 		require(TOKEN1.transfer(address(SWAP), amount1));
@@ -95,6 +97,9 @@ contract TestSwap is Test
 		vm.assume(amount0 > 0);
 		vm.assume(amount1 > 0);
 		vm.assume(recipient != address(0));
+		vm.assume(recipient != address(this));
+		vm.assume(recipient != address(SWAP));
+		vm.assume(recipient != POOL);
 		vm.assume(range > (1 << 96));
 
 		require(TOKEN0.transfer(POOL, uint256(type(int256).max)));
