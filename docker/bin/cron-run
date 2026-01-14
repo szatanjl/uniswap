@@ -2,17 +2,24 @@
 
 timeout=${1-}
 cmd=${2-}
-logs="/var/log/cron/${cmd}/$(date '+%Y-%m-%d.%H-%M')"
-pid="/var/run/cron/${cmd}/pid"
-
-shift 2
 
 if [ "${timeout}" -le 0 ] || [ -z "${cmd}" ]; then
 	printf 'Invalid usage\n' >&2
 	exit 254
 fi
 
-mkdir -p "/var/log/cron/${cmd}" "/var/run/cron/${cmd}"
+shift 2
+
+year=$(date '+%Y')
+day=$(date '+%m-%d')
+min=$(date '+%H-%M')
+logs_dir="/var/log/cron/${cmd}/${year}/${day}"
+logs="${logs_dir}/${year}-${day}.${min}"
+
+pid_dir="/var/run/cron/${cmd}"
+pid="${pid_dir}/pid"
+
+mkdir -p -- "${logs_dir}" "${pid_dir}"
 
 exec > "${logs}.running.log" 2>&1
 
