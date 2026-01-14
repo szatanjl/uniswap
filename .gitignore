@@ -1,3 +1,6 @@
+# Ignore configuration files
+/config.mk
+
 # Ignore built files
 /target
 /cache

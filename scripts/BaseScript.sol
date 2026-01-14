@@ -3,7 +3,7 @@ pragma solidity ^0.8.30;
 
 import { Strings } from "std/contracts/utils/Strings.sol";
 import { Script, console } from "testing/Script.sol";
-import { IERC20, IUniswapV3Pool, LiquidityProvider, SafeERC20 } from "src/LiquidityProvider.sol";
+import { IERC20, IUniswapV3Pool, LiquidityProvider, Math, SafeERC20, TickMath } from "src/LiquidityProvider.sol";
 import { SafeCast, Swap } from "src/Swap.sol";
 import { Config } from "./Config.sol";
 
@@ -374,12 +374,13 @@ contract BaseScript is Script, Config
 		}
 	}
 
-	function _state(Contract_ storage lp_) private view
+	function _state(Contract_ storage lpContract) private view
 	{
-		console.log(lp_.name, "\t//", lp_.addr);
+		console.log(lpContract.name, "\t//", lpContract.addr);
+		LiquidityProvider lp_ = LiquidityProvider(lpContract.addr);
 
-		address token0 = address(LiquidityProvider(lp_.addr).TOKEN0());
-		address token1 = address(LiquidityProvider(lp_.addr).TOKEN1());
+		address token0 = address(lp_.TOKEN0());
+		address token1 = address(lp_.TOKEN1());
 
 		string memory token0Name = "ERROR";
 		string memory token1Name = "ERROR";
@@ -393,8 +394,38 @@ contract BaseScript is Script, Config
 			}
 		}
 
-		console.log("   ", token0Name, "\t", IERC20(token0).balanceOf(lp_.addr));
-		console.log("   ", token1Name, "\t", IERC20(token1).balanceOf(lp_.addr));
+		{
+			uint256 swapRange = lp_.SWAP_RANGE();
+			swapRange = Math.mulShr(swapRange, swapRange * 1000000, 192);
+			uint256 mintRange = TickMath.getSqrtRatioAtTick(lp_.MINT_RANGE());
+			mintRange = Math.mulShr(mintRange, mintRange * 1000000, 192);
+			uint256 mintThreshold = TickMath.getSqrtRatioAtTick(lp_.MINT_THRESHOLD());
+			mintThreshold = Math.mulShr(mintThreshold, mintThreshold * 1000000, 192);
+
+			console.log("    CONF  SR MR MT\t", swapRange, mintRange, mintThreshold);
+		}
+
+		(
+			uint256 all0,
+			uint256 all1,
+			uint256 free0,
+			uint256 free1,
+			uint128 liquidity,
+			uint256 locked0,
+			uint256 locked1,
+			uint128 owed0,
+			uint128 owed1
+		) = lp_.state();
+
+		console.log("    LIQ  \t\t", liquidity);
+		console.log("    ALL  ", token0Name, "\t", all0);
+		console.log("    ALL  ", token1Name, "\t", all1);
+		console.log("    FREE ", token0Name, "\t", free0);
+		console.log("    FREE ", token1Name, "\t", free1);
+		console.log("    LOCK ", token0Name, "\t", locked0);
+		console.log("    LOCK ", token1Name, "\t", locked1);
+		console.log("    OWED ", token0Name, "\t", owed0);
+		console.log("    OWED ", token1Name, "\t", owed1);
 	}
 }
 
