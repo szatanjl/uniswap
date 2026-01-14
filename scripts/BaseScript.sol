@@ -194,18 +194,29 @@ contract BaseScript is Script, Config
 
 	function deploy(
 		uint256 admin,
-		address pool
+		string memory poolName
 	) internal returns (LiquidityProvider)
 	{
 		address recipient = address(0);
-		uint256 len = ACCOUNTS.length;
-		for (uint256 i = 0; i < len; i++) {
+		uint256 alen = ACCOUNTS.length;
+		for (uint256 i = 0; i < alen; i++) {
 			if (Strings.equal(ACCOUNTS[i].name, "RECIPIENT")) {
 				recipient = ACCOUNTS[i].addr;
 			}
 		}
 
 		require(recipient != address(0), "Recipient not found");
+
+		address pool = address(0);
+		Contract_[] storage pools = chain().pools;
+		uint256 plen = pools.length;
+		for (uint256 i = 0; i < plen; i++) {
+			if (Strings.equal(pools[i].name, poolName)) {
+				pool = pools[i].addr;
+			}
+		}
+
+		require(pool != address(0), "Pool not found");
 
 		vm.broadcast(admin);
 		return new LiquidityProvider(pool, recipient);
