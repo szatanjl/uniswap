@@ -1,0 +1,12 @@
+#!/bin/sh -Ceu
+
+cd /tmp
+sha1sum -c docker.tar.sha1sum
+docker kill uniswap || true
+docker system prune -af
+docker image load < docker.tar
+
+cd
+mkdir -p uniswap
+cp -f uniswap/config.cfg uniswap/config.cfg.bak || true
+cp -f /tmp/config.cfg uniswap/config.cfg

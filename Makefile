@@ -12,6 +12,11 @@ DOCKER_RUN_FLAGS = -it --rm --init --name $(DOCKERNAME) \
 	-v ./docker/config.cfg:/mnt/config.cfg:ro
 DOCKERNAME = uniswap
 
+SHA1SUM = sha1sum
+SSH = ssh
+SCP = scp
+SSH_MACHINE =
+
 SHELLCHECK = shellcheck
 SHELLCHECK_FLAGS = -o all -s sh
 
@@ -29,6 +34,7 @@ all:
 .PHONY: all contracts check test lint clean distclean
 .PHONY: serve state state-all dry-run run
 .PHONY: docker docker-run
+.PHONY: update
 
 all: contracts docker
 
@@ -44,7 +50,7 @@ lint:
 	$(FORGE) build $(FORGE_BUILD_FLAGS) --sizes \
 		./src/LiquidityProvider.sol ./src/Swap.sol
 	$(FORGE) lint $(FORGE_LINT_FLAGS)
-	$(SHELLCHECK) $(SHELLCHECK_FLAGS) ./docker/bin/*
+	$(SHELLCHECK) $(SHELLCHECK_FLAGS) ./docker/bin/* ./docker/ssh/*
 	$(SLITHER) --exclude $(SLITHER_EXCLUDE_SRC) $(SLITHER_FLAGS) ./src
 	$(SLITHER) --exclude $(SLITHER_EXCLUDE_SCRIPTS) $(SLITHER_FLAGS) ./scripts
 	$(SLITHER) --exclude $(SLITHER_EXCLUDE_TESTS) $(SLITHER_FLAGS) ./tests
@@ -81,3 +87,10 @@ docker:
 
 docker-run:
 	$(DOCKER) run $(DOCKER_RUN_FLAGS) $(DOCKERNAME)
+
+update: docker/ssh docker/config.cfg docker
+	$(DOCKER) image save $(DOCKERNAME) > target/docker.tar
+	cd target && $(SHA1SUM) docker.tar > docker.tar.sha1sum
+	$(SCP) docker/ssh/* $(SSH_MACHINE):/usr/local/bin/
+	$(SCP) docker/config.cfg target/docker.tar target/docker.tar.sha1sum $(SSH_MACHINE):/tmp
+	$(SSH) $(SSH_MACHINE) update
