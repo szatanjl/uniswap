@@ -28,22 +28,53 @@ run() {
 	nonce=${4}
 
 	log "${network} ${name}: CHECK"
+	datadir=${libdir}/${network}/${name}
+	mkdir -p -- "${datadir}"
+
 	should_reallocate=$(cast call "${addr}" 'shouldReallocate()(bool)')
 	should_collect=0
-	if [ -f "${libdir}/${1}/${2}" ]; then
+	ratelimit=
+	if [ -f "${datadir}/last" ]; then
 		cur=$(date -u '+%s')
-		last=$(cat -- "${libdir}/${1}/${2}")
+		last=$(cat -- "${datadir}/last")
 		should_collect=$(( cur < last + 24 * 60 * 60 ))
 	fi
+	if [ -f "${datadir}/reallocate" ]; then
+		year=$(date '+%Y')
+		month=$(date '+%m')
+		day=$(date '+%d')
 
-	if [ "${should_reallocate}" = true ]; then
+		day=$(grep -c "^${year}-${month}-${day}" -- "${datadir}/reallocate" || true)
+		month=$(grep -c "^${year}-${month}" -- "${datadir}/reallocate" || true)
+		year=$(grep -c "^${year}" -- "${datadir}/reallocate" || true)
+
+		day_limit=$(sed -n '/^\[limits\]/,/^\[/s/^day = //p' "${config}")
+		month_limit=$(sed -n '/^\[limits\]/,/^\[/s/^month = //p' "${config}")
+		year_limit=$(sed -n '/^\[limits\]/,/^\[/s/^year = //p' "${config}")
+
+		if [ "${day}" -ge "${day_limit}" ]; then
+			ratelimit=day
+		elif [ "${month}" -ge "${month_limit}" ]; then
+			ratelimit=month
+		elif [ "${year}" -ge "${year_limit}" ]; then
+			ratelimit=year
+		fi
+	fi
+
+	if [ "${should_reallocate}" = true ] && [ -z "${ratelimit}" ]; then
 		log "${network} ${name}: REALLOCATE"
 		cast_send --nonce "${nonce}" "${addr}" 'reallocate()'
-		date -u '+%s' >| "${libdir}/${network}/${name}"
+		date -u '+%s' >| "${datadir}/last"
+		date -u '+%Y-%m-%d.%H-%M' >> "${datadir}/reallocate"
 	elif [ "${should_collect}" = 0 ]; then
 		log "${network} ${name}: COLLECT"
 		cast_send --nonce "${nonce}" "${addr}" 'collect()'
-		date -u '+%s' >| "${libdir}/${network}/${name}"
+		date -u '+%s' >| "${datadir}/last"
+	fi
+
+	if [ -n "${ratelimit}" ]; then
+		log "${network} ${name}: RATELIMIT: ${ratelimit}"
+		return 1
 	fi
 }
 
