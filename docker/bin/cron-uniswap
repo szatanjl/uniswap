@@ -12,8 +12,10 @@ list() {
 }
 
 cast_send() {
-	sed -n '/^\[admin\]/,/^\[/s/^privkey = //p' "${config}" |
-	sshpass -P 'Enter private key:' cast send -i "$@"
+	res=$(sed -n '/^\[admin\]/,/^\[/s/^privkey = //p' "${config}" |
+	sshpass -P 'Enter private key:' cast send -i "$@")
+	printf '%s\n' "${res}"
+	printf '%s\n' "${res}" | grep -q '^status *1 (success)$'
 }
 
 run() {
