@@ -18,6 +18,22 @@ cast_send() {
 	printf '%s\n' "${res}" | grep -q '^status *1 (success)$'
 }
 
+cast_send_retry() {
+	err=100
+
+	for i in 1 2 3; do
+		# shellcheck disable=SC2310
+		if cast_send "$@"; then
+			return 0
+		else
+			err=$?
+		fi
+		sleep 5
+	done
+
+	return "${err}"
+}
+
 run() {
 	network=${1}
 	name=${2}
@@ -59,12 +75,12 @@ run() {
 
 	if [ "${should_reallocate}" = true ] && [ -z "${ratelimit}" ]; then
 		log "${network} ${name}: REALLOCATE"
-		cast_send "${addr}" 'reallocate()'
+		cast_send_retry "${addr}" 'reallocate()'
 		date -u '+%s' >| "${datadir}/last"
 		date -u '+%Y-%m-%d.%H-%M' >> "${datadir}/reallocate"
 	elif [ "${should_collect}" = 0 ]; then
 		log "${network} ${name}: COLLECT"
-		cast_send "${addr}" 'collect()'
+		cast_send_retry "${addr}" 'collect()'
 		date -u '+%s' >| "${datadir}/last"
 	fi
 
