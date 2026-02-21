@@ -2,8 +2,8 @@
 path = lib/std
 url = https://github.com/openzeppelin/openzeppelin-contracts
 
-[submodule "lib/testing"]
-path = lib/testing
+[submodule "lib/std-ext"]
+path = lib/std-ext
 url = https://github.com/foundry-rs/forge-std
 
 [submodule "lib/uniswap"]

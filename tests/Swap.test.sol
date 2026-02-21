@@ -2,7 +2,7 @@
 pragma solidity ^0.8.30;
 
 import { SafeCast } from "std/contracts/utils/math/SafeCast.sol";
-import { Test } from "testing/Test.sol";
+import { Test } from "std-ext/Test.sol";
 import { Pool, Swap, SwapWrapper } from "src/tests/SwapWrapper.sol";
 import { Token } from "src/tests/Token.sol";
 

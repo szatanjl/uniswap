@@ -2,7 +2,7 @@
 pragma solidity ^0.8.30;
 
 import { Strings } from "std/contracts/utils/Strings.sol";
-import { Script, console } from "testing/Script.sol";
+import { Script, console } from "std-ext/Script.sol";
 import { IERC20, IUniswapV3Pool, LiquidityProvider, Math, SafeERC20, TickMath } from "src/LiquidityProvider.sol";
 import { SafeCast, Swap } from "src/Swap.sol";
 import { Config } from "./Config.sol";

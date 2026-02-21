@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.30;
 
-import { Test } from "testing/Test.sol";
+import { Test } from "std-ext/Test.sol";
 import { LPMath, Math } from "src/LPMath.sol";
 
 contract TestLPMath is Test
