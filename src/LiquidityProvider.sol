@@ -88,6 +88,13 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback, Re
 		uint128 collected0, uint128 collected1
 	);
 	event LP_Swap(int256 amount0, int256 amount1, bool limit);
+	event LP_RecalculateTicks(
+		uint160 price,
+		uint160 oldThresholdLower, uint160 oldThresholdUpper,
+		uint160 newThresholdLower, uint160 newThresholdUpper,
+		uint160 oldRangeLower, uint160 oldRangeUpper,
+		uint160 newRangeLower, uint160 newRangeUpper
+	);
 	event LP_Mint(uint256 amount0, uint256 amount1, uint128 liquidity);
 
 	constructor(address pool, address recipient)
@@ -506,16 +513,33 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback, Re
 
 	function _recalculateTicks() internal
 	{
-		(,int24 tick,,,,,) = POOL.slot0();
+		(uint160 price, int24 tick,,,,,) = POOL.slot0();
 		int24 spacing = POOL.tickSpacing();
+
+		uint160 oldThresholdLower = TickMath.getSqrtRatioAtTick(m_threshold.lower);
+		uint160 oldThresholdUpper = TickMath.getSqrtRatioAtTick(m_threshold.upper);
 
 		(m_range.lower, m_range.upper) =
 			LPMath.tickRange(tick, spacing, MINT_RANGE);
 		(m_threshold.lower, m_threshold.upper) =
 			LPMath.tickRange(tick, spacing, MINT_THRESHOLD);
 
+		uint160 newThresholdLower = TickMath.getSqrtRatioAtTick(m_threshold.lower);
+		uint160 newThresholdUpper = TickMath.getSqrtRatioAtTick(m_threshold.upper);
+
+		uint160 oldRangeLower = m_prices.lower;
+		uint160 oldRangeUpper = m_prices.upper;
+
 		m_prices.lower = TickMath.getSqrtRatioAtTick(m_range.lower);
 		m_prices.upper = TickMath.getSqrtRatioAtTick(m_range.upper);
+
+		emit LP_RecalculateTicks(
+			price,
+			oldThresholdLower, oldThresholdUpper,
+			newThresholdLower, newThresholdUpper,
+			oldRangeLower, oldRangeUpper,
+			m_prices.lower, m_prices.upper
+		);
 	}
 
 	function _mint() internal
