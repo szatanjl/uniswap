@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.30;
+pragma solidity ^0.8.33;
 
-// Copy of Uniswap TickMath because original breaks with solidity ^0.8.30
+// Copy of Uniswap TickMath because original breaks with solidity >=0.8.0
 /// forge-lint: disable-start(mixed-case-variable, unsafe-typecast)
 
 /// @title Math library for computing sqrt prices from ticks and vice versa
