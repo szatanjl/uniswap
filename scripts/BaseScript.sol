@@ -390,18 +390,20 @@ contract BaseScript is Script, Config
 		console.log(lpContract.name, "\t//", lpContract.addr);
 		LiquidityProvider lp_ = LiquidityProvider(lpContract.addr);
 
-		address token0 = address(lp_.TOKEN0());
-		address token1 = address(lp_.TOKEN1());
-
 		string memory token0Name = "ERROR";
 		string memory token1Name = "ERROR";
-		Contract_[] storage tokens = chain().tokens;
-		uint256 len = tokens.length;
-		for (uint256 i = 0; i < len; i++) {
-			if (tokens[i].addr == token0) {
-				token0Name = tokens[i].name;
-			} else if (tokens[i].addr == token1) {
-				token1Name = tokens[i].name;
+		{
+			address token0 = address(lp_.TOKEN0());
+			address token1 = address(lp_.TOKEN1());
+
+			Contract_[] storage tokens = chain().tokens;
+			uint256 len = tokens.length;
+			for (uint256 i = 0; i < len; i++) {
+				if (tokens[i].addr == token0) {
+					token0Name = tokens[i].name;
+				} else if (tokens[i].addr == token1) {
+					token1Name = tokens[i].name;
+				}
 			}
 		}
 
@@ -417,6 +419,7 @@ contract BaseScript is Script, Config
 		}
 
 		(
+			uint256 allNorm,
 			uint256 all0,
 			uint256 all1,
 			uint256 free0,
@@ -428,6 +431,7 @@ contract BaseScript is Script, Config
 			uint128 owed1
 		) = lp_.state();
 
+		console.log("    NORM \t\t", allNorm);
 		console.log("    LIQ  \t\t", liquidity);
 		console.log("    ALL  ", token0Name, "\t", all0);
 		console.log("    ALL  ", token1Name, "\t", all1);

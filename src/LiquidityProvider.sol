@@ -130,6 +130,7 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback, Re
 	}
 
 	function state() public view returns (
+		uint256 allNorm,
 		uint256 all0,
 		uint256 all1,
 		uint256 free0,
@@ -162,6 +163,8 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback, Re
 			LPMath.as1(free0 + locked0 + owed0, price),
 			free1 + locked1 + owed1
 		);
+
+		(,allNorm) = LPMath.liquidities(0, all1 / 2, price, 0, type(uint160).max);
 	}
 
 
@@ -358,7 +361,7 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback, Re
 	{
 		require(msg.sender == ADMIN, "LP_RA");
 
-		(uint256 all0, uint256 all1,,,,,,,) = state();
+		(,uint256 all0, uint256 all1,,,,,,,) = state();
 		uint256 max = type(uint128).max / 1024;
 		require(all0 < max && all1 < max, "LP_RS");
 
@@ -374,7 +377,7 @@ contract LiquidityProvider is IUniswapV3SwapCallback, IUniswapV3MintCallback, Re
 	{
 		require(msg.sender == ADMIN, "LP_COL");
 
-		(uint256 all0, uint256 all1,,,,,,,) = state();
+		(,uint256 all0, uint256 all1,,,,,,,) = state();
 		uint256 max = type(uint128).max / 1024;
 		require(all0 < max && all1 < max, "LP_COS");
 

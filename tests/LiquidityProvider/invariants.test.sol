@@ -34,7 +34,7 @@ contract TestLiquidityProvider is LPTest
 		_assertState();
 
 		(
-			,,
+			,,,
 			uint256 amount0,
 			uint256 amount1,
 			uint128 liquidity,
@@ -98,7 +98,7 @@ contract TestLiquidityProvider is LPTest
 	function _assertState() public view
 	{
 		(
-			,,
+			,,,
 			uint256 free0,
 			uint256 free1,
 			uint128 liquidity,
