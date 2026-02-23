@@ -25,6 +25,11 @@ contract ServeScript is BaseScript
 		vm.broadcast(admin);
 		require(weth.transfer(address(lpUsdt), 10 ether));
 
+		vm.broadcast(admin);
+		lpUsdc.configure(type(uint64).max, 150000, 100000);
+		vm.broadcast(admin);
+		lpUsdt.configure(type(uint64).max, 150000, 100000);
+
 		if (address(lpUsdc.TOKEN0()) != address(weth)) {
 			vm.broadcast(recipient);
 			require(lpUsdc.withdraw0(1e12));
@@ -40,6 +45,11 @@ contract ServeScript is BaseScript
 			vm.broadcast(recipient);
 			require(lpUsdt.withdraw1(1e12));
 		}
+
+		vm.broadcast(admin);
+		lpUsdc.configure(500, 150000, 100000);
+		vm.broadcast(admin);
+		lpUsdt.configure(500, 150000, 100000);
 
 		transfer(recipient, "ADMIN", 1e10, "USDC");
 		transfer(recipient, "ADMIN", 1e10, "USDT");
