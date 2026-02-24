@@ -17,6 +17,12 @@ contract Config
 		address addr;
 	}
 
+	struct Tornado_
+	{
+		uint256 amount;
+		address addr;
+	}
+
 	struct Chain_
 	{
 		string name;
@@ -25,6 +31,7 @@ contract Config
 		address factory;
 		Contract_[] tokens;
 		Contract_[] pools;
+		Tornado_[] tornados;
 
 		address swap;
 		Contract_[] lps;
@@ -85,6 +92,13 @@ contract Config
 
 		pools.push(Contract_("USDC_USDT", 0x3416cF6C708Da44DB2624D63ea0AAef7113527C6));
 
+		// TORNADOS
+		Tornado_[] storage tornados = chain.tornados;
+		tornados.push(Tornado_(0.1 ether, 0x12D66f87A04A9E220743712cE6d9bB1B5616B8Fc));
+		tornados.push(Tornado_(1 ether, 0x47CE0C6eD5B0Ce3d3A51fdb1C52DC66a7c3c2936));
+		tornados.push(Tornado_(10 ether, 0x910Cbd523D972eb0a6f4cAe4618aD62622b39DbF));
+		tornados.push(Tornado_(100 ether, 0xA160cdAB225685dA1d56aa342Ad8841c3b53f291));
+
 		// LPS
 	}
 
@@ -114,6 +128,13 @@ contract Config
 
 		pools.push(Contract_("USDC_USDT_001", 0xbE3aD6a5669Dc0B8b12FeBC03608860C31E2eef6));
 		pools.push(Contract_("USDC_USDT_005", 0xbcE73c2e5A623054B0e8e2428E956f4b9d0412a5));
+
+		// TORNADOS
+		Tornado_[] storage tornados = chain.tornados;
+		tornados.push(Tornado_(0.1 ether, 0x84443CFd09A48AF6eF360C6976C5392aC5023a1F));
+		tornados.push(Tornado_(1 ether, 0xd47438C816c9E7f2E2888E060936a499Af9582b3));
+		tornados.push(Tornado_(10 ether, 0x330bdFADE01eE9bF63C209Ee33102DD334618e0a));
+		tornados.push(Tornado_(100 ether, 0x1E34A77868E19A6647b1f2F47B51ed72dEDE95DD));
 
 		// LPS
 	}

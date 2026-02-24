@@ -6,6 +6,8 @@ import { Script, console } from "std-ext/Script.sol";
 import { IERC20, IUniswapV3Pool, LiquidityProvider, Math, SafeERC20, TickMath } from "src/LiquidityProvider.sol";
 import { SafeCast, Swap } from "src/Swap.sol";
 import { Config } from "./Config.sol";
+import { ITornado } from "./utils/ITornado.sol";
+import { IWETH } from "./utils/IWETH.sol";
 
 // slither-disable-start calls-loop,dead-code
 
@@ -21,6 +23,16 @@ contract BaseScript is Script, Config
 			_state(ACCOUNTS[i]);
 			console.log();
 		}
+
+		console.log("--- TORNADOS");
+		Tornado_[] storage tornados = chain().tornados;
+		uint256 tlen = tornados.length;
+		for (uint256 i = 0; i < tlen; i++) {
+			uint256 amount = tornados[i].amount;
+			uint256 deposits = tornados[i].addr.balance / amount;
+			console.log("     %18e \t %d", amount, deposits);
+		}
+		console.log();
 
 		address swap_ = chain().swap;
 		console.log("--- SWAP \t//", swap_);
@@ -372,6 +384,59 @@ contract BaseScript is Script, Config
 		require(amount == SafeCast.toUint256(amount0), "Run out of liquidity");
 	}
 
+	function tornadoCreateNote(
+		string memory mnemonic,
+		uint16 index,
+		uint256 amount
+	) internal returns (
+		uint248 nullifier,
+		uint248 secret,
+		bytes32 commitment
+	)
+	{
+		uint256 seed = amount ^ block.chainid;
+		seed = (seed >> 128) ^ seed;
+		seed = (seed >>  64) ^ seed;
+		seed = (seed >>  32) ^ seed;
+		seed = (seed >>  16) ^ seed;
+		uint32 idx = uint32(((seed << 16) | index) << 1);
+
+		/// forge-lint: disable-next-line(unsafe-cheatcode)
+		nullifier = uint248(vm.deriveKey(mnemonic, idx));
+		/// forge-lint: disable-next-line(unsafe-cheatcode)
+		secret = uint248(vm.deriveKey(mnemonic, idx + 1));
+
+		string[] memory cmd = new string[](2);
+		cmd[0] = "./scripts/utils/pedersen_hash.js";
+		cmd[1] = Strings.toHexString(abi.encodePacked(nullifier, secret));
+		/// forge-lint: disable-next-line(unsafe-cheatcode)
+		commitment = bytes32(vm.ffi(cmd));
+
+		console.log("Tornado note: tornado-eth-%18e-%d-%s",
+			amount, block.chainid, cmd[1]);
+		console.log("Tornado invoice: tornadoInvoice-eth-%18e-%d-%s",
+			amount, block.chainid, Strings.toHexString(abi.encode(commitment)));
+	}
+
+	function tornadoDeposit(
+		uint256 sender,
+		uint256 amount,
+		bytes32 commitment
+	) internal
+	{
+		Tornado_[] storage tornados = chain().tornados;
+		uint256 len = tornados.length;
+		for (uint256 i = 0; i < len; i++) {
+			if (tornados[i].amount == amount) {
+				vm.broadcast(sender);
+				ITornado(tornados[i].addr).deposit{ value: amount }(commitment);
+				return;
+			}
+		}
+
+		revert("Tornado not found");
+	}
+
 	function _state(Account_ storage account) private view
 	{
 		console.log(account.name, "\t//", account.addr);
@@ -445,8 +510,3 @@ contract BaseScript is Script, Config
 }
 
 // slither-disable-end calls-loop,dead-code
-
-interface IWETH
-{
-	function withdraw(uint256 amount) external;
-}

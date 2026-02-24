@@ -11,3 +11,5 @@ optimizer_runs = 10_000
 localhost = "http://127.0.0.1:8545"
 mainnet = "https://eth-mainnet.g.alchemy.com/v2/<token>"
 arbitrum = "https://arb-mainnet.g.alchemy.com/v2/<token>"
+tornado_mainnet = "https://rpc.tornadoeth.cash/mainnet"
+tornado_arbitrum = "https://rpc.tornadoeth.cash/arbitrum"

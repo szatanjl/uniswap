@@ -5,6 +5,8 @@ FORGE_LINT_FLAGS = --force -D notes
 ANVIL = anvil
 CHAIN = localhost
 
+NPM = npm
+
 DOCKER = docker
 DOCKER_FLAGS =
 DOCKER_RUN_FLAGS = -it --rm --init --name $(DOCKERNAME) \
@@ -56,14 +58,15 @@ lint:
 	$(SLITHER) --exclude $(SLITHER_EXCLUDE_TESTS) $(SLITHER_FLAGS) ./tests
 
 clean:
-	rm -Rf cache target broadcast
+	rm -Rf node_modules package-lock.json yarn.lock pnpm-lock.yaml \
+		broadcast cache target foundry.lock
 
 distclean: clean
 	rm -f config.mk
 
 serve:
 	$(ANVIL) -f $(CHAIN) --host 0.0.0.0 & \
-	sleep 1; \
+	sleep 5; \
 	$(FORGE) script -f localhost --broadcast ./scripts/serve.script.sol; \
 	wait
 
@@ -74,13 +77,13 @@ state:
 state-all:
 	$(FORGE) script -s runAll ./scripts/state.script.sol
 
-dry-run:
+dry-run: node_modules/.deps
 	@echo 'DRY-RUN ON $(CHAIN)'
-	$(FORGE) script -f $(CHAIN) ./scripts/run.script.sol
+	$(FORGE) script -f $(CHAIN) --ffi ./scripts/run.script.sol
 
-run:
+run: node_modules/.deps
 	@echo 'RUNNING ON $(CHAIN)'
-	$(FORGE) script -f $(CHAIN) --broadcast ./scripts/run.script.sol
+	$(FORGE) script -f $(CHAIN) --ffi --broadcast ./scripts/run.script.sol
 
 docker:
 	$(DOCKER) build $(DOCKER_FLAGS) -t $(DOCKERNAME) .
@@ -94,3 +97,8 @@ update: docker/ssh docker/config.cfg docker
 	$(SCP) docker/ssh/* $(SSH_MACHINE):/usr/local/bin/
 	$(SCP) docker/config.cfg target/docker.tar target/docker.tar.sha1sum $(SSH_MACHINE):/tmp
 	$(SSH) $(SSH_MACHINE) update
+
+
+node_modules/.deps:
+	$(NPM) install
+	touch $@
