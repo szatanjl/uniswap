@@ -3,7 +3,7 @@ pragma solidity ^0.8.33;
 
 import { Test } from "std-ext/Test.sol";
 import { TickMath } from "src/TickMath.sol";
-import { ITickMathOrig } from "src/tests/ITickMathOrig.sol";
+import { ITickMathOrig } from "tests/helpers/ITickMathOrig.sol";
 
 contract TestTickMath is Test
 {

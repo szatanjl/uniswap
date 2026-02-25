@@ -4,7 +4,7 @@ pragma solidity ^0.8.33;
 import { SafeCast } from "std/contracts/utils/math/SafeCast.sol";
 import { Test } from "std-ext/Test.sol";
 import { LPMath, TickMath } from "src/LPMath.sol";
-import { Pool } from "src/tests/Pool.sol";
+import { Pool } from "tests/helpers/Pool.sol";
 
 contract TestLPMath is Test
 {
