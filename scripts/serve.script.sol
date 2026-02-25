@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.33;
 
-import { BaseScript, IERC20, LiquidityProvider, console } from "./BaseScript.sol";
+import { Script, console } from "std-ext/Script.sol";
+import { ConfigUtils } from "./utils/ConfigUtils.sol";
+import { LiquidityProvider, LiquidityProviderUtils } from "./utils/LiquidityProviderUtils.sol";
+import { SwapUtils } from "./utils/SwapUtils.sol";
+import { IERC20, TransferUtils } from "./utils/TransferUtils.sol";
 
-contract ServeScript is BaseScript
+contract ServeScript is Script, ConfigUtils, TransferUtils, LiquidityProviderUtils, SwapUtils
 {
 	function run() public
 	{
@@ -17,8 +21,8 @@ contract ServeScript is BaseScript
 		transfer(src, "RECIPIENT", 100 ether, "ETH");
 		transfer(admin, "WETH", 30 ether, "ETH");
 
-		LiquidityProvider lpUsdc = deploy(admin, "ETH_USDC_005");
-		LiquidityProvider lpUsdt = deploy(admin, "ETH_USDT_005");
+		LiquidityProvider lpUsdc = deployLp(admin, "ETH_USDC_005");
+		LiquidityProvider lpUsdt = deployLp(admin, "ETH_USDT_005");
 
 		vm.broadcast(admin);
 		require(weth.transfer(address(lpUsdc), 10 ether));
@@ -55,7 +59,7 @@ contract ServeScript is BaseScript
 		transfer(recipient, "ADMIN", 1e10, "USDT");
 
 		console.log("SWAP:", address(deploySwap(recipient)));
-		console.log("ETH_USDC:", address(deploy(admin, "ETH_USDC_005")));
-		console.log("ETH_USDT:", address(deploy(admin, "ETH_USDT_005")));
+		console.log("ETH_USDC:", address(deployLp(admin, "ETH_USDC_005")));
+		console.log("ETH_USDT:", address(deployLp(admin, "ETH_USDT_005")));
 	}
 }

@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: UNLICENSED
+pragma solidity ^0.8.33;
+
+import { Strings } from "std/contracts/utils/Strings.sol";
+import { Script, console } from "std-ext/Script.sol";
+import { ConfigUtils } from "./ConfigUtils.sol";
+
+contract TornadoUtils is Script, ConfigUtils
+{
+	function tornadoCreateNote(
+		string memory mnemonic,
+		uint16 index,
+		uint256 amount
+	) internal returns (
+		uint248 nullifier,
+		uint248 secret,
+		bytes32 commitment
+	)
+	{
+		uint256 seed = amount ^ block.chainid;
+		seed = (seed >> 128) ^ seed;
+		seed = (seed >>  64) ^ seed;
+		seed = (seed >>  32) ^ seed;
+		seed = (seed >>  16) ^ seed;
+		uint32 idx = uint32(((seed << 16) | index) << 1);
+
+		/// forge-lint: disable-next-line(unsafe-cheatcode)
+		nullifier = uint248(vm.deriveKey(mnemonic, idx));
+		/// forge-lint: disable-next-line(unsafe-cheatcode)
+		secret = uint248(vm.deriveKey(mnemonic, idx + 1));
+
+		string[] memory cmd = new string[](2);
+		cmd[0] = "./scripts/utils/pedersen_hash.js";
+		cmd[1] = Strings.toHexString(abi.encodePacked(nullifier, secret));
+		/// forge-lint: disable-next-line(unsafe-cheatcode)
+		commitment = bytes32(vm.ffi(cmd));
+
+		console.log("Tornado note: tornado-eth-%18e-%d-%s",
+			amount, block.chainid, cmd[1]);
+		console.log("Tornado invoice: tornadoInvoice-eth-%18e-%d-%s",
+			amount, block.chainid, Strings.toHexString(abi.encode(commitment)));
+	}
+
+	function tornadoDeposit(
+		uint256 sender,
+		uint256 amount,
+		bytes32 commitment
+	) internal
+	{
+		ITornado tornado = _tornado(amount);
+		vm.broadcast(sender);
+		tornado.deposit{ value: amount }(commitment);
+	}
+
+	function _tornado(uint256 amount) private view returns (ITornado)
+	{
+		Tornado_[] storage tornados = _chain().tornados;
+		uint256 len = tornados.length;
+		for (uint256 i = 0; i < len; i++) {
+			if (tornados[i].amount == amount) {
+				return ITornado(tornados[i].addr);
+			}
+		}
+
+		revert("Tornado not found");
+	}
+}
+
+interface ITornado
+{
+	event Deposit(
+		bytes32 indexed commitment,
+		uint32 leafIndex,
+		uint256 timestamp
+	);
+
+	event Withdrawal(
+		address to,
+		bytes32 nullifierHash,
+		address indexed relayer,
+		uint256 fee
+	);
+
+	function deposit(bytes32 commitment) external payable;
+
+	function withdraw(
+		bytes calldata proof,
+		bytes32 root,
+		bytes32 nullifierHash,
+		address payable recipient,
+		address payable relayer,
+		uint256 fee,
+		uint256 refund
+	) external payable;
+}

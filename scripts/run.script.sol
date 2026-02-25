@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.33;
 
+import { Script, console } from "std-ext/Script.sol";
 /// forge-lint: disable-next-line(unaliased-plain-import)
-import "./BaseScript.sol";
+import "./utils/Utils.sol";
 
-contract RunScript is BaseScript
+contract RunScript is Script, Utils
 {
 	function run() public view
 	{
