@@ -8,26 +8,19 @@ import { ConfigUtils } from "./ConfigUtils.sol";
 contract TornadoUtils is Script, ConfigUtils
 {
 	function tornadoCreateNote(
-		string memory mnemonic,
-		uint16 index,
-		uint256 amount
+		uint256 sender,
+		uint256 amount,
+		uint32 index
 	) internal returns (
 		uint248 nullifier,
 		uint248 secret,
 		bytes32 commitment
 	)
 	{
-		uint256 seed = amount ^ block.chainid;
-		seed = (seed >> 128) ^ seed;
-		seed = (seed >>  64) ^ seed;
-		seed = (seed >>  32) ^ seed;
-		seed = (seed >>  16) ^ seed;
-		uint32 idx = uint32(((seed << 16) | index) << 1);
+		uint256 seed = ((sender ^ amount ^ block.chainid) << 32 | index) << 1;
 
-		/// forge-lint: disable-next-line(unsafe-cheatcode)
-		nullifier = uint248(vm.deriveKey(mnemonic, idx));
-		/// forge-lint: disable-next-line(unsafe-cheatcode)
-		secret = uint248(vm.deriveKey(mnemonic, idx + 1));
+		nullifier = uint248(uint256(keccak256(abi.encode(seed))));
+		secret = uint248(uint256(keccak256(abi.encode(seed + 1))));
 
 		string[] memory cmd = new string[](2);
 		cmd[0] = "./scripts/utils/pedersen_hash.js";
