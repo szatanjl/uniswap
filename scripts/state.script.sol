@@ -14,7 +14,7 @@ contract StateScript is Script, StateUtils
 	function runAll() public
 	{
 		for (uint256 i = 0; i < CHAINS.length; i++) {
-			console.log("=== ", CHAINS[i].name);
+			console.log("===", CHAINS[i].name);
 			vm.createSelectFork(CHAINS[i].name);
 			state();
 			console.log();

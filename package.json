@@ -1,5 +1,7 @@
 {
 	"dependencies": {
-		"circomlibjs": "0.1"
+		"circomlibjs": "0.1",
+		"ethers": "6.16",
+		"toml": "3.0"
 	}
 }

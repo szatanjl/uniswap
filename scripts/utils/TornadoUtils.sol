@@ -52,6 +52,17 @@ contract TornadoUtils is Script, ConfigUtils
 		tornado.deposit{ value: amount }(commitment);
 	}
 
+	function _tornadoLogs(address addr) internal
+	{
+		string[] memory cmd = new string[](4);
+		cmd[0] = "./scripts/utils/logs.sh";
+		cmd[1] = "tornado";
+		cmd[2] = _chain().name;
+		cmd[3] = Strings.toHexString(addr);
+		/// forge-lint: disable-next-line(unsafe-cheatcode)
+		vm.ffi(cmd);
+	}
+
 	function _tornado(uint256 amount) private view returns (ITornado)
 	{
 		Tornado_[] storage tornados = _chain().tornados;

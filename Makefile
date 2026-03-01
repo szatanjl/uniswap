@@ -34,7 +34,7 @@ all:
 -include config.mk
 
 .PHONY: all contracts check test lint clean distclean
-.PHONY: serve state state-all dry-run run
+.PHONY: serve state state-all logs dry-run run
 .PHONY: docker docker-run
 .PHONY: update
 
@@ -52,7 +52,8 @@ lint:
 	$(FORGE) build $(FORGE_BUILD_FLAGS) --sizes \
 		./src/LiquidityProvider.sol ./src/Swap.sol
 	$(FORGE) lint $(FORGE_LINT_FLAGS)
-	$(SHELLCHECK) $(SHELLCHECK_FLAGS) ./docker/bin/* ./docker/ssh/*
+	$(SHELLCHECK) $(SHELLCHECK_FLAGS) ./docker/bin/* ./docker/ssh/* \
+		./scripts/utils/*.sh
 	$(SLITHER) --exclude $(SLITHER_EXCLUDE_SRC) $(SLITHER_FLAGS) ./src
 	$(SLITHER) --exclude $(SLITHER_EXCLUDE_SCRIPTS) $(SLITHER_FLAGS) ./scripts
 	$(SLITHER) --exclude $(SLITHER_EXCLUDE_TESTS) $(SLITHER_FLAGS) ./tests
@@ -76,6 +77,9 @@ state:
 
 state-all:
 	$(FORGE) script -s runAll ./scripts/state.script.sol
+
+logs:
+	$(FORGE) script --ffi ./scripts/logs.script.sol
 
 dry-run: node_modules/.deps
 	@echo 'DRY-RUN ON $(CHAIN)'
