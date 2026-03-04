@@ -8,7 +8,7 @@ import { ConfigUtils } from "./ConfigUtils.sol";
 contract TornadoUtils is Script, ConfigUtils
 {
 	function tornadoCreateNote(
-		uint256 sender,
+		uint256 seed,
 		uint256 amount,
 		uint32 index
 	) internal returns (
@@ -17,7 +17,7 @@ contract TornadoUtils is Script, ConfigUtils
 		bytes32 commitment
 	)
 	{
-		uint256 seed = ((sender ^ amount ^ block.chainid) << 32 | index) << 1;
+		seed = ((seed ^ amount ^ block.chainid) << 32 | index) << 1;
 
 		nullifier = uint248(uint256(keccak256(abi.encode(seed))));
 		secret = uint248(uint256(keccak256(abi.encode(seed + 1))));
@@ -51,8 +51,9 @@ contract TornadoUtils is Script, ConfigUtils
 	) internal
 	{
 		ITornado tornado = _tornado(amount);
+		ITornadoRouter router = ITornadoRouter(_chain().tornado);
 		vm.broadcast(sender);
-		tornado.deposit{ value: amount }(commitment);
+		router.deposit{ value: amount }(tornado, commitment, "");
 	}
 
 	function tornadoWithdraw(
@@ -62,34 +63,33 @@ contract TornadoUtils is Script, ConfigUtils
 		uint248 secret
 	) internal
 	{
+		address recipientAddr = vm.addr(recipient);
 		ITornado tornado = _tornado(amount);
+		ITornadoRouter router = ITornadoRouter(_chain().tornado);
+
 		_tornadoLogs(address(tornado));
 
-		bytes32 root = "";
-		bytes32 nullifierHash = "";
-		bytes memory proof = "";
-		{
-			string[] memory cmd = new string[](7);
-			cmd[0] = "./scripts/utils/tornado.js";
-			cmd[1] = "proof";
-			cmd[2] = Strings.toHexString(abi.encodePacked(nullifier));
-			cmd[3] = Strings.toHexString(abi.encodePacked(secret));
-			cmd[4] = _chain().name;
-			cmd[5] = Strings.toHexString(address(tornado));
-			cmd[6] = Strings.toHexString(vm.addr(recipient));
-			/// forge-lint: disable-next-line(unsafe-cheatcode)
-			bytes memory result = vm.ffi(cmd);
+		string[] memory cmd = new string[](7);
+		cmd[0] = "./scripts/utils/tornado.js";
+		cmd[1] = "proof";
+		cmd[2] = Strings.toHexString(abi.encodePacked(nullifier));
+		cmd[3] = Strings.toHexString(abi.encodePacked(secret));
+		cmd[4] = _chain().name;
+		cmd[5] = Strings.toHexString(address(tornado));
+		cmd[6] = Strings.toHexString(recipientAddr);
+		/// forge-lint: disable-next-line(unsafe-cheatcode)
+		bytes memory result = vm.ffi(cmd);
 
-			(root, nullifierHash, proof) =
-				abi.decode(result, (bytes32,bytes32,bytes));
-		}
+		(bytes32 root, bytes32 nullifierHash, bytes memory proof) =
+			abi.decode(result, (bytes32,bytes32,bytes));
 
 		vm.broadcast(recipient);
-		tornado.withdraw(
+		router.withdraw(
+			tornado,
 			proof,
 			root,
 			nullifierHash,
-			payable(vm.addr(recipient)),
+			payable(recipientAddr),
 			payable(0),
 			0,
 			0
@@ -139,6 +139,28 @@ interface ITornado
 	function deposit(bytes32 commitment) external payable;
 
 	function withdraw(
+		bytes calldata proof,
+		bytes32 root,
+		bytes32 nullifierHash,
+		address payable recipient,
+		address payable relayer,
+		uint256 fee,
+		uint256 refund
+	) external payable;
+}
+
+interface ITornadoRouter
+{
+	event EncryptedNote(address indexed sender, bytes encryptedNote);
+
+	function deposit(
+		ITornado tornado,
+		bytes32 commitment,
+		bytes calldata encryptedNote
+	) external payable;
+
+	function withdraw(
+		ITornado tornado,
 		bytes calldata proof,
 		bytes32 root,
 		bytes32 nullifierHash,
