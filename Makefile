@@ -33,15 +33,16 @@ all:
 
 -include config.mk
 
-.PHONY: all contracts check test lint clean distclean
+.PHONY: all contracts deps check test lint clean distclean
 .PHONY: serve state state-all logs dry-run run
-.PHONY: docker docker-run
-.PHONY: update
+.PHONY: docker docker-run docker-install
 
 all: contracts docker
 
 contracts:
 	$(FORGE) build $(FORGE_BUILD_FLAGS)
+
+deps: node_modules/.deps
 
 check: lint test
 
@@ -95,7 +96,7 @@ docker:
 docker-run:
 	$(DOCKER) run $(DOCKER_RUN_FLAGS) $(DOCKERNAME)
 
-update: docker/ssh docker/config.cfg docker
+docker-install: docker/ssh docker/config.cfg docker
 	$(DOCKER) image save $(DOCKERNAME) > target/docker.tar
 	cd target && $(SHA1SUM) docker.tar > docker.tar.sha1sum
 	$(SCP) docker/ssh/* $(SSH_MACHINE):/usr/local/bin/
