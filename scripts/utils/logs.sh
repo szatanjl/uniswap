@@ -19,26 +19,30 @@ else
 	last_chunk=${LOGS}
 fi
 
-block=$(tail -n 1 "${last_chunk}" 2>/dev/null | sed 's/^.* # \([0-9]*\).*$/\1/')
-if [ -n "${block}" ]; then
-	block=$(( block + 1 ))
+begin=$(tail -n 1 "${last_chunk}" 2>/dev/null | sed 's/^.* # \([0-9]*\).*$/\1/')
+if [ -n "${begin}" ]; then
+	begin=$(( begin + 1 ))
 else
-	block=0
+	begin=0
 fi
 
-while [ "${block}" -le "${last_block}" ]; do
+while [ "${begin}" -le "${last_block}" ]; do
 	printf 'Downloading logs: %s %s %s %d...\n' \
-		"${TYPE}" "${CHAIN}" "${ADDR}" "${block}" >&2
+		"${TYPE}" "${CHAIN}" "${ADDR}" "${begin}" >&2
 
-	fname=$(printf '%s/%040d' "${LOGS}.d" "${block}")
+	end=$(( begin + CHUNK_SIZE - 1 ))
+	if [ "${end}" -gt "${last_block}" ]; then
+		end=${last_block}
+	fi
+
+	fname=$(printf '%s/%040d' "${LOGS}.d" "${begin}")
 	{
-		./scripts/utils/logs.js "${TYPE}" "${CHAIN}" "${ADDR}" \
-			"${block}" "$(( block + CHUNK_SIZE - 1 ))"
-		printf '~ # %d\n' "$(( block + CHUNK_SIZE - 1 ))"
+		./scripts/utils/logs.js "${TYPE}" "${CHAIN}" "${ADDR}" "${begin}" "${end}"
+		printf '~ # %d\n' "${end}"
 	} > "${fname}.tmp"
 	mv -f "${fname}.tmp" "${fname}"
 
-	block=$(( block + CHUNK_SIZE ))
+	begin=$(( begin + CHUNK_SIZE ))
 done
 
 # shellcheck disable=SC2016
