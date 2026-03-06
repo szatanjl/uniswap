@@ -1,6 +1,6 @@
 #!/bin/sh -Ceu
 
-CHUNK_SIZE=1000
+CHUNK_SIZE=10000
 TYPE=${1}
 CHAIN=${2}
 ADDR=${3}
@@ -46,7 +46,8 @@ while [ "${begin}" -le "${last_block}" ]; do
 done
 
 # shellcheck disable=SC2016
-cat "${LOGS}" "${LOGS}.d"/* | sed '$q; /^~ # [0-9]*$/d' > "${LOGS}.tmp"
+{ cat "${LOGS}"; find "${LOGS}.d" -print0 | sort -z | xargs -0 cat; } |
+sed '$q; /^~ # [0-9]*$/d' > "${LOGS}.tmp"
 
 sed 's/ .*$//' "${LOGS}.tmp" | LC_ALL=C sort -c
 sed 's/^.* # \([0-9]*\).*$/\1/' "${LOGS}.tmp" | sort -cn
