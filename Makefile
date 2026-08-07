@@ -69,12 +69,12 @@ distclean: clean
 serve:
 	$(ANVIL) -f $(CHAIN) --host 0.0.0.0 & \
 	sleep 5; \
-	$(FORGE) script -f localhost --broadcast ./scripts/serve.script.sol; \
+	$(FORGE) script -r localhost --broadcast ./scripts/serve.script.sol; \
 	wait
 
 state:
 	@echo 'STATE FOR $(CHAIN)'
-	$(FORGE) script -f $(CHAIN) ./scripts/state.script.sol
+	$(FORGE) script -r $(CHAIN) ./scripts/state.script.sol
 
 state-all:
 	$(FORGE) script -s runAll ./scripts/state.script.sol
@@ -84,11 +84,11 @@ logs:
 
 dry-run: node_modules/.deps
 	@echo 'DRY-RUN ON $(CHAIN)'
-	$(FORGE) script -f $(CHAIN) --ffi ./scripts/run.script.sol
+	$(FORGE) script -r $(CHAIN) --ffi ./scripts/run.script.sol
 
 run: node_modules/.deps
 	@echo 'RUNNING ON $(CHAIN)'
-	$(FORGE) script -f $(CHAIN) --ffi --broadcast ./scripts/run.script.sol
+	$(FORGE) script -r $(CHAIN) --ffi --broadcast ./scripts/run.script.sol
 
 docker:
 	$(DOCKER) build $(DOCKER_FLAGS) -t $(DOCKERNAME) .
