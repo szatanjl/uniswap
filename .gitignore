@@ -3,8 +3,6 @@
 
 # Ignore built files
 /target
-/cache
-/broadcast
 
 # Ignore dependencies
 /node_modules

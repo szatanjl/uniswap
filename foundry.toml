@@ -1,11 +1,20 @@
 [profile.default]
-src = "src"
-test = "tests"
+src = "contracts/src"
+test = "contracts/tests"
 script = "scripts"
-libs = ["lib"]
-out = "target"
+libs = ["contracts/lib"]
+out = "target/contracts"
+cache_path = "target/foundry/cache"
+broadcast = "target/foundry/broadcast"
+snapshots = "target/foundry/snapshots"
+test_failures_file = "target/foundry/failures"
+remappings = ["src/=contracts/src/", "tests/=contracts/tests/"]
 optimizer = true
 optimizer_runs = 10_000
+fs_permissions = [{ access = "read", path = "target/contracts/Pool3Factory.sol" }]
+
+[fuzz]
+failure_persist_dir = "target/foundry/fuzz"
 
 [rpc_endpoints]
 localhost = "http://127.0.0.1:8545"

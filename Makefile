@@ -51,17 +51,17 @@ test:
 
 lint:
 	$(FORGE) build $(FORGE_BUILD_FLAGS) --sizes \
-		./src/LiquidityProvider3.sol ./src/Swap3.sol
+		./contracts/src/LiquidityProvider3.sol ./contracts/src/Swap3.sol
 	$(FORGE) lint $(FORGE_LINT_FLAGS)
 	$(SHELLCHECK) $(SHELLCHECK_FLAGS) ./docker/bin/* ./docker/ssh/* \
 		./scripts/utils/*.sh
-	$(SLITHER) --exclude $(SLITHER_EXCLUDE_SRC) $(SLITHER_FLAGS) ./src
+	$(SLITHER) --exclude $(SLITHER_EXCLUDE_SRC) $(SLITHER_FLAGS) ./contracts/src
 	$(SLITHER) --exclude $(SLITHER_EXCLUDE_SCRIPTS) $(SLITHER_FLAGS) ./scripts
-	$(SLITHER) --exclude $(SLITHER_EXCLUDE_TESTS) $(SLITHER_FLAGS) ./tests
+	$(SLITHER) --exclude $(SLITHER_EXCLUDE_TESTS) $(SLITHER_FLAGS) ./contracts/tests
 
 clean:
 	rm -Rf node_modules package-lock.json yarn.lock pnpm-lock.yaml \
-		broadcast cache target foundry.lock
+		target foundry.lock
 
 distclean: clean
 	rm -f config.mk

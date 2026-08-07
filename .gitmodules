@@ -1,11 +1,11 @@
-[submodule "lib/std"]
-path = lib/std
+[submodule "contracts/lib/std"]
+path = contracts/lib/std
 url = https://github.com/openzeppelin/openzeppelin-contracts
 
-[submodule "lib/std-ext"]
-path = lib/std-ext
+[submodule "contracts/lib/std-ext"]
+path = contracts/lib/std-ext
 url = https://github.com/foundry-rs/forge-std
 
-[submodule "lib/uniswap3"]
-path = lib/uniswap3
+[submodule "contracts/lib/uniswap3"]
+path = contracts/lib/uniswap3
 url = https://github.com/uniswap/v3-core
