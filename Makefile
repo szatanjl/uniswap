@@ -5,6 +5,11 @@ FORGE_LINT_FLAGS = --force -D notes
 ANVIL = anvil
 CHAIN = localhost
 
+CARGO = cargo
+CARGO_BUILD_FLAGS = -r
+CARGO_TEST_FLAGS =
+CARGO_LINT_FLAGS = -- -D warnings
+
 NPM = npm
 
 DOCKER = docker
@@ -33,14 +38,17 @@ all:
 
 -include config.mk
 
-.PHONY: all contracts deps check test lint clean distclean
+.PHONY: all contracts bin deps check test lint clean distclean
 .PHONY: serve state state-all logs dry-run run
 .PHONY: docker docker-run docker-install
 
-all: contracts docker
+all: contracts bin docker
 
 contracts:
 	$(FORGE) build $(FORGE_BUILD_FLAGS)
+
+bin:
+	$(CARGO) build $(CARGO_BUILD_FLAGS)
 
 deps: node_modules/.deps
 
@@ -48,11 +56,13 @@ check: lint test
 
 test:
 	$(FORGE) test $(FORGE_TEST_FLAGS)
+	$(CARGO) test $(CARGO_TEST_FLAGS)
 
 lint:
 	$(FORGE) build $(FORGE_BUILD_FLAGS) --sizes \
 		./contracts/src/LiquidityProvider3.sol ./contracts/src/Swap3.sol
 	$(FORGE) lint $(FORGE_LINT_FLAGS)
+	$(CARGO) clippy --all-targets $(CARGO_LINT_FLAGS)
 	$(SHELLCHECK) $(SHELLCHECK_FLAGS) ./docker/bin/* ./docker/ssh/* \
 		./scripts/utils/*.sh
 	$(SLITHER) --exclude $(SLITHER_EXCLUDE_SRC) $(SLITHER_FLAGS) ./contracts/src
@@ -61,7 +71,7 @@ lint:
 
 clean:
 	rm -Rf node_modules package-lock.json yarn.lock pnpm-lock.yaml \
-		target foundry.lock
+		target Cargo.lock foundry.lock
 
 distclean: clean
 	rm -f config.mk

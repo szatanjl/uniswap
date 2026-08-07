@@ -12,6 +12,7 @@
 
 # Ignore package managers lock files
 /foundry.lock
+/Cargo.lock
 /package-lock.json
 /yarn.lock
 /pnpm-lock.yaml

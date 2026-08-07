@@ -1,0 +1,14 @@
+allow-panic-in-tests = true
+allow-unwrap-in-tests = true
+allow-indexing-slicing-in-tests = true
+check-incompatible-msrv-in-tests = true
+excessive-nesting-threshold = 5
+source-item-ordering = ["module", "trait"]
+too-many-arguments-threshold = 4
+
+disallowed-types = []
+enforced-import-renames = [
+	{ path = "std::io::Error", rename = "IoError" },
+	{ path = "std::result::Result", rename = "StdResult" },
+	{ path = "clap::Error", rename = "CliError" },
+]
