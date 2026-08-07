@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity =0.7.6;
 
-import { TickMath } from "uniswap/contracts/libraries/TickMath.sol";
+import { TickMath } from "uniswap3/contracts/libraries/TickMath.sol";
 import { ITickMathOrig } from "./ITickMathOrig.sol";
 
 contract TickMathOrig is ITickMathOrig

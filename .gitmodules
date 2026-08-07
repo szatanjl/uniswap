@@ -6,6 +6,6 @@ url = https://github.com/openzeppelin/openzeppelin-contracts
 path = lib/std-ext
 url = https://github.com/foundry-rs/forge-std
 
-[submodule "lib/uniswap"]
-path = lib/uniswap
+[submodule "lib/uniswap3"]
+path = lib/uniswap3
 url = https://github.com/uniswap/v3-core

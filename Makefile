@@ -51,7 +51,7 @@ test:
 
 lint:
 	$(FORGE) build $(FORGE_BUILD_FLAGS) --sizes \
-		./src/LiquidityProvider.sol ./src/Swap.sol
+		./src/LiquidityProvider3.sol ./src/Swap3.sol
 	$(FORGE) lint $(FORGE_LINT_FLAGS)
 	$(SHELLCHECK) $(SHELLCHECK_FLAGS) ./docker/bin/* ./docker/ssh/* \
 		./scripts/utils/*.sh

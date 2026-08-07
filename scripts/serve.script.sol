@@ -3,11 +3,11 @@ pragma solidity ^0.8.36;
 
 import { Script, console } from "std-ext/Script.sol";
 import { ConfigUtils } from "./utils/ConfigUtils.sol";
-import { LiquidityProvider, LiquidityProviderUtils } from "./utils/LiquidityProviderUtils.sol";
-import { SwapUtils } from "./utils/SwapUtils.sol";
+import { LiquidityProvider3, LiquidityProvider3Utils } from "./utils/LiquidityProvider3Utils.sol";
+import { Swap3Utils } from "./utils/Swap3Utils.sol";
 import { IERC20, TransferUtils } from "./utils/TransferUtils.sol";
 
-contract ServeScript is Script, ConfigUtils, TransferUtils, LiquidityProviderUtils, SwapUtils
+contract ServeScript is Script, ConfigUtils, TransferUtils, LiquidityProvider3Utils, Swap3Utils
 {
 	function run() public
 	{
@@ -21,8 +21,8 @@ contract ServeScript is Script, ConfigUtils, TransferUtils, LiquidityProviderUti
 		transfer(src, "RECIPIENT", 100 ether, "ETH");
 		transfer(admin, "WETH", 30 ether, "ETH");
 
-		LiquidityProvider lpUsdc = deployLp(admin, "ETH_USDC_005");
-		LiquidityProvider lpUsdt = deployLp(admin, "ETH_USDT_005");
+		LiquidityProvider3 lpUsdc = deployLp3(admin, "ETH_USDC_005");
+		LiquidityProvider3 lpUsdt = deployLp3(admin, "ETH_USDT_005");
 
 		vm.broadcast(admin);
 		require(weth.transfer(address(lpUsdc), 10 ether));
@@ -58,8 +58,8 @@ contract ServeScript is Script, ConfigUtils, TransferUtils, LiquidityProviderUti
 		transfer(recipient, "ADMIN", 1e10, "USDC");
 		transfer(recipient, "ADMIN", 1e10, "USDT");
 
-		console.log("SWAP:", address(deploySwap(recipient)));
-		console.log("ETH_USDC:", address(deployLp(admin, "ETH_USDC_005")));
-		console.log("ETH_USDT:", address(deployLp(admin, "ETH_USDT_005")));
+		console.log("SWAP:", address(deploySwap3(recipient)));
+		console.log("ETH_USDC:", address(deployLp3(admin, "ETH_USDC_005")));
+		console.log("ETH_USDT:", address(deployLp3(admin, "ETH_USDT_005")));
 	}
 }
