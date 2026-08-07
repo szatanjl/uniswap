@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.33;
+pragma solidity ^0.8.36;
 
 // Copy of Uniswap TickMath because original breaks with solidity >=0.8.0
 /// forge-lint: disable-start(mixed-case-variable, unsafe-typecast)

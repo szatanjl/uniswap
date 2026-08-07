@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.33;
+pragma solidity ^0.8.36;
 
 import { SafeCast } from "std/contracts/utils/math/SafeCast.sol";
 import { Test, console } from "std-ext/Test.sol";
