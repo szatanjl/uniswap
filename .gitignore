@@ -1,3 +1,6 @@
+# Ignore logs
+/logs
+
 # Ignore configuration files
 /config.mk
 
