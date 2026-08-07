@@ -26,7 +26,9 @@ contract Pool3 is IUniswapV3MintCallback, IUniswapV3SwapCallback
 			spacing
 		));
 
-		POOL.initialize(price_);
+		if (price_ > 0) {
+			POOL.initialize(price_);
+		}
 	}
 
 	function price() public view returns (uint160)
@@ -67,6 +69,11 @@ contract Pool3 is IUniswapV3MintCallback, IUniswapV3SwapCallback
 	{
 		require(TOKEN0.transfer(to, amount0));
 		require(TOKEN1.transfer(to, amount1));
+	}
+
+	function initialize(uint160 price_) public
+	{
+		POOL.initialize(price_);
 	}
 
 	function mint(

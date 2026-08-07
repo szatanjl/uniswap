@@ -116,7 +116,8 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 		require(
 			(spacing == 1 && fee == 100 && max == 191757530477355301479181766273477) ||
 			(spacing == 10 && fee == 500 && max == 1917569901783203986719870431555990) ||
-			(spacing == 60 && fee == 3000 && max == 11505743598341114571880798222544994)
+			(spacing == 60 && fee == 3000 && max == 11505743598341114571880798222544994) ||
+			(spacing == 200 && fee == 10000 && max == 38350317471085141830651933667504588)
 		);
 
 		RECIPIENT = recipient;

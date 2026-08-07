@@ -38,7 +38,7 @@ contract LP3Test is Test
 
 	function _setUp(uint160 price, int24 spacing) internal
 	{
-		require(spacing == 1 || spacing == 10 || spacing == 60);
+		require(spacing == 1 || spacing == 10 || spacing == 60 || spacing == 200);
 
 		int24 lower = TickMath.MIN_TICK / spacing * spacing;
 		int24 upper = TickMath.MAX_TICK / spacing * spacing + int8(spacing > 1 ? 1 : 0);
