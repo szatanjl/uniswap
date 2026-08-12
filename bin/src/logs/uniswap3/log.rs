@@ -2,10 +2,11 @@ use std::{fmt::{Display, Formatter, Result as FmtResult}, str::FromStr};
 
 use alloy::{
 	primitives::aliases::{B256, I24, I256, U160},
+	rpc::types::Log as RawLog,
 	sol_types::SolEvent as _,
 };
 
-use super::sol::IUniswapV3Pool;
+use super::{sol::IUniswapV3Pool, super::log::Result};
 
 pub const EVENTS: &[B256] = &[
 	IUniswapV3Pool::Initialize::SIGNATURE_HASH,
@@ -20,6 +21,51 @@ pub enum Log {
 	Mint { tick_lower: I24, tick_upper: I24, liquidity: u128 },
 	Burn { tick_lower: I24, tick_upper: I24, liquidity: u128 },
 	Swap { amount0: I256, amount1: I256, limit: U160, exact_output: bool },
+}
+
+impl Log
+{
+
+pub fn decode(topic: B256, log: &RawLog) -> Result<Option<Self>>
+{
+	match topic {
+		IUniswapV3Pool::Initialize::SIGNATURE_HASH => {
+			let data: IUniswapV3Pool::Initialize =
+				log.log_decode_validate()?.inner.data;
+			Ok(Some(Self::Initialize { price: data.sqrtPriceX96 }))
+		},
+		IUniswapV3Pool::Mint::SIGNATURE_HASH => {
+			let data: IUniswapV3Pool::Mint =
+				log.log_decode_validate()?.inner.data;
+			Ok(Some(Self::Mint {
+				tick_lower: data.tickLower,
+				tick_upper: data.tickUpper,
+				liquidity: data.amount,
+			}))
+		},
+		IUniswapV3Pool::Burn::SIGNATURE_HASH => {
+			let data: IUniswapV3Pool::Burn =
+				log.log_decode_validate()?.inner.data;
+			Ok(Some(Self::Burn {
+				tick_lower: data.tickLower,
+				tick_upper: data.tickUpper,
+				liquidity: data.amount,
+			}))
+		},
+		IUniswapV3Pool::Swap::SIGNATURE_HASH => {
+			let data: IUniswapV3Pool::Swap =
+				log.log_decode_validate()?.inner.data;
+			Ok(Some(Self::Swap {
+				amount0: data.amount0,
+				amount1: data.amount1,
+				limit: data.sqrtPriceX96,
+				exact_output: false,
+			}))
+		},
+		_ => Ok(None),
+	}
+}
+
 }
 
 impl Display for Log

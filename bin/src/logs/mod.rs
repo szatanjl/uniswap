@@ -5,7 +5,7 @@ mod tornado;
 mod uniswap3;
 
 #[expect(unused_imports, reason = "Module exports may be unused")]
-pub use self::log::{Log, LogData, LogType};
+pub use self::log::{Error as DecodeError, Log, LogData, LogType};
 
 #[expect(unused_imports, reason = "Module exports may be unused")]
 pub use self::{

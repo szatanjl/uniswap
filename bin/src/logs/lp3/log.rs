@@ -1,10 +1,12 @@
-#![expect(dead_code, reason = "TODO")]
-
 use std::fmt::{Display, Formatter, Result as FmtResult};
 
-use alloy::{primitives::{B256, I256, U160, U256}, sol_types::SolEvent as _};
+use alloy::{
+	primitives::{B256, I256, U160, U256},
+	rpc::types::Log as RawLog,
+	sol_types::SolEvent as _,
+};
 
-use super::sol::LiquidityProvider;
+use super::{sol::LiquidityProvider, super::log::Result};
 
 pub const EVENTS: &[B256] = &[
 	LiquidityProvider::LP_Kill::SIGNATURE_HASH,
@@ -134,6 +136,135 @@ fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult
 			write!(f, "Mint amount=({} {}) -> liquidity={}",
 				amount0, amount1, liquidity)
 		},
+	}
+}
+
+}
+
+impl Log
+{
+
+#[expect(clippy::too_many_lines, reason = "Long match")]
+pub fn decode(topic: B256, log: &RawLog) -> Result<Option<Self>>
+{
+	match topic {
+		LiquidityProvider::LP_Kill::SIGNATURE_HASH => {
+			log.log_decode_validate::<LiquidityProvider::LP_Kill>()?;
+			Ok(Some(Self::Kill))
+		},
+		LiquidityProvider::LP_Kill0::SIGNATURE_HASH => {
+			let data: LiquidityProvider::LP_Kill0 =
+				log.log_decode_validate()?.inner.data;
+			Ok(Some(Self::Kill0 { swap: data.swap }))
+		},
+		LiquidityProvider::LP_Kill1::SIGNATURE_HASH => {
+			let data: LiquidityProvider::LP_Kill1 =
+				log.log_decode_validate()?.inner.data;
+			Ok(Some(Self::Kill1 { swap: data.swap }))
+		},
+
+		LiquidityProvider::LP_WithdrawAll0::SIGNATURE_HASH => {
+			let data: LiquidityProvider::LP_WithdrawAll0 =
+				log.log_decode_validate()?.inner.data;
+			Ok(Some(Self::WithdrawAll0 {
+				amount: data.amount,
+				transfer: data.transfer,
+			}))
+		},
+		LiquidityProvider::LP_WithdrawAll1::SIGNATURE_HASH => {
+			let data: LiquidityProvider::LP_WithdrawAll1 =
+				log.log_decode_validate()?.inner.data;
+			Ok(Some(Self::WithdrawAll1 {
+				amount: data.amount,
+				transfer: data.transfer,
+			}))
+		},
+		LiquidityProvider::LP_Withdraw0::SIGNATURE_HASH => {
+			let data: LiquidityProvider::LP_Withdraw0 =
+				log.log_decode_validate()?.inner.data;
+			Ok(Some(Self::Withdraw0 {
+				requested: data.requested,
+				withdrawn: data.withdrawn,
+				burn: data.burn,
+				swap: data.swap,
+				transfer: data.transfer,
+			}))
+		},
+		LiquidityProvider::LP_Withdraw1::SIGNATURE_HASH => {
+			let data: LiquidityProvider::LP_Withdraw1 =
+				log.log_decode_validate()?.inner.data;
+			Ok(Some(Self::Withdraw1 {
+				requested: data.requested,
+				withdrawn: data.withdrawn,
+				burn: data.burn,
+				swap: data.swap,
+				transfer: data.transfer,
+			}))
+		},
+
+		LiquidityProvider::LP_Configure::SIGNATURE_HASH => {
+			let data: LiquidityProvider::LP_Configure =
+				log.log_decode_validate()?.inner.data;
+			Ok(Some(Self::Configure {
+				swap_range: data.swapRange,
+				mint_range: data.mintRange,
+				mint_threshold: data.mintThreshold,
+			}))
+		},
+		LiquidityProvider::LP_Reallocate::SIGNATURE_HASH => {
+			log.log_decode_validate::<LiquidityProvider::LP_Reallocate>()?;
+			Ok(Some(Self::Reallocate))
+		},
+		LiquidityProvider::LP_Collect::SIGNATURE_HASH => {
+			log.log_decode_validate::<LiquidityProvider::LP_Collect>()?;
+			Ok(Some(Self::Collect))
+		},
+
+		LiquidityProvider::LP_Burn::SIGNATURE_HASH => {
+			let data: LiquidityProvider::LP_Burn =
+				log.log_decode_validate()?.inner.data;
+			Ok(Some(Self::Burn {
+				liquidity: data.liquidity,
+				burned0: data.burned0,
+				burned1: data.burned1,
+				collected0: data.collected0,
+				collected1: data.collected1,
+			}))
+		},
+		LiquidityProvider::LP_Swap::SIGNATURE_HASH => {
+			let data: LiquidityProvider::LP_Swap =
+				log.log_decode_validate()?.inner.data;
+			Ok(Some(Self::Swap {
+				amount0: data.amount0,
+				amount1: data.amount1,
+				limit: data.limit,
+			}))
+		},
+		LiquidityProvider::LP_RecalculateTicks::SIGNATURE_HASH => {
+			let data: LiquidityProvider::LP_RecalculateTicks =
+				log.log_decode_validate()?.inner.data;
+			Ok(Some(Self::RecalculateTicks {
+				price: data.price,
+				old_threshold_lower: data.oldThresholdLower,
+				old_threshold_upper: data.oldThresholdUpper,
+				new_threshold_lower: data.newThresholdLower,
+				new_threshold_upper: data.newThresholdUpper,
+				old_range_lower: data.oldRangeLower,
+				old_range_upper: data.oldRangeUpper,
+				new_range_lower: data.newRangeLower,
+				new_range_upper: data.newRangeUpper,
+			}))
+		},
+		LiquidityProvider::LP_Mint::SIGNATURE_HASH => {
+			let data: LiquidityProvider::LP_Mint =
+				log.log_decode_validate()?.inner.data;
+			Ok(Some(Self::Mint {
+				amount0: data.amount0,
+				amount1: data.amount1,
+				liquidity: data.liquidity,
+			}))
+		},
+		_ => Ok(None),
 	}
 }
 

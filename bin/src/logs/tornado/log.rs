@@ -1,8 +1,14 @@
 use std::{fmt::{Display, Formatter, Result as FmtResult}, str::FromStr};
 
-use alloy::{primitives::{Address, B256}, sol_types::SolEvent as _};
+use alloy::{
+	network::AnyNetwork,
+	primitives::{Address, B256, TxHash},
+	providers::Provider,
+	rpc::types::Log as RawLog,
+	sol_types::SolEvent as _,
+};
 
-use super::sol::ITornado;
+use super::{sol::ITornado, super::log::{Error, Result}};
 
 pub const EVENTS: &[B256] = &[
 	ITornado::Deposit::SIGNATURE_HASH,
@@ -66,6 +72,52 @@ fn from_str(s: &str) -> Result<Self, Self::Err>
 		Ok(Self::Withdrawal { nullifier_hash, to, relayer })
 	} else {
 		Err(())
+	}
+}
+
+}
+
+impl Log
+{
+
+#[expect(clippy::pattern_type_mismatch, reason = "To avoid using `ref`")]
+pub async fn decode(
+	topic: B256,
+	log: &RawLog,
+	tx_hash: TxHash,
+	provider: &dyn Provider<AnyNetwork>,
+) -> Result<Option<Self>>
+{
+	match topic {
+		ITornado::Deposit::SIGNATURE_HASH => {
+			let data: ITornado::Deposit =
+				log.log_decode_validate()?.inner.data;
+			let tx = provider.get_transaction_receipt(tx_hash).await?;
+			if let Some(tx) = &tx && let Some(to) = tx.to {
+				Ok(Some(Self::Deposit {
+					index: data.leafIndex,
+					commitment: data.commitment,
+					from: tx.from,
+					to,
+				}))
+			} else {
+				Err(Error::DecodeTornadoDeposit(
+					tx_hash,
+					data.leafIndex,
+					Box::new(tx),
+				))
+			}
+		},
+		ITornado::Withdrawal::SIGNATURE_HASH => {
+			let data: ITornado::Withdrawal =
+				log.log_decode_validate()?.inner.data;
+			Ok(Some(Self::Withdrawal {
+				nullifier_hash: data.nullifierHash,
+				to: data.to,
+				relayer: data.relayer,
+			}))
+		},
+		_ => Ok(None),
 	}
 }
 

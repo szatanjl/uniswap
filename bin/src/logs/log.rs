@@ -4,16 +4,46 @@
 #[path = "../../utests/logs/log.rs"]
 mod tests;
 
-use std::{fmt::{Display, Formatter, Result as FmtResult}, str::FromStr};
+use std::{
+	fmt::{Display, Formatter, Result as FmtResult},
+	result::Result as StdResult,
+	str::FromStr,
+};
 
-use alloy::primitives::{Address, B256, BlockHash, BlockNumber, TxHash};
-use chrono::NaiveDateTime;
+use alloy::{
+	network::{AnyNetwork, AnyTransactionReceipt},
+	primitives::{Address, B256, BlockHash, BlockNumber, TxHash},
+	providers::{Provider, transport::TransportError},
+	rpc::types::Log as RawLog,
+	sol_types::Error as DecodeError,
+};
+use chrono::{DateTime, NaiveDateTime};
+use futures::{StreamExt as _, TryStreamExt as _, stream};
+use thiserror::Error;
 
 use super::{
 	lp3::{Log as Lp3, EVENTS as LP3_EVENTS},
 	tornado::{Log as Tornado, EVENTS as TORNADO_EVENTS},
 	uniswap3::{Log as Uniswap3, EVENTS as UNISWAP3_EVENTS},
 };
+
+const DECODE_BATCH_SIZE: usize = 100;
+
+#[derive(Debug, Error)]
+pub enum Error {
+	#[error("Decode error: {0}")]
+	DecodeError(#[from] DecodeError),
+	#[error("Transport error: {0}")]
+	TransportError(#[from] TransportError),
+	#[error("Invalid event: {0:?}")]
+	InvalidEvent(Box<RawLog>),
+	#[error("Unknown event: {0}, tx: {1}")]
+	UnknownEvent(B256, TxHash),
+	#[error("Could not decode Tornado Deposit event. tx: {0}, index: {1}, receipt: {2:?}")]
+	DecodeTornadoDeposit(TxHash, u32, Box<Option<AnyTransactionReceipt>>),
+}
+
+pub type Result<T, E = Error> = StdResult<T, E>;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Log {
@@ -97,6 +127,62 @@ pub fn new(addr: Address, typ: LogType, s: &str) -> Option<Self>
 		tx_hash,
 		data,
 	})
+}
+
+pub async fn decode(
+	log: RawLog,
+	provider: &dyn Provider<AnyNetwork>,
+) -> Result<Self>
+{
+	let (
+		Some(topic), Some(tx_hash),
+		Some(block_number), Some(block_timestamp), Some(block_hash),
+	) = (
+		log.topic0().copied(), log.transaction_hash,
+		log.block_number, log.block_timestamp, log.block_hash,
+	) else {
+		return Err(Error::InvalidEvent(Box::new(log)));
+	};
+
+	let datetime = {
+		if let Ok(timestamp) = block_timestamp.try_into() &&
+		   let Some(datetime) = DateTime::from_timestamp(timestamp, 0) {
+			datetime.naive_utc()
+		} else {
+			return Err(Error::InvalidEvent(Box::new(log)));
+		}
+	};
+
+	let data = {
+		if let Some(data) = Tornado::decode(topic, &log, tx_hash, provider).await? {
+			LogData::Tornado(data)
+		} else if let Some(data) = Uniswap3::decode(topic, &log)? {
+			LogData::Uniswap3(data)
+		} else if let Some(data) = Lp3::decode(topic, &log)? {
+			LogData::Lp3(data)
+		} else {
+			return Err(Error::UnknownEvent(topic, tx_hash));
+		}
+	};
+
+	Ok(Self {
+		addr: log.address(),
+		datetime,
+		block_number,
+		block_hash,
+		tx_hash,
+		data,
+	})
+}
+
+pub async fn decode_vec(
+	logs: Vec<RawLog>,
+	provider: &dyn Provider<AnyNetwork>,
+) -> Result<Vec<Self>>
+{
+	let iter = logs.into_iter().map(|log| Self::decode(log, provider));
+
+	stream::iter(iter).buffered(DECODE_BATCH_SIZE).try_collect().await
 }
 
 }
