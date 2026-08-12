@@ -8,6 +8,7 @@ too-many-arguments-threshold = 4
 
 disallowed-types = []
 enforced-import-renames = [
+	{ path = "std::fmt::Result", rename = "FmtResult" },
 	{ path = "std::io::Error", rename = "IoError" },
 	{ path = "std::result::Result", rename = "StdResult" },
 	{ path = "clap::Error", rename = "CliError" },

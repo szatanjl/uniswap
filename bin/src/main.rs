@@ -1,3 +1,5 @@
+mod logs;
+
 use std::{
 	future,
 	io::Error as IoError,

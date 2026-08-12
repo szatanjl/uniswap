@@ -2,13 +2,15 @@
 name = "uniswap"
 version = "0.8.1"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.94.1"
 
 [[bin]]
 name = "uniswap"
 path = "bin/src/main.rs"
 
 [dependencies]
+alloy = { version = "2.3", default-features = false, features = ["sol-types"] }
+chrono = { version = "0.4", default-features = false, features = ["alloc"] }
 clap = { version = "4.6", default-features = false, features = [
 	"derive", "help", "std", "suggestions", "usage",
 ] }
@@ -50,6 +52,14 @@ implicit-return = "allow"
 integer-division-remainder-used = "allow"
 min-ident-chars = "allow"
 missing-docs-in-private-items = "allow"
+mod-module-files = "allow"
+multiple-crate-versions = "allow"
+pub-use = "allow"
 question-mark-used = "allow"
+redundant-test-prefix = "allow"
+separated-literal-suffix = "allow"
 single-call-fn = "allow"
+shadow-reuse = "allow"
+shadow-unrelated = "allow"
 std-instead-of-core = "allow"
+unimplemented = "allow"
