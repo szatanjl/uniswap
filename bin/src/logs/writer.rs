@@ -1,5 +1,3 @@
-#![expect(dead_code, reason = "TODO")]
-
 #[cfg(test)]
 #[path = "../../utests/logs/writer.rs"]
 mod tests;
@@ -110,6 +108,7 @@ pub fn path(&self) -> &Path
 	self.inner.path.path()
 }
 
+#[expect(dead_code, reason = "For completeness")]
 pub fn part(&self) -> Option<Part>
 {
 	self.inner.path.part()

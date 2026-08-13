@@ -1,14 +1,16 @@
+mod cmd;
 mod logs;
 
 use std::{
 	future,
 	io::Error as IoError,
+	path::PathBuf,
 	process::ExitCode,
 	result::Result as StdResult,
 	time::Duration,
 };
 
-use clap::{Error as CliError, Parser};
+use clap::{Args, Error as CliError, Parser, Subcommand};
 use thiserror::Error;
 use tokio::{
 	select,
@@ -17,12 +19,16 @@ use tokio::{
 	time::sleep,
 };
 
+use self::cmd::{DownloadError, download};
+
 #[derive(Debug, Error)]
 enum Error {
 	#[error("{0}")]
 	Cli(#[from] CliError),
 	#[error("Setup error: {0}")]
 	Setup(#[from] IoError),
+	#[error("Download error: {0}")]
+	Download(#[from] DownloadError),
 	#[error("Interrupted")]
 	Interrupted,
 	#[error("Terminated")]
@@ -35,8 +41,22 @@ type Result<T = (), E = Error> = StdResult<T, E>;
 
 #[derive(Debug, Parser)]
 struct Cli {
+	#[arg(short = 'D', long, default_value = "logs")]
+	dir: PathBuf,
 	#[arg(short, long)]
 	timeout: Option<u64>,
+	#[command(subcommand)]
+	cmd: Cmd,
+}
+
+#[derive(Debug, Subcommand)]
+enum Cmd {
+	Download(Download),
+}
+
+#[derive(Debug, Args)]
+struct Download {
+	contracts: Vec<String>,
 }
 
 #[expect(clippy::print_stderr, reason = "Log error")]
@@ -55,6 +75,7 @@ fn exit_code(err: &Error) -> ExitCode
 	ExitCode::from(match *err {
 		Error::Cli(_) => 2,
 		Error::Setup(_) => 254,
+		Error::Download(_) => 1,
 		Error::Interrupted | Error::Terminated => 0,
 		Error::Timeout => 3,
 	})
@@ -65,15 +86,16 @@ fn run() -> Result
 	let cli = Cli::try_parse()?;
 	let rt = Runtime::new()?;
 
-	rt.block_on(run_async(&cli))
+	rt.block_on(run_async(cli))
 }
 
-async fn run_async(cli: &Cli) -> Result
+async fn run_async(cli: Cli) -> Result
 {
 	let mut sigint = signal(SignalKind::interrupt())?;
 	let mut sigterm = signal(SignalKind::terminate())?;
+	let timeout = cli.timeout;
 	let timeout = async {
-		if let Some(timeout) = cli.timeout {
+		if let Some(timeout) = timeout {
 			sleep(Duration::from_secs(timeout)).await;
 			Some(())
 		} else {
@@ -89,9 +111,13 @@ async fn run_async(cli: &Cli) -> Result
 	}
 }
 
-async fn run_cmd(_cli: &Cli) -> Result
+async fn run_cmd(cli: Cli) -> Result
 {
-	sleep(Duration::from_secs(1)).await;
+	match cli.cmd {
+		Cmd::Download(args) => {
+			download(&cli.dir, &args.contracts).await?;
+		},
+	}
 
 	Ok(())
 }

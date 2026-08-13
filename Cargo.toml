@@ -10,7 +10,7 @@ path = "bin/src/main.rs"
 
 [dependencies]
 alloy = { version = "2.3", default-features = false, features = [
-	"providers", "rpc-types", "sol-types",
+	"providers", "reqwest-rustls-tls", "rpc-types", "sol-types",
 ] }
 alloy-chains = { version = "0.2", default-features = false }
 chrono = { version = "0.4", default-features = false, features = ["alloc"] }
@@ -57,6 +57,7 @@ default-numeric-fallback = "allow"
 error-impl-error = "allow"
 implicit-return = "allow"
 integer-division-remainder-used = "allow"
+iter-over-hash-type = "allow"
 let-underscore-must-use = "allow"
 let-underscore-untyped = "allow"
 min-ident-chars = "allow"
@@ -71,6 +72,7 @@ separated-literal-suffix = "allow"
 single-call-fn = "allow"
 single-char-lifetime-names = "allow"
 shadow-reuse = "allow"
+shadow-same = "allow"
 shadow-unrelated = "allow"
 std-instead-of-alloc = "allow"
 std-instead-of-core = "allow"
