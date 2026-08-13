@@ -12,12 +12,13 @@ path = "bin/src/main.rs"
 alloy = { version = "2.3", default-features = false, features = [
 	"providers", "rpc-types", "sol-types",
 ] }
+alloy-chains = { version = "0.2", default-features = false }
 chrono = { version = "0.4", default-features = false, features = ["alloc"] }
 clap = { version = "4.6", default-features = false, features = [
 	"derive", "help", "std", "suggestions", "usage",
 ] }
 futures = { version = "0.3", default-features = false }
-thiserror = { version = "2.0", default-features = false }
+thiserror = { version = "2.0", default-features = false, features = ["std"] }
 tokio = { version = "1.53", default-features = false, features = [
 	"macros", "rt-multi-thread", "signal", "time",
 ] }
@@ -50,12 +51,17 @@ absurd-extreme-comparisons = "allow"
 blanket-clippy-restriction-lints = "allow"
 uninlined-format-args = "allow"
 
+arithmetic-side-effects = "allow"
 cargo-common-metadata = "allow"
+default-numeric-fallback = "allow"
 error-impl-error = "allow"
 implicit-return = "allow"
 integer-division-remainder-used = "allow"
+let-underscore-must-use = "allow"
+let-underscore-untyped = "allow"
 min-ident-chars = "allow"
 missing-docs-in-private-items = "allow"
+missing-trait-methods = "allow"
 mod-module-files = "allow"
 multiple-crate-versions = "allow"
 pub-use = "allow"
@@ -63,7 +69,9 @@ question-mark-used = "allow"
 redundant-test-prefix = "allow"
 separated-literal-suffix = "allow"
 single-call-fn = "allow"
+single-char-lifetime-names = "allow"
 shadow-reuse = "allow"
 shadow-unrelated = "allow"
+std-instead-of-alloc = "allow"
 std-instead-of-core = "allow"
 unimplemented = "allow"
