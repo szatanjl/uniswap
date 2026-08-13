@@ -1,5 +1,7 @@
 mod cmd;
+mod config;
 mod logs;
+mod provider;
 
 use std::{
 	future,
@@ -19,7 +21,10 @@ use tokio::{
 	time::sleep,
 };
 
-use self::cmd::{DownloadError, download};
+use self::{
+	cmd::{DownloadError, download},
+	config::{Error as ConfigError, Config},
+};
 
 #[derive(Debug, Error)]
 enum Error {
@@ -27,6 +32,8 @@ enum Error {
 	Cli(#[from] CliError),
 	#[error("Setup error: {0}")]
 	Setup(#[from] IoError),
+	#[error("Config error: {0}")]
+	Config(#[from] ConfigError),
 	#[error("Download error: {0}")]
 	Download(#[from] DownloadError),
 	#[error("Interrupted")]
@@ -41,6 +48,8 @@ type Result<T = (), E = Error> = StdResult<T, E>;
 
 #[derive(Debug, Parser)]
 struct Cli {
+	#[arg(short = 'C', long, default_value = "foundry.toml")]
+	config: PathBuf,
 	#[arg(short = 'D', long, default_value = "logs")]
 	dir: PathBuf,
 	#[arg(short, long)]
@@ -75,6 +84,7 @@ fn exit_code(err: &Error) -> ExitCode
 	ExitCode::from(match *err {
 		Error::Cli(_) => 2,
 		Error::Setup(_) => 254,
+		Error::Config(_) => 253,
 		Error::Download(_) => 1,
 		Error::Interrupted | Error::Terminated => 0,
 		Error::Timeout => 3,
@@ -115,7 +125,8 @@ async fn run_cmd(cli: Cli) -> Result
 {
 	match cli.cmd {
 		Cmd::Download(args) => {
-			download(&cli.dir, &args.contracts).await?;
+			let config = Config::new(&cli.config)?;
+			download(&config, &cli.dir, &args.contracts).await?;
 		},
 	}
 

@@ -6,13 +6,8 @@ use std::{
 };
 
 use alloy::{
-	network::AnyNetwork,
 	primitives::Address,
-	providers::{
-		Identity, Provider as _, ProviderBuilder, RootProvider,
-		fillers::{FillProvider, JoinFill, RecommendedFillers},
-		transport::TransportError,
-	},
+	providers::{Provider as _, transport::TransportError},
 	rpc::types::{Filter, FilterBlockOption},
 };
 
@@ -20,13 +15,15 @@ use alloy_chains::NamedChain;
 use futures::future::try_join_all;
 use thiserror::Error;
 
-use crate::logs::{DecodeError, FsError, Log, Writer};
+use crate::{
+	config::Config,
+	logs::{DecodeError, FsError, Log, Writer},
+	provider::Provider,
+};
 
 const CHUNK_SIZE: u64 = 10000;
 const FLUSH_COUNT: u64 = 100;
 const FLUSH_THRESHOLD: u64 = 1024 * 1024;
-
-const APIKEY: &str = "<token>";
 
 #[derive(Debug, Error)]
 pub enum Error {
@@ -36,8 +33,6 @@ pub enum Error {
 	DecodeError(#[from] DecodeError),
 	#[error("{0}")]
 	FsError(#[from] FsError),
-	#[error("Unsupported chain: {0}")]
-	UnsupportedChain(NamedChain),
 	#[error("Log for unknown address: {0:?}")]
 	UnknownAddress(Box<Log>),
 	#[error("Error downloading logs: {0} (files: {1:#?})")]
@@ -56,22 +51,12 @@ struct Download<'a> {
 	flush_count: u64,
 }
 
-type Filler = JoinFill<Identity, <AnyNetwork as RecommendedFillers>::RecommendedFillers>;
-type Provider = FillProvider<Filler, RootProvider<AnyNetwork>, AnyNetwork>;
-
 impl<'a> Download<'a>
 {
 
-#[expect(clippy::wildcard_enum_match_arm, reason = "False positive")]
-async fn new(chain: NamedChain) -> Result<Self>
+async fn new(config: &Config, chain: NamedChain) -> Result<Self>
 {
-	let prefix = match chain {
-		NamedChain::Mainnet => "ethereum",
-		NamedChain::Arbitrum => "arbitrum-one",
-		chain => return Err(Error::UnsupportedChain(chain)),
-	};
-	let rpc = format!("https://{}-rpc.publicnode.com/{}", prefix, APIKEY);
-	let provider = ProviderBuilder::new_with_network().connect(&rpc).await?;
+	let provider = Provider::new(config, chain).await?;
 	let last_block = provider.get_block_number().await?;
 
 	Ok(Self {
@@ -176,7 +161,11 @@ fn flush_logs(&mut self) -> Result<()>
 
 }
 
-pub async fn download(dir: &Path, contracts: &[String]) -> Result<()>
+pub async fn download(
+	config: &Config,
+	dir: &Path,
+	contracts: &[String],
+) -> Result<()>
 {
 	let mut writers = Writer::find(dir, contracts)?;
 	writers.sort_unstable_by_key(|writer| {
@@ -196,18 +185,19 @@ pub async fn download(dir: &Path, contracts: &[String]) -> Result<()>
 		}
 	});
 
-	try_join_all(chunks.map(download_chunk)).await?;
+	let chunks = chunks.map(|writers| download_chunk(config, writers));
+	try_join_all(chunks).await?;
 
 	Ok(())
 }
 
-async fn download_chunk(writers: &mut [Writer]) -> Result<()>
+async fn download_chunk(config: &Config, writers: &mut [Writer]) -> Result<()>
 {
 	let Some(first) = writers.first() else {
 		return Ok(());
 	};
 
-	let mut download = Download::new(first.info().chain).await?;
+	let mut download = Download::new(config, first.info().chain).await?;
 
 	let mut writers = writers.iter_mut().peekable();
 	while let Some(writer) = writers.next() {
