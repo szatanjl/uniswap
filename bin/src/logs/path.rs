@@ -1,5 +1,3 @@
-#![expect(dead_code, reason = "TODO")]
-
 #[cfg(test)]
 #[path = "../../utests/logs/path.rs"]
 mod tests;
@@ -242,6 +240,12 @@ pub fn part(&self) -> Option<Part>
 pub const fn info(&self) -> &Info
 {
 	&self.info
+}
+
+#[cfg(test)]
+pub fn new(path: PathBuf) -> Option<Self>
+{
+	LogPathOuter::new(path)?.ok().map(|outer| outer.inner)
 }
 
 }

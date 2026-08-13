@@ -1,5 +1,6 @@
 mod log;
 mod path;
+mod writer;
 
 mod lp3;
 mod tornado;
@@ -9,6 +10,7 @@ mod uniswap3;
 pub use self::{
 	log::{Error as DecodeError, Log, LogData, LogType},
 	path::{Error as FsError, Info, Part},
+	writer::Writer,
 };
 
 #[expect(unused_imports, reason = "Module exports may be unused")]
