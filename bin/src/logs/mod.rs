@@ -1,5 +1,6 @@
 mod log;
 mod path;
+mod reader;
 mod writer;
 
 mod lp3;
@@ -10,6 +11,7 @@ mod uniswap3;
 pub use self::{
 	log::{Error as DecodeError, Log, LogData, LogType},
 	path::{Error as FsError, Info, Part},
+	reader::Reader,
 	writer::Writer,
 };
 

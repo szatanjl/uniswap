@@ -37,7 +37,7 @@ pub type Result<T, E = Error> = StdResult<T, E>;
 #[derive(Debug)]
 pub struct LogPath {
 	path: PathBuf,
-	part: Option<&'static mut [u8; 7]>,
+	parts: Option<Parts>,
 	info: Info,
 }
 
@@ -47,15 +47,21 @@ pub struct Info {
 	pub addr: Address,
 	pub typ: LogType,
 	pub name: &'static [u8],
-	pub parts: Option<(Part, Part)>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Part([u8; 7]);
 
+#[derive(Debug, PartialEq, Eq, Hash)]
+struct Parts {
+	current: &'static mut [u8; 7],
+	first: Part,
+	last: Part,
+}
+
 #[derive(Debug)]
-struct LogPathOuter {
-	inner: LogPath,
+struct LogPathBuilder {
+	log_path: LogPath,
 	prefix: &'static [u8],
 	ext: &'static [u8],
 }
@@ -98,10 +104,10 @@ pub fn find_all(dir: &Path) -> Result<impl Iterator<Item = Self>>
 {
 	let mut paths = HashMap::new();
 
-	for path in LogPathOuter::read_dir(dir)? {
+	for path in LogPathBuilder::from_dir(dir)? {
 		let path = path?;
-		let chain = path.inner.info.chain;
-		let addr = path.inner.info.addr;
+		let chain = path.log_path.info.chain;
+		let addr = path.log_path.info.addr;
 		let res = match paths.entry((chain, addr)) {
 			Entry::Vacant(e) => { e.insert(path); true },
 			Entry::Occupied(e) => e.into_mut().update(&path),
@@ -111,7 +117,7 @@ pub fn find_all(dir: &Path) -> Result<impl Iterator<Item = Self>>
 		}
 	}
 
-	Ok(paths.into_values().map(|path| path.inner))
+	Ok(paths.into_values().map(|path| path.log_path))
 }
 
 pub fn find_by_chain(
@@ -121,10 +127,10 @@ pub fn find_by_chain(
 {
 	let mut paths = HashMap::new();
 
-	for path in LogPathOuter::read_dir(dir)? {
+	for path in LogPathBuilder::from_dir(dir)? {
 		let path = path?;
-		let addr = path.inner.info.addr;
-		if path.inner.info.chain == chain {
+		let addr = path.log_path.info.addr;
+		if path.log_path.info.chain == chain {
 			let res = match paths.entry(addr) {
 				Entry::Vacant(e) => { e.insert(path); true },
 				Entry::Occupied(e) => e.into_mut().update(&path),
@@ -135,7 +141,7 @@ pub fn find_by_chain(
 		}
 	}
 
-	Ok(paths.into_values().map(|path| path.inner))
+	Ok(paths.into_values().map(|path| path.log_path))
 }
 
 pub fn find_by_addr(
@@ -144,10 +150,10 @@ pub fn find_by_addr(
 	addr: Address,
 ) -> Result<Self>
 {
-	let mut dir = LogPathOuter::read_dir(dir)?.filter(|path| {
+	let mut dir = LogPathBuilder::from_dir(dir)?.filter(|path| {
 		path.as_ref().map_or(true, |path| {
-			path.inner.info.chain == chain &&
-			path.inner.info.addr == addr
+			path.log_path.info.chain == chain &&
+			path.log_path.info.addr == addr
 		})
 	});
 
@@ -159,7 +165,7 @@ pub fn find_by_addr(
 		}
 	}
 
-	Ok(path.inner)
+	Ok(path.log_path)
 }
 
 pub fn find_by_name(
@@ -168,10 +174,10 @@ pub fn find_by_name(
 	name: &str,
 ) -> Result<Self>
 {
-	let mut dir = LogPathOuter::read_dir(dir)?.filter(|path| {
+	let mut dir = LogPathBuilder::from_dir(dir)?.filter(|path| {
 		path.as_ref().map_or(true, |path| {
-			path.inner.info.chain == chain &&
-			path.inner.info.name == name.as_bytes()
+			path.log_path.info.chain == chain &&
+			path.log_path.info.name == name.as_bytes()
 		})
 	});
 
@@ -184,26 +190,27 @@ pub fn find_by_name(
 		}
 	}
 
-	Ok(path.inner)
+	Ok(path.log_path)
 }
 
-pub fn seek(&mut self, new_part: Part)
+pub fn seek(&mut self, part: Part)
 {
-	if let (Some(part), Some(parts)) =
-	       (self.part.as_mut(), self.info.parts) {
-		let new_part = new_part.clamp(parts.0, parts.1);
-		**part = new_part.0;
+	if let Some(parts) = self.parts.as_mut() {
+		let part = part.clamp(parts.first, parts.last);
+		*parts.current = part.0;
 	}
 }
 
 pub fn next(&mut self)
 {
-	let (Some(part), Some(parts)) =
-	    (self.part.as_mut(), self.info.parts.as_mut()) else {
+	let Some(parts) = self.parts.as_mut() else {
 		return;
 	};
+	let part = &mut *parts.current;
 
-	if part[5] > b'1' || (part[5] == b'1' && part[6] == b'2') {
+	assert!(*part < *b"9999-12", "Part increment overflow");
+
+	if part[5] > b'1' || (part[5] == b'1' && part[6] >= b'2') {
 		part[5] = b'0';
 		part[6] = b'1';
 		for d in part[0..=3].iter_mut().rev() {
@@ -220,10 +227,8 @@ pub fn next(&mut self)
 		part[6] += 1;
 	}
 
-	assert!(*part != b"0000-01", "Part increment overflow");
-
-	if **part > parts.1.0 {
-		parts.1.0 = **part;
+	if *part > parts.last.0 {
+		parts.last.0 = *part;
 	}
 }
 
@@ -234,7 +239,12 @@ pub fn path(&self) -> &Path
 
 pub fn part(&self) -> Option<Part>
 {
-	self.part.as_ref().map(|part| Part(**part))
+	self.parts.as_ref().map(|parts| Part(*parts.current))
+}
+
+pub fn last(&self) -> Option<Part>
+{
+	self.parts.as_ref().map(|parts| parts.last)
 }
 
 pub const fn info(&self) -> &Info
@@ -245,13 +255,16 @@ pub const fn info(&self) -> &Info
 #[cfg(test)]
 pub fn new(path: PathBuf) -> Option<Self>
 {
-	LogPathOuter::new(path)?.ok().map(|outer| outer.inner)
+	LogPathBuilder::new(path)?.ok().map(|outer| outer.log_path)
 }
 
 }
 
 impl Part
 {
+
+pub const MIN: Self = Self(*b"0000-01");
+pub const MAX: Self = Self(*b"9999-12");
 
 pub const fn new(bytes: &[u8]) -> Option<Self>
 {
@@ -264,35 +277,14 @@ pub const fn new(bytes: &[u8]) -> Option<Self>
 
 }
 
-impl LogPathOuter
+impl LogPathBuilder
 {
-
-#[expect(clippy::filetype_is_file, reason = "Logs must be regular files")]
-fn read_dir(path: &Path) -> Result<impl Iterator<Item = Result<Self>>>
-{
-	let dir = read_dir(path).map_err(|e| Error::Io(path.into(), e))?;
-
-	Ok(dir.filter_map(|entry| {
-		let entry = match entry {
-			Ok(entry) => entry,
-			Err(e) => return Some(Err(Error::Io(path.into(), e))),
-		};
-
-		match entry.file_type() {
-			Ok(file_type) if file_type.is_file() => {
-				Self::new(entry.path())
-			},
-			Ok(_) => Some(Err(Error::Corrupted(entry.path()))),
-			Err(e) => Some(Err(Error::Io(entry.path(), e))),
-		}
-	}))
-}
 
 fn new(path: PathBuf) -> Option<Result<Self>>
 {
 	let fname = path.file_name().map(OsStr::as_encoded_bytes)?;
 	// SAFETY: LogPath and LogPathOuter are self-referential structs.
-	// Cast to 'static lifetime to turn off borrow checker.
+	// Cast to 'static lifetime to trick borrow checker.
 	let fname: &'static [u8] = unsafe { transmute(fname) };
 
 	let mut s = fname.split(|b| *b == b'.');
@@ -313,34 +305,57 @@ fn new(path: PathBuf) -> Option<Result<Self>>
 		return Some(Err(Error::Corrupted(path)));
 	};
 
-	let (part, parts) = if let Some(part) = part {
-		if let Some(parts) = Part::new(part) {
-			// SAFETY: We modify self.path via self.part without
+	let parts = if let Some(current) = part {
+		if let Some(part) = Part::new(current) {
+			// SAFETY: We modify self.path via self.parts without
 			// creating new PathBuf and allocating memory
-			let part = unsafe { &mut *part.as_ptr().cast_mut().cast() };
-			(Some(part), Some((parts, parts)))
+			let current = unsafe {
+				&mut *current.as_ptr().cast_mut().cast()
+			};
+			Some(Parts { current, first: part, last: part })
 		} else {
 			return Some(Err(Error::Corrupted(path)));
 		}
 	} else {
-		(None, None)
+		None
 	};
 
-	let info = Info { chain, addr, typ, name, parts };
-	let inner = LogPath { path, part, info };
+	let info = Info { chain, addr, typ, name };
+	let log_path = LogPath { path, parts, info };
 
-	Some(Ok(Self { inner, prefix, ext }))
+	Some(Ok(Self { log_path, prefix, ext }))
+}
+
+#[expect(clippy::filetype_is_file, reason = "Logs must be regular files")]
+fn from_dir(path: &Path) -> Result<impl Iterator<Item = Result<Self>>>
+{
+	let dir = read_dir(path).map_err(|e| Error::Io(path.into(), e))?;
+
+	Ok(dir.filter_map(|entry| {
+		let entry = match entry {
+			Ok(entry) => entry,
+			Err(e) => return Some(Err(Error::Io(path.into(), e))),
+		};
+
+		match entry.file_type() {
+			Ok(file_type) if file_type.is_file() => {
+				Self::new(entry.path())
+			},
+			Ok(_) => Some(Err(Error::Corrupted(entry.path()))),
+			Err(e) => Some(Err(Error::Io(entry.path(), e))),
+		}
+	}))
 }
 
 fn update(&mut self, other: &Self) -> bool
 {
 	if self.prefix == other.prefix && self.ext == other.ext &&
 	   let (Some(sparts), Some(oparts)) =
-	       (self.inner.info.parts.as_mut(), other.inner.info.parts) {
-		if oparts.0 < sparts.0 {
-			sparts.0 = oparts.0;
-		} else if oparts.1 > sparts.1 {
-			sparts.1 = oparts.1;
+	       (self.log_path.parts.as_mut(), other.log_path.parts.as_ref()) {
+		if oparts.first < sparts.first {
+			sparts.first = oparts.first;
+		} else if oparts.last > sparts.last {
+			sparts.last = oparts.last;
 		} else {
 			// Do not modify anything
 		}

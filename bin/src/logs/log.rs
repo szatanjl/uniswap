@@ -89,7 +89,6 @@ fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult
 impl Log
 {
 
-#[cfg(test)]
 pub fn new(addr: Address, typ: LogType, s: &str) -> Option<Self>
 {
 	let mut s = s.rsplit('\n');

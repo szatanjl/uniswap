@@ -56,9 +56,7 @@ impl Writer
 
 pub fn new(mut path: LogPath) -> Result<Self>
 {
-	if let Some(parts) = path.info().parts {
-		path.seek(parts.1);
-	}
+	path.seek(Part::MAX);
 	let last_block = read_last_block(path.path())?;
 
 	let mut inner = WriterInner { path, last_block };
@@ -75,7 +73,7 @@ pub fn find(dir: &Path, contracts: &[String]) -> Result<Vec<Self>>
 
 pub fn flush(&mut self) -> Result<()>
 {
-	self.file.flush().map_err_io(self.path())?;
+	self.file.flush().map_err_io(self.inner.path.path())?;
 	self.inner.flush()?;
 	self.file = self.inner.create()?;
 
@@ -84,21 +82,21 @@ pub fn flush(&mut self) -> Result<()>
 
 pub fn write_log(&mut self, log: &Log) -> Result<()>
 {
-	writeln!(self.file, "{}", log).map_err_io(self.path())?;
+	writeln!(self.file, "{}", log).map_err_io(self.inner.path.path())?;
 
 	Ok(())
 }
 
 pub fn write_marker(&mut self, block: u64) -> Result<()>
 {
-	writeln!(self.file, "~ # {}", block).map_err_io(self.path())?;
+	writeln!(self.file, "~ # {}", block).map_err_io(self.inner.path.path())?;
 
 	Ok(())
 }
 
 pub fn bytes_to_flush(&mut self) -> Result<u64>
 {
-	let pos = self.file.stream_position().map_err_io(self.path())?;
+	let pos = self.file.stream_position().map_err_io(self.inner.path.path())?;
 
 	Ok(pos)
 }
@@ -106,12 +104,6 @@ pub fn bytes_to_flush(&mut self) -> Result<u64>
 pub fn path(&self) -> &Path
 {
 	self.inner.path.path()
-}
-
-#[expect(dead_code, reason = "For completeness")]
-pub fn part(&self) -> Option<Part>
-{
-	self.inner.path.part()
 }
 
 pub const fn info(&self) -> &Info
@@ -194,7 +186,7 @@ fn create(&self) -> Result<BufWriter<File>>
 
 fn path(&self) -> PathBuf
 {
-	if self.path.info().parts.is_some() {
+	if self.path.part().is_some() {
 		self.path.path().with_extension("").with_extension("new")
 	} else {
 		self.path.path().with_extension("new")
@@ -258,13 +250,13 @@ fn write_new(&mut self, line: &str) -> Result<bool>
 	Ok(true)
 }
 
-fn flush(&mut self, new_part: Part) -> IoResult<()>
+fn flush(&mut self, part: Part) -> IoResult<()>
 {
-	if let Some(part) = self.inner.path.part() && part < new_part {
+	if self.inner.path.part().unwrap_or(Part::MAX) < part {
 		self.rename()?;
 		self.inner.path.next();
 
-		while let Some(part) = self.inner.path.part() && part < new_part {
+		while self.inner.path.part().unwrap_or(Part::MAX) < part {
 			self.create_empty_log()?;
 			self.inner.path.next();
 		}

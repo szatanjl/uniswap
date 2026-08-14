@@ -7,7 +7,7 @@ use std::{
 use alloy::primitives::{Address, address};
 use alloy_chains::NamedChain;
 
-use super::{Error, LogPath, LogPathOuter, Part, is_date};
+use super::{Error, LogPath, LogPathBuilder, Part, is_date};
 
 macro_rules! dir
 {
@@ -88,20 +88,20 @@ fn assert(&self) -> bool
 		|name| format!("{}-{}", typ, name),
 	);
 
-	let Some(Ok(log_path)) = LogPathOuter::new(self.path().into()) else {
+	let Some(Ok(builder)) = LogPathBuilder::new(self.path().into()) else {
 		return false;
 	};
 
-	log_path.inner.path == self.path() &&
-	log_path.inner.part.map(|part| *part) == part &&
-	log_path.inner.info.parts.as_ref().map(|part| part.0.0) == part &&
-	log_path.inner.info.parts.as_ref().map(|part| part.1.0) == part &&
-	log_path.inner.info.chain == chain &&
-	log_path.inner.info.addr == addr &&
-	log_path.inner.info.typ == typ &&
-	log_path.inner.info.name == name.as_bytes() &&
-	log_path.prefix == self.prefix().as_bytes() &&
-	log_path.ext == self.ext.as_bytes()
+	builder.log_path.path == self.path() &&
+	builder.log_path.parts.as_ref().map(|parts| *parts.current) == part &&
+	builder.log_path.parts.as_ref().map(|parts| parts.first.0) == part &&
+	builder.log_path.parts.as_ref().map(|parts| parts.last.0) == part &&
+	builder.log_path.info.chain == chain &&
+	builder.log_path.info.addr == addr &&
+	builder.log_path.info.typ == typ &&
+	builder.log_path.info.name == name.as_bytes() &&
+	builder.prefix == self.prefix().as_bytes() &&
+	builder.ext == self.ext.as_bytes()
 }
 
 fn path(&self) -> String
@@ -149,24 +149,24 @@ fn test_is_date()
 }
 
 #[test]
-fn test_log_path_outer_new_1()
+fn test_log_path_builder_1()
 {
-	assert!(LogPathOuter::new("".into()).is_none());
-	assert!(LogPathOuter::new("/".into()).is_none());
-	assert!(LogPathOuter::new("mainnet.log".into()).is_none());
-	assert!(LogPathOuter::new("mainnet.tornado.log".into()).is_none());
+	assert!(LogPathBuilder::new("".into()).is_none());
+	assert!(LogPathBuilder::new("/".into()).is_none());
+	assert!(LogPathBuilder::new("mainnet.log".into()).is_none());
+	assert!(LogPathBuilder::new("mainnet.tornado.log".into()).is_none());
 	let fname = "mainnet.tornado.0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2.logs";
-	assert!(LogPathOuter::new(fname.into()).is_none());
+	assert!(LogPathBuilder::new(fname.into()).is_none());
 	let fname = "mainnet.tornado.0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2.2020.log";
-	assert!(matches!(LogPathOuter::new(fname.into()), Some(Err(Error::Corrupted(_)))));
+	assert!(matches!(LogPathBuilder::new(fname.into()), Some(Err(Error::Corrupted(_)))));
 	let fname = "mainnet.tornado.0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2.2020-00.log";
-	assert!(matches!(LogPathOuter::new(fname.into()), Some(Err(Error::Corrupted(_)))));
+	assert!(matches!(LogPathBuilder::new(fname.into()), Some(Err(Error::Corrupted(_)))));
 	let fname = "mainnet.tornado.0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2.2020-01.ext.log";
-	assert!(LogPathOuter::new(fname.into()).is_none());
+	assert!(LogPathBuilder::new(fname.into()).is_none());
 }
 
 #[test]
-fn test_log_path_outer_new_2()
+fn test_log_path_builder_2()
 {
 	assert!(Log::new().assert());
 
@@ -198,14 +198,14 @@ fn test_log_path_outer_new_2()
 }
 
 #[test]
-fn test_log_path_outer_new_3()
+fn test_log_path_builder_3()
 {
 	let path = Log::new().path().into();
-	let addr_lowercase = LogPathOuter::new(path).unwrap().unwrap().inner.info.addr;
+	let addr_lowercase = LogPathBuilder::new(path).unwrap().unwrap().log_path.info.addr;
 
 	let addr = ADDR.to_string();
 	let path = Log { addr: &addr, ..Log::new() }.path().into();
-	let addr_cksum = LogPathOuter::new(path).unwrap().unwrap().inner.info.addr;
+	let addr_cksum = LogPathBuilder::new(path).unwrap().unwrap().log_path.info.addr;
 
 	assert_eq!(addr_lowercase, addr_cksum);
 }
@@ -316,34 +316,34 @@ fn test_log_path_find_by_addr_first_and_last()
 
 	let log = dir.create(Log { part: Some("2020-01"), ..Log::new() });
 	let log_path = LogPath::find_by_addr(&dir.dir, CHAIN, ADDR).unwrap();
-	let parts = log_path.info.parts.unwrap();
+	let parts = log_path.parts.unwrap();
 	assert_eq!(log_path.path, log.path());
-	assert_eq!(parts.0.0, *b"2020-01");
-	assert_eq!(parts.1.0, *b"2020-01");
+	assert_eq!(parts.first.0, *b"2020-01");
+	assert_eq!(parts.last.0, *b"2020-01");
 
 	dir.create(Log { part: Some("2020-02"), ..Log::new() });
 	let log_path = LogPath::find_by_addr(&dir.dir, CHAIN, ADDR).unwrap();
-	let parts = log_path.info.parts.unwrap();
-	assert_eq!(parts.0.0, *b"2020-01");
-	assert_eq!(parts.1.0, *b"2020-02");
+	let parts = log_path.parts.unwrap();
+	assert_eq!(parts.first.0, *b"2020-01");
+	assert_eq!(parts.last.0, *b"2020-02");
 
 	dir.create(Log { part: Some("2020-04"), ..Log::new() });
 	let log_path = LogPath::find_by_addr(&dir.dir, CHAIN, ADDR).unwrap();
-	let parts = log_path.info.parts.unwrap();
-	assert_eq!(parts.0.0, *b"2020-01");
-	assert_eq!(parts.1.0, *b"2020-04");
+	let parts = log_path.parts.unwrap();
+	assert_eq!(parts.first.0, *b"2020-01");
+	assert_eq!(parts.last.0, *b"2020-04");
 
 	dir.create(Log { part: Some("2020-03"), ..Log::new() });
 	let log_path = LogPath::find_by_addr(&dir.dir, CHAIN, ADDR).unwrap();
-	let parts = log_path.info.parts.unwrap();
-	assert_eq!(parts.0.0, *b"2020-01");
-	assert_eq!(parts.1.0, *b"2020-04");
+	let parts = log_path.parts.unwrap();
+	assert_eq!(parts.first.0, *b"2020-01");
+	assert_eq!(parts.last.0, *b"2020-04");
 
 	dir.create(Log { part: Some("2019-12"), ..Log::new() });
 	let log_path = LogPath::find_by_addr(&dir.dir, CHAIN, ADDR).unwrap();
-	let parts = log_path.info.parts.unwrap();
-	assert_eq!(parts.0.0, *b"2019-12");
-	assert_eq!(parts.1.0, *b"2020-04");
+	let parts = log_path.parts.unwrap();
+	assert_eq!(parts.first.0, *b"2019-12");
+	assert_eq!(parts.last.0, *b"2020-04");
 
 	// conflicting part
 	dir.create(Log::new());
@@ -491,34 +491,34 @@ fn test_log_path_find_by_name_first_and_last()
 
 	let log = dir.create(Log { part: Some("2020-01"), ..Log::new() });
 	let log_path = LogPath::find_by_name(&dir.dir, CHAIN, "tornado").unwrap();
-	let parts = log_path.info.parts.unwrap();
+	let parts = log_path.parts.unwrap();
 	assert_eq!(log_path.path, log.path());
-	assert_eq!(parts.0.0, *b"2020-01");
-	assert_eq!(parts.1.0, *b"2020-01");
+	assert_eq!(parts.first.0, *b"2020-01");
+	assert_eq!(parts.last.0, *b"2020-01");
 
 	dir.create(Log { part: Some("2020-02"), ..Log::new() });
 	let log_path = LogPath::find_by_name(&dir.dir, CHAIN, "tornado").unwrap();
-	let parts = log_path.info.parts.unwrap();
-	assert_eq!(parts.0.0, *b"2020-01");
-	assert_eq!(parts.1.0, *b"2020-02");
+	let parts = log_path.parts.unwrap();
+	assert_eq!(parts.first.0, *b"2020-01");
+	assert_eq!(parts.last.0, *b"2020-02");
 
 	dir.create(Log { part: Some("2020-04"), ..Log::new() });
 	let log_path = LogPath::find_by_name(&dir.dir, CHAIN, "tornado").unwrap();
-	let parts = log_path.info.parts.unwrap();
-	assert_eq!(parts.0.0, *b"2020-01");
-	assert_eq!(parts.1.0, *b"2020-04");
+	let parts = log_path.parts.unwrap();
+	assert_eq!(parts.first.0, *b"2020-01");
+	assert_eq!(parts.last.0, *b"2020-04");
 
 	dir.create(Log { part: Some("2020-03"), ..Log::new() });
 	let log_path = LogPath::find_by_name(&dir.dir, CHAIN, "tornado").unwrap();
-	let parts = log_path.info.parts.unwrap();
-	assert_eq!(parts.0.0, *b"2020-01");
-	assert_eq!(parts.1.0, *b"2020-04");
+	let parts = log_path.parts.unwrap();
+	assert_eq!(parts.first.0, *b"2020-01");
+	assert_eq!(parts.last.0, *b"2020-04");
 
 	dir.create(Log { part: Some("2019-12"), ..Log::new() });
 	let log_path = LogPath::find_by_name(&dir.dir, CHAIN, "tornado").unwrap();
-	let parts = log_path.info.parts.unwrap();
-	assert_eq!(parts.0.0, *b"2019-12");
-	assert_eq!(parts.1.0, *b"2020-04");
+	let parts = log_path.parts.unwrap();
+	assert_eq!(parts.first.0, *b"2019-12");
+	assert_eq!(parts.last.0, *b"2020-04");
 
 	// conflicting part
 	dir.create(Log::new());
@@ -622,34 +622,34 @@ fn test_log_path_find_by_chain_first_and_last()
 
 	let log = dir.create(Log { part: Some("2020-01"), ..Log::new() });
 	let log_path = LogPath::find_by_chain(&dir.dir, CHAIN).unwrap().next().unwrap();
-	let parts = log_path.info.parts.unwrap();
+	let parts = log_path.parts.unwrap();
 	assert_eq!(log_path.path, log.path());
-	assert_eq!(parts.0.0, *b"2020-01");
-	assert_eq!(parts.1.0, *b"2020-01");
+	assert_eq!(parts.first.0, *b"2020-01");
+	assert_eq!(parts.last.0, *b"2020-01");
 
 	dir.create(Log { part: Some("2020-02"), ..Log::new() });
 	let log_path = LogPath::find_by_chain(&dir.dir, CHAIN).unwrap().next().unwrap();
-	let parts = log_path.info.parts.unwrap();
-	assert_eq!(parts.0.0, *b"2020-01");
-	assert_eq!(parts.1.0, *b"2020-02");
+	let parts = log_path.parts.unwrap();
+	assert_eq!(parts.first.0, *b"2020-01");
+	assert_eq!(parts.last.0, *b"2020-02");
 
 	dir.create(Log { part: Some("2020-04"), ..Log::new() });
 	let log_path = LogPath::find_by_chain(&dir.dir, CHAIN).unwrap().next().unwrap();
-	let parts = log_path.info.parts.unwrap();
-	assert_eq!(parts.0.0, *b"2020-01");
-	assert_eq!(parts.1.0, *b"2020-04");
+	let parts = log_path.parts.unwrap();
+	assert_eq!(parts.first.0, *b"2020-01");
+	assert_eq!(parts.last.0, *b"2020-04");
 
 	dir.create(Log { part: Some("2020-03"), ..Log::new() });
 	let log_path = LogPath::find_by_chain(&dir.dir, CHAIN).unwrap().next().unwrap();
-	let parts = log_path.info.parts.unwrap();
-	assert_eq!(parts.0.0, *b"2020-01");
-	assert_eq!(parts.1.0, *b"2020-04");
+	let parts = log_path.parts.unwrap();
+	assert_eq!(parts.first.0, *b"2020-01");
+	assert_eq!(parts.last.0, *b"2020-04");
 
 	dir.create(Log { part: Some("2019-12"), ..Log::new() });
 	let log_path = LogPath::find_by_chain(&dir.dir, CHAIN).unwrap().next().unwrap();
-	let parts = log_path.info.parts.unwrap();
-	assert_eq!(parts.0.0, *b"2019-12");
-	assert_eq!(parts.1.0, *b"2020-04");
+	let parts = log_path.parts.unwrap();
+	assert_eq!(parts.first.0, *b"2019-12");
+	assert_eq!(parts.last.0, *b"2020-04");
 
 	// conflicting part
 	dir.create(Log::new());
@@ -748,34 +748,34 @@ fn test_log_path_find_all_first_and_last()
 
 	let log = dir.create(Log { part: Some("2020-01"), ..Log::new() });
 	let log_path = LogPath::find_all(&dir.dir).unwrap().next().unwrap();
-	let parts = log_path.info.parts.unwrap();
+	let parts = log_path.parts.unwrap();
 	assert_eq!(log_path.path, log.path());
-	assert_eq!(parts.0.0, *b"2020-01");
-	assert_eq!(parts.1.0, *b"2020-01");
+	assert_eq!(parts.first.0, *b"2020-01");
+	assert_eq!(parts.last.0, *b"2020-01");
 
 	dir.create(Log { part: Some("2020-02"), ..Log::new() });
 	let log_path = LogPath::find_all(&dir.dir).unwrap().next().unwrap();
-	let parts = log_path.info.parts.unwrap();
-	assert_eq!(parts.0.0, *b"2020-01");
-	assert_eq!(parts.1.0, *b"2020-02");
+	let parts = log_path.parts.unwrap();
+	assert_eq!(parts.first.0, *b"2020-01");
+	assert_eq!(parts.last.0, *b"2020-02");
 
 	dir.create(Log { part: Some("2020-04"), ..Log::new() });
 	let log_path = LogPath::find_all(&dir.dir).unwrap().next().unwrap();
-	let parts = log_path.info.parts.unwrap();
-	assert_eq!(parts.0.0, *b"2020-01");
-	assert_eq!(parts.1.0, *b"2020-04");
+	let parts = log_path.parts.unwrap();
+	assert_eq!(parts.first.0, *b"2020-01");
+	assert_eq!(parts.last.0, *b"2020-04");
 
 	dir.create(Log { part: Some("2020-03"), ..Log::new() });
 	let log_path = LogPath::find_all(&dir.dir).unwrap().next().unwrap();
-	let parts = log_path.info.parts.unwrap();
-	assert_eq!(parts.0.0, *b"2020-01");
-	assert_eq!(parts.1.0, *b"2020-04");
+	let parts = log_path.parts.unwrap();
+	assert_eq!(parts.first.0, *b"2020-01");
+	assert_eq!(parts.last.0, *b"2020-04");
 
 	dir.create(Log { part: Some("2019-12"), ..Log::new() });
 	let log_path = LogPath::find_all(&dir.dir).unwrap().next().unwrap();
-	let parts = log_path.info.parts.unwrap();
-	assert_eq!(parts.0.0, *b"2019-12");
-	assert_eq!(parts.1.0, *b"2020-04");
+	let parts = log_path.parts.unwrap();
+	assert_eq!(parts.first.0, *b"2019-12");
+	assert_eq!(parts.last.0, *b"2020-04");
 
 	// conflicting part
 	dir.create(Log::new());
@@ -843,42 +843,48 @@ fn test_log_path_find()
 fn test_log_path_seek()
 {
 	let path = Log { part: Some("2020-01"), ..Log::new() }.path().into();
-	let mut log_path = LogPathOuter::new(path).unwrap().unwrap().inner;
-	log_path.info.parts = Some((Part(*b"2019-12"), Part(*b"2020-02")));
+	let mut log_path = LogPathBuilder::new(path).unwrap().unwrap().log_path;
+	if let Some(parts) = log_path.parts.as_mut() {
+		parts.first = Part(*b"2019-12");
+		parts.last = Part(*b"2020-02");
+	}
 
-	assert_eq!(*log_path.part.as_ref().unwrap(), b"2020-01");
+	assert_eq!(log_path.parts.as_ref().unwrap().current, b"2020-01");
 
 	log_path.seek(Part(*b"2019-12"));
-	assert_eq!(*log_path.part.as_ref().unwrap(), b"2019-12");
+	assert_eq!(log_path.parts.as_ref().unwrap().current, b"2019-12");
 
 	log_path.seek(Part(*b"2020-02"));
-	assert_eq!(*log_path.part.as_ref().unwrap(), b"2020-02");
+	assert_eq!(log_path.parts.as_ref().unwrap().current, b"2020-02");
 
 	log_path.seek(Part(*b"2019-11"));
-	assert_eq!(*log_path.part.as_ref().unwrap(), b"2019-12");
+	assert_eq!(log_path.parts.as_ref().unwrap().current, b"2019-12");
 
 	log_path.seek(Part(*b"2020-03"));
-	assert_eq!(*log_path.part.as_ref().unwrap(), b"2020-02");
+	assert_eq!(log_path.parts.as_ref().unwrap().current, b"2020-02");
 }
 
 #[test]
 fn test_log_path_next()
 {
 	let path = Log { part: Some("2020-01"), ..Log::new() }.path().into();
-	let mut log_path = LogPathOuter::new(path).unwrap().unwrap().inner;
-	log_path.info.parts = Some((Part(*b"2019-12"), Part(*b"2020-02")));
+	let mut log_path = LogPathBuilder::new(path).unwrap().unwrap().log_path;
+	if let Some(parts) = log_path.parts.as_mut() {
+		parts.first = Part(*b"2019-12");
+		parts.last = Part(*b"2020-02");
+	}
 
 	log_path.seek(Part(*b"2019-12"));
 	log_path.next();
-	assert_eq!(*log_path.part.as_ref().unwrap(), b"2020-01");
-	assert_eq!(log_path.info.parts.unwrap().0.0, *b"2019-12");
-	assert_eq!(log_path.info.parts.unwrap().1.0, *b"2020-02");
+	assert_eq!(log_path.parts.as_ref().unwrap().current, b"2020-01");
+	assert_eq!(log_path.parts.as_ref().unwrap().first.0, *b"2019-12");
+	assert_eq!(log_path.parts.as_ref().unwrap().last.0, *b"2020-02");
 
 	log_path.seek(Part(*b"2020-02"));
 	log_path.next();
-	assert_eq!(*log_path.part.as_ref().unwrap(), b"2020-03");
-	assert_eq!(log_path.info.parts.unwrap().0.0, *b"2019-12");
-	assert_eq!(log_path.info.parts.unwrap().1.0, *b"2020-03");
+	assert_eq!(log_path.parts.as_ref().unwrap().current, b"2020-03");
+	assert_eq!(log_path.parts.as_ref().unwrap().first.0, *b"2019-12");
+	assert_eq!(log_path.parts.as_ref().unwrap().last.0, *b"2020-03");
 }
 
 #[test]
@@ -886,9 +892,11 @@ fn test_log_path_next()
 fn test_log_path_next_overflow()
 {
 	let path = Log { part: Some("2020-01"), ..Log::new() }.path().into();
-	let mut log_path = LogPathOuter::new(path).unwrap().unwrap().inner;
-	log_path.info.parts = Some((Part(*b"2019-12"), Part(*b"9999-12")));
+	let mut log_path = LogPathBuilder::new(path).unwrap().unwrap().log_path;
+	if let Some(parts) = log_path.parts.as_mut() {
+		parts.last = Part::MAX;
+	}
 
-	log_path.seek(Part(*b"9999-12"));
+	log_path.seek(Part::MAX);
 	log_path.next();
 }

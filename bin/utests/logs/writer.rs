@@ -5,7 +5,10 @@ use std::{
 	path::{Path, PathBuf},
 };
 
-use super::{Error, LogPath, Part, Writer, get_part_and_block, read_last_block};
+use super::{
+	Error, LogPath, Part, Writer, get_part_and_block, read_last_block,
+	super::reader::Reader,
+};
 
 macro_rules! dir
 {
@@ -26,6 +29,7 @@ const LOG_22: &str = "2020-01-01T14:16:07 Deposit 103 0x1321aa2338085c9e7f8b786f
 const LOG_23_1: &str = "2020-01-01T19:01:47 Withdrawal 0x2b3b2d7db3a72bfeaf11333a690601d694169ad360f6bdcaea95c5624ef687e1 0xaDB0F270F367C905d8d2C5F32d4Dd5abB58319d2 0xe0F87651D3B65641C0FE1B71C5fBE88236D4b2E6";
 const LOG_23_2: &str = "# 9197173";
 const LOG_23_3: &str = "0x528bf8a68f45f9a7a512fc1d3d6208d229d7b666546b629efe1e983a4cae7714 0x03ed24c3c59afd8131a988c87b6c0af5c39ce6a81b3c7a487927c8aa3a8b9563";
+const LOG_3: &str = "2020-02-01T03:02:05 Deposit 438 0x2c5da824c411b987f7e88dc4b456739b02216b39e69160b5be149a69318d19e1 0xAAf295d88958aa54ae984Fc78faB35E83978c71A 0x47CE0C6eD5B0Ce3d3A51fdb1C52DC66a7c3c2936 # 9393983 0xbdccf1f43870403bb4276ac8611eaed44f3da368c108916989e43e40d37d94a8 0x2c60d6301c07d157d2043fe2682d8eea7e881e8a4c6e8d45aef6b0f7d333a7c0\n";
 
 fn create_empty_dir<T>(_: &T) -> PathBuf
 {
@@ -318,4 +322,25 @@ fn test_flush_with_part()
 	assert_eq!(writer.inner.path.path(), path2);
 	assert_eq!(read_to_string(path1).unwrap(), format!("{}{}", LOG_11, LOG_12));
 	assert_eq!(read_to_string(path2).unwrap(), format!("{}{}", LOG_21, LOG_22));
+}
+
+#[test]
+fn test_reader_after_writer()
+{
+	let dir = dir!();
+
+	let path = dir.join(format!("{}.2019-12.log", PREFIX));
+	write(&path, LOG_11).unwrap();
+
+	let log_path = LogPath::new(path).unwrap();
+	let mut writer = Writer::new(log_path).unwrap();
+	writer.file.write_all(LOG_3.as_bytes()).unwrap();
+	writer.flush().unwrap();
+
+	let contract = "mainnet:0x47ce0c6ed5b0ce3d3a51fdb1c52dc66a7c3c2936";
+	let mut reader = Reader::find(&dir, &[contract.into()]).unwrap().remove(0);
+	reader.seek(Part::new(b"2020-01").unwrap()).unwrap();
+	let log = reader.read().unwrap().unwrap().to_string();
+
+	assert_eq!(log, LOG_3.trim());
 }
