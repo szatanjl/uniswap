@@ -22,7 +22,7 @@ use tokio::{
 };
 
 use self::{
-	cmd::{DownloadError, download},
+	cmd::{CheckError, DownloadError, check, download},
 	config::{Error as ConfigError, Config},
 };
 
@@ -34,6 +34,8 @@ enum Error {
 	Setup(#[from] IoError),
 	#[error("Config error: {0}")]
 	Config(#[from] ConfigError),
+	#[error("Check error: {0}")]
+	Check(#[from] CheckError),
 	#[error("Download error: {0}")]
 	Download(#[from] DownloadError),
 	#[error("Interrupted")]
@@ -60,7 +62,13 @@ struct Cli {
 
 #[derive(Debug, Subcommand)]
 enum Cmd {
+	Check(Check),
 	Download(Download),
+}
+
+#[derive(Debug, Args)]
+struct Check {
+	contracts: Vec<String>,
 }
 
 #[derive(Debug, Args)]
@@ -85,9 +93,9 @@ fn exit_code(err: &Error) -> ExitCode
 		Error::Cli(_) => 2,
 		Error::Setup(_) => 254,
 		Error::Config(_) => 253,
-		Error::Download(_) => 1,
 		Error::Interrupted | Error::Terminated => 0,
 		Error::Timeout => 3,
+		_ => 1,
 	})
 }
 
@@ -124,6 +132,9 @@ async fn run_async(cli: Cli) -> Result
 async fn run_cmd(cli: Cli) -> Result
 {
 	match cli.cmd {
+		Cmd::Check(args) => {
+			check(&cli.dir, &args.contracts)?;
+		},
 		Cmd::Download(args) => {
 			let config = Config::new(&cli.config)?;
 			download(&config, &cli.dir, &args.contracts).await?;
