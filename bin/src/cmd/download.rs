@@ -86,8 +86,8 @@ async fn download(
 	let last_block = last_block.unwrap_or(u64::MAX).min(self.last_block);
 	let mut block = first_block.div_ceil(CHUNK_SIZE) * CHUNK_SIZE;
 
-	if first_block <= block && first_block < last_block {
-		self.download_chunk(first_block, block).await?;
+	if first_block < last_block {
+		self.download_chunk(first_block, block.min(last_block)).await?;
 	}
 	while block + CHUNK_SIZE <= last_block {
 		self.download_chunk(block + 1, block + CHUNK_SIZE).await?;
