@@ -1,6 +1,7 @@
 mod log;
 mod path;
 mod reader;
+mod ver_reader;
 mod writer;
 
 mod lp3;
@@ -12,6 +13,7 @@ pub use self::{
 	log::{Error as DecodeError, Log, LogData, LogType},
 	path::{Error as FsError, Info, Part},
 	reader::Reader,
+	ver_reader::{Error as VerifyError, VerReader},
 	writer::Writer,
 };
 

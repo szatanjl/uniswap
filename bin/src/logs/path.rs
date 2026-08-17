@@ -14,6 +14,7 @@ use std::{
 
 use alloy::primitives::Address;
 use alloy_chains::NamedChain;
+use chrono::{Datelike as _, NaiveDateTime};
 use thiserror::Error;
 
 use super::log::LogType;
@@ -237,6 +238,11 @@ pub fn path(&self) -> &Path
 	&self.path
 }
 
+pub const fn info(&self) -> &Info
+{
+	&self.info
+}
+
 pub fn part(&self) -> Option<Part>
 {
 	self.parts.as_ref().map(|parts| Part(*parts.current))
@@ -247,15 +253,27 @@ pub fn last(&self) -> Option<Part>
 	self.parts.as_ref().map(|parts| parts.last)
 }
 
-pub const fn info(&self) -> &Info
-{
-	&self.info
-}
-
 #[cfg(test)]
 pub fn new(path: PathBuf) -> Option<Self>
 {
 	LogPathBuilder::new(path)?.ok().map(|outer| outer.log_path)
+}
+
+}
+
+impl PartialEq<NaiveDateTime> for Part
+{
+
+fn eq(&self, other: &NaiveDateTime) -> bool
+{
+	let year = i32::from(self.0[0] - b'0') * 1000 +
+	           i32::from(self.0[1] - b'0') * 100 +
+	           i32::from(self.0[2] - b'0') * 10 +
+	           i32::from(self.0[3] - b'0');
+	let month = u32::from(self.0[5] - b'0') * 10 +
+	            u32::from(self.0[6] - b'0');
+
+	year == other.year() && month == other.month()
 }
 
 }

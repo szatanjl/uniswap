@@ -82,6 +82,11 @@ pub const fn info(&self) -> &Info
 	self.path.info()
 }
 
+pub fn part(&self) -> Option<Part>
+{
+	self.path.part()
+}
+
 fn err_io(&self) -> impl FnOnce(IoError) -> Error
 {
 	|err| Error::Io(self.path.path().into(), err)
