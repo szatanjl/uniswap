@@ -22,7 +22,10 @@ use tokio::{
 };
 
 use self::{
-	cmd::{CheckError, DownloadError, check, download},
+	cmd::{
+		CheckError, DownloadError, check, download,
+		remove_files_with_ext,
+	},
 	config::{Error as ConfigError, Config},
 };
 
@@ -31,9 +34,11 @@ enum Error {
 	#[error("{0}")]
 	Cli(#[from] CliError),
 	#[error("Setup error: {0}")]
-	Setup(#[from] IoError),
+	Setup(IoError),
 	#[error("Config error: {0}")]
 	Config(#[from] ConfigError),
+	#[error("Clean error: {0}")]
+	Clean(IoError),
 	#[error("Check error: {0}")]
 	Check(#[from] CheckError),
 	#[error("Download error: {0}")]
@@ -55,6 +60,8 @@ struct Cli {
 	#[arg(short = 'D', long, default_value = "logs")]
 	dir: PathBuf,
 	#[arg(short, long)]
+	clean: bool,
+	#[arg(short, long)]
 	timeout: Option<u64>,
 	#[command(subcommand)]
 	cmd: Cmd,
@@ -63,6 +70,7 @@ struct Cli {
 #[derive(Debug, Subcommand)]
 enum Cmd {
 	Check(Check),
+	Clean,
 	Download(Download),
 }
 
@@ -102,15 +110,15 @@ fn exit_code(err: &Error) -> ExitCode
 fn run() -> Result
 {
 	let cli = Cli::try_parse()?;
-	let rt = Runtime::new()?;
+	let rt = Runtime::new().map_err(Error::Setup)?;
 
 	rt.block_on(run_async(cli))
 }
 
 async fn run_async(cli: Cli) -> Result
 {
-	let mut sigint = signal(SignalKind::interrupt())?;
-	let mut sigterm = signal(SignalKind::terminate())?;
+	let mut sigint = signal(SignalKind::interrupt()).map_err(Error::Setup)?;
+	let mut sigterm = signal(SignalKind::terminate()).map_err(Error::Setup)?;
 	let timeout = cli.timeout;
 	let timeout = async {
 		if let Some(timeout) = timeout {
@@ -131,10 +139,16 @@ async fn run_async(cli: Cli) -> Result
 
 async fn run_cmd(cli: Cli) -> Result
 {
+	if cli.clean || matches!(cli.cmd, Cmd::Clean) {
+		remove_files_with_ext(&cli.dir, "tmp").map_err(Error::Clean)?;
+		remove_files_with_ext(&cli.dir, "new").map_err(Error::Clean)?;
+	}
+
 	match cli.cmd {
 		Cmd::Check(args) => {
 			check(&cli.dir, &args.contracts)?;
 		},
+		Cmd::Clean => {},
 		Cmd::Download(args) => {
 			let config = Config::new(&cli.config)?;
 			download(&config, &cli.dir, &args.contracts).await?;
