@@ -325,6 +325,168 @@ fn test_flush_with_part()
 }
 
 #[test]
+fn test_flush_with_part_empty_1()
+{
+	let dir = dir!();
+	let path1 = &dir.join(format!("{}.2019-12.log", PREFIX));
+	let path2 = &dir.join(format!("{}.2020-01.log", PREFIX));
+
+	write(path1, LOG_11).unwrap();
+	let log_path = LogPath::new(path1.into()).unwrap();
+	let mut writer = Writer::new(log_path).unwrap();
+
+	writer.file.write_all(LOG_3.as_bytes()).unwrap();
+	writer.flush().unwrap();
+	assert_eq!(read_to_string(path2).unwrap(), "~ # 9117802\n");
+}
+
+#[test]
+fn test_flush_with_part_empty_2()
+{
+	let dir = dir!();
+	let path1 = &dir.join(format!("{}.2019-12.log", PREFIX));
+	let path2 = &dir.join(format!("{}.2020-01.log", PREFIX));
+
+	write(path1, LOG_11).unwrap();
+	let log_path = LogPath::new(path1.into()).unwrap();
+	let mut writer = Writer::new(log_path).unwrap();
+
+	write!(writer.file, "{}~ # 9117809\n{}", LOG_12, LOG_3).unwrap();
+	writer.flush().unwrap();
+	assert_eq!(read_to_string(path2).unwrap(), "~ # 9117809\n");
+}
+
+#[test]
+fn test_flush_with_part_empty_3()
+{
+	let dir = dir!();
+	let path1 = &dir.join(format!("{}.2019-12.log", PREFIX));
+	let path2 = &dir.join(format!("{}.2020-01.log", PREFIX));
+
+	write(path1, LOG_11).unwrap();
+	let log_path = LogPath::new(path1.into()).unwrap();
+	let mut writer = Writer::new(log_path).unwrap();
+
+	write!(writer.file, "~ # 9120448\n{}{}", LOG_13, LOG_3).unwrap();
+	writer.flush().unwrap();
+	assert_eq!(read_to_string(path2).unwrap(), "~ # 9120449\n");
+}
+
+#[test]
+fn test_flush_with_part_empty_4()
+{
+	let dir = dir!();
+	let path1 = &dir.join(format!("{}.2019-12.log", PREFIX));
+	let path2 = &dir.join(format!("{}.2020-01.log", PREFIX));
+
+	write(path1, LOG_11).unwrap();
+	let log_path = LogPath::new(path1.into()).unwrap();
+	let mut writer = Writer::new(log_path).unwrap();
+
+	write!(writer.file, "~ # 9393982\n{}", LOG_3).unwrap();
+	writer.flush().unwrap();
+	assert_eq!(read_to_string(path2).unwrap(), "~ # 9393982\n");
+}
+
+#[test]
+#[ignore = "Should never happen in practice.  This would mean that .new file got corrupted.  Wrong use of Writer i.e. in Download."]
+fn test_flush_with_part_empty_5()
+{
+	let dir = dir!();
+	let path1 = &dir.join(format!("{}.2019-12.log", PREFIX));
+	let path2 = &dir.join(format!("{}.2020-01.log", PREFIX));
+
+	write(path1, LOG_11).unwrap();
+	let log_path = LogPath::new(path1.into()).unwrap();
+	let mut writer = Writer::new(log_path).unwrap();
+
+	write!(writer.file, "~ # 9393983\n{}", LOG_3).unwrap();
+	writer.flush().unwrap();
+	assert_eq!(read_to_string(path2).unwrap(), "~ # 9117802\n");
+}
+
+#[test]
+fn test_flush_with_part_empty_6()
+{
+	let dir = dir!();
+	let path1 = &dir.join(format!("{}.2019-12.log", PREFIX));
+	let path2 = &dir.join(format!("{}.2020-01.log", PREFIX));
+
+	write(path1, format!("{}~ # 9117803\n", LOG_11)).unwrap();
+	let log_path = LogPath::new(path1.into()).unwrap();
+	let mut writer = Writer::new(log_path).unwrap();
+
+	writer.file.write_all(LOG_3.as_bytes()).unwrap();
+	writer.flush().unwrap();
+	assert_eq!(read_to_string(path2).unwrap(), "~ # 9117803\n");
+}
+
+#[test]
+fn test_flush_with_part_empty_7()
+{
+	let dir = dir!();
+	let path1 = &dir.join(format!("{}.2019-12.log", PREFIX));
+	let path2 = &dir.join(format!("{}.2020-01.log", PREFIX));
+
+	write(path1, format!("{}~ # 9117803\n", LOG_11)).unwrap();
+	let log_path = LogPath::new(path1.into()).unwrap();
+	let mut writer = Writer::new(log_path).unwrap();
+
+	write!(writer.file, "{}~ # 9117809\n{}", LOG_12, LOG_3).unwrap();
+	writer.flush().unwrap();
+	assert_eq!(read_to_string(path2).unwrap(), "~ # 9117809\n");
+}
+
+#[test]
+fn test_flush_with_part_empty_8()
+{
+	let dir = dir!();
+	let path1 = &dir.join(format!("{}.2019-12.log", PREFIX));
+	let path2 = &dir.join(format!("{}.2020-01.log", PREFIX));
+
+	write(path1, format!("{}~ # 9117803\n", LOG_11)).unwrap();
+	let log_path = LogPath::new(path1.into()).unwrap();
+	let mut writer = Writer::new(log_path).unwrap();
+
+	write!(writer.file, "~ # 9120448\n{}{}", LOG_13, LOG_3).unwrap();
+	writer.flush().unwrap();
+	assert_eq!(read_to_string(path2).unwrap(), "~ # 9120449\n");
+}
+
+#[test]
+fn test_flush_with_part_empty_9()
+{
+	let dir = dir!();
+	let path1 = &dir.join(format!("{}.2019-12.log", PREFIX));
+	let path2 = &dir.join(format!("{}.2020-01.log", PREFIX));
+
+	write(path1, format!("{}~ # 9117803\n", LOG_11)).unwrap();
+	let log_path = LogPath::new(path1.into()).unwrap();
+	let mut writer = Writer::new(log_path).unwrap();
+
+	write!(writer.file, "~ # 9393982\n{}", LOG_3).unwrap();
+	writer.flush().unwrap();
+	assert_eq!(read_to_string(path2).unwrap(), "~ # 9393982\n");
+}
+
+#[test]
+#[ignore = "Should never happen in practice.  This would mean that .new file got corrupted.  Wrong use of Writer i.e. in Download."]
+fn test_flush_with_part_empty_10()
+{
+	let dir = dir!();
+	let path1 = &dir.join(format!("{}.2019-12.log", PREFIX));
+	let path2 = &dir.join(format!("{}.2020-01.log", PREFIX));
+
+	write(path1, format!("{}~ # 9117803\n", LOG_11)).unwrap();
+	let log_path = LogPath::new(path1.into()).unwrap();
+	let mut writer = Writer::new(log_path).unwrap();
+
+	write!(writer.file, "~ # 9393983\n{}", LOG_3).unwrap();
+	writer.flush().unwrap();
+	assert_eq!(read_to_string(path2).unwrap(), "~ # 9117803\n");
+}
+
+#[test]
 fn test_reader_after_writer()
 {
 	let dir = dir!();

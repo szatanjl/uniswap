@@ -224,10 +224,11 @@ fn write_old(&mut self, line: &str) -> Result<bool>
 {
 	match get_part_and_block(line) {
 		None => return Ok(false),
-		Some((None, _)) => {},
-		Some((Some(_), _)) => {
+		Some((None, block)) => self.last_marker = block,
+		Some((Some(_), block)) => {
 			self.file.write_all(line.as_bytes())
 				.map_err_io(&self.path)?;
+			self.last_block = block;
 		},
 	}
 
@@ -277,13 +278,14 @@ fn rename(&mut self) -> IoResult<()>
 	Ok(())
 }
 
-fn create_empty_log(&self) -> IoResult<()>
+fn create_empty_log(&mut self) -> IoResult<()>
 {
 	let marker = self.last_marker.max(self.last_block);
 	let mut file = File::create_new(&self.path)?;
 	writeln!(file, "~ # {}", marker)?;
 	file.flush()?;
 	rename(&self.path, self.inner.path.path())?;
+	self.inner.last_block = marker;
 
 	Ok(())
 }
