@@ -1,85 +1,49 @@
-use std::{error::Error as StdError, sync::Arc, time::Duration};
+use std::{task::{Context, Poll}, time::Duration};
 
 use alloy::{
-	network::{AnyNetwork, Network},
-	primitives::{BlockNumber, TxHash, U64},
+	network::AnyNetwork,
 	providers::{
-		Identity, Provider as ProviderTrait, ProviderBuilder,
-		ProviderCall, RootProvider,
+		Identity, Provider as ProviderTrait, RootProvider,
 		fillers::{FillProvider, JoinFill, RecommendedFillers},
-		transport::{TransportError, TransportResult},
+		transport::{
+			BoxTransport, TransportError, TransportErrorKind,
+			TransportFut, TransportResult,
+		},
 	},
-	rpc::{client::NoParams, types::{Filter, Log}},
+	rpc::{
+		client::{BuiltInConnectionString, RpcClient},
+		json_rpc::{RequestPacket, ResponsePacket, SerializedRequest},
+	},
 };
 use alloy_chains::NamedChain;
-use async_trait::async_trait;
-use futures::future::FutureExt as _;
 use tokio::time::sleep;
+use tower::Service;
 
 use crate::config::Config;
 
-const RETRY_GET_BLOCK_NUMBER: u64 = 3;
-const RETRY_GET_LOGS: u64 = 7;
-const RETRY_GET_TX_RECEIPT: u64 = 5;
-
-#[derive(Debug, Clone)]
-pub struct Provider(Arc<ProviderInner>);
+const RETRY_DEFAULT: u8 = 3;
+const RETRY_GET_LOGS: u8 = 7;
+const RETRY_GET_TX_RECEIPT: u8 = 5;
 
 #[derive(Debug)]
-struct ProviderInner {
-	_public: BaseProvider,
-	publicnode: BaseProvider,
-	alchemy: BaseProvider,
+pub struct Provider(BaseProvider);
+
+#[derive(Debug, Clone)]
+struct Transport {
+	default: BoxTransport,
+	publicnode: BoxTransport,
+	alchemy: BoxTransport,
 }
 
 type Filler = JoinFill<Identity, <AnyNetwork as RecommendedFillers>::RecommendedFillers>;
 type BaseProvider = FillProvider<Filler, RootProvider<AnyNetwork>, AnyNetwork>;
 
-#[async_trait]
 impl ProviderTrait<AnyNetwork> for Provider
 {
 
 fn root(&self) -> &RootProvider<AnyNetwork>
 {
-	unimplemented!("Unsupported Provider method")
-}
-
-fn get_block_number(&self) -> ProviderCall<NoParams, U64, BlockNumber>
-{
-	let this = self.clone();
-
-	async move {
-		retry(RETRY_GET_BLOCK_NUMBER, || {
-			this.0.publicnode.get_block_number()
-		}).await
-	}.boxed().into()
-}
-
-async fn get_logs(&self, filter: &Filter) -> TransportResult<Vec<Log>>
-{
-	retry(RETRY_GET_LOGS, || self.0.publicnode.get_logs(filter)).await
-}
-
-fn get_transaction_receipt(
-	&self,
-	hash: TxHash,
-) -> ProviderCall<(TxHash,), Option<<AnyNetwork as Network>::ReceiptResponse>>
-{
-	let this = self.clone();
-
-	async move {
-		let res = retry(RETRY_GET_TX_RECEIPT, || {
-			this.0.publicnode.get_transaction_receipt(hash)
-		}).await;
-
-		if matches!(res, Ok(Some(_))) {
-			return res;
-		}
-
-		retry(RETRY_GET_TX_RECEIPT, || {
-			this.0.alchemy.get_transaction_receipt(hash)
-		}).await
-	}.boxed().into()
+	self.0.root()
 }
 
 }
@@ -94,39 +58,89 @@ pub async fn new(config: &Config, chain: NamedChain) -> TransportResult<Self>
 		return Err(TransportError::local_usage_str(&err));
 	};
 
-	let public = ProviderBuilder::new_with_network().connect(&rpcs.public).await?;
-	let publicnode = ProviderBuilder::new_with_network().connect(&rpcs.publicnode).await?;
-	let alchemy = ProviderBuilder::new_with_network().connect(&rpcs.alchemy).await?;
-	let inner = ProviderInner { _public: public, publicnode, alchemy };
+	let default = BuiltInConnectionString::connect(&rpcs.default).await?;
+	let publicnode = BuiltInConnectionString::connect(&rpcs.publicnode).await?;
+	let alchemy = BuiltInConnectionString::connect(&rpcs.alchemy).await?;
+	let transport = Transport { default, publicnode, alchemy };
 
-	Ok(Self(Arc::new(inner)))
+	let client = RpcClient::builder().transport(transport, false);
+	let provider = Self::builder().network().connect_client(client);
+
+	Ok(Self(provider))
 }
 
 }
 
-async fn retry<T, E, F, Fut>(
-	mut tries: u64,
-	mut func: F,
-) -> Result<T, E>
-where
-	E: StdError,
-	F: FnMut() -> Fut,
-	Fut: Future<Output = Result<T, E>>,
+impl Service<RequestPacket> for Transport
 {
-	const MAX_DELAY: Duration = Duration::from_secs(30);
-	let mut delay = Duration::from_secs(1);
 
-	loop {
-		match func().await {
-			Ok(v) => return Ok(v),
-			Err(e) => {
-				if tries <= 1 {
-					return Err(e);
-				}
+type Response = ResponsePacket;
+type Error = TransportError;
+type Future = TransportFut<'static>;
+
+fn poll_ready(&mut self, _cx: &mut Context<'_>) -> Poll<Result<(), Self::Error>>
+{
+	Poll::Ready(Ok(()))
+}
+
+fn call(&mut self, req: RequestPacket) -> Self::Future
+{
+	let (retries, rpcs) = match req.as_single().map(SerializedRequest::method) {
+		Some("eth_getLogs") => (
+			RETRY_GET_LOGS,
+			[Some(self.publicnode.clone()), None],
+		),
+		Some("eth_getTransactionReceipt") => (
+			RETRY_GET_TX_RECEIPT,
+			[Some(self.publicnode.clone()), Some(self.alchemy.clone())],
+		),
+		_ => (RETRY_DEFAULT, [Some(self.default.clone()), None]),
+	};
+
+	let mut res = Err(TransportErrorKind::BackendGone.into());
+	let mut rpcs = rpcs.into_iter();
+
+	Box::pin(async move {
+		while !is_success(&res) && let Some(Some(rpc)) = rpcs.next() {
+			res = retry(retries, rpc, req.clone()).await;
+		}
+		res
+	})
+}
+
+}
+
+fn is_success(res: &TransportResult<ResponsePacket>) -> bool
+{
+	res.as_ref().is_ok_and(|res| res.payloads().all(|res| {
+		res.as_success().is_some_and(|val| val.get() != "null")
+	}))
+}
+
+#[expect(clippy::print_stderr, clippy::use_debug, reason = "Log errors")]
+async fn retry(
+	retries: u8,
+	mut rpc: BoxTransport,
+	req: RequestPacket,
+) -> TransportResult<ResponsePacket>
+{
+	const MIN_DELAY: Duration = Duration::from_secs(1);
+	const MAX_DELAY: Duration = Duration::from_secs(30);
+	let mut delay = Duration::default();
+	let mut err = TransportError::NullResp;
+
+	for i in 1..=retries {
+		sleep(delay).await;
+		match rpc.call(req.clone()).await {
+			Err(e) => err = e,
+			Ok(res) => match res.as_error() {
+				Some(e) => err = TransportError::err_resp(e.clone()),
+				None => return Ok(res),
 			},
 		}
-		sleep(delay).await;
-		tries -= 1;
-		delay = MAX_DELAY.min(delay * 2);
+		eprintln!("uniswap: warn: {}/{}: {} ({:?})", i, retries, err, req);
+		delay = (delay * 2).clamp(MIN_DELAY, MAX_DELAY);
 	}
+
+	Err(err)
 }

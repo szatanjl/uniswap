@@ -29,7 +29,7 @@ pub struct Config {
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
 pub struct Rpcs {
-	pub public: String,
+	pub default: String,
 	pub publicnode: String,
 	pub alchemy: String,
 }
@@ -56,7 +56,7 @@ fn try_from(config: ConfigSerde) -> Result<Self, Self::Error>
 		          let Ok(chain) = chain.parse() {
 			rpcs.entry(chain).or_default().alchemy = url;
 		} else if let Ok(chain) = name.parse() {
-			rpcs.entry(chain).or_default().public = url;
+			rpcs.entry(chain).or_default().default = url;
 		} else {
 			// Skip unrecognized rpc endpoints
 		}

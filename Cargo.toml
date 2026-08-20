@@ -10,10 +10,9 @@ path = "bin/src/main.rs"
 
 [dependencies]
 alloy = { version = "2.3", default-features = false, features = [
-	"providers", "reqwest-rustls-tls", "rpc-types", "sol-types",
+	"json-rpc", "providers", "reqwest-rustls-tls", "rpc-types", "sol-types",
 ] }
 alloy-chains = { version = "0.2", default-features = false }
-async-trait = { version = "0.1", default-features = false }
 chrono = { version = "0.4", default-features = false, features = ["alloc"] }
 clap = { version = "4.6", default-features = false, features = [
 	"derive", "help", "std", "suggestions", "usage",
@@ -25,6 +24,7 @@ tokio = { version = "1.53", default-features = false, features = [
 	"macros", "rt-multi-thread", "signal", "time",
 ] }
 toml = { version = "1.1", default-features = false, features = ["parse", "serde"] }
+tower = { version = "0.5", default-features = false }
 
 [lints.rust]
 ambiguous-negative-literals = "deny"

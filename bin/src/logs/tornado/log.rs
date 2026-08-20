@@ -1,13 +1,13 @@
 use std::{fmt::{Display, Formatter, Result as FmtResult}, str::FromStr};
 
 use alloy::{
-	network::AnyNetwork,
 	primitives::{Address, B256, TxHash},
-	providers::Provider,
+	providers::Provider as _,
 	rpc::types::Log as RawLog,
 	sol_types::SolEvent as _,
 };
 
+use crate::provider::Provider;
 use super::{sol::ITornado, super::log::{Error, Result}};
 
 pub const EVENTS: &[B256] = &[
@@ -85,7 +85,7 @@ pub async fn decode(
 	topic: B256,
 	log: &RawLog,
 	tx_hash: TxHash,
-	provider: &dyn Provider<AnyNetwork>,
+	provider: &Provider,
 ) -> Result<Option<Self>>
 {
 	match topic {

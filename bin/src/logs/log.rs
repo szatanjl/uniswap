@@ -9,9 +9,9 @@ use std::{
 };
 
 use alloy::{
-	network::{AnyNetwork, AnyTransactionReceipt},
+	network::AnyTransactionReceipt,
 	primitives::{Address, B256, BlockHash, BlockNumber, TxHash},
-	providers::{Provider, transport::TransportError},
+	providers::transport::TransportError,
 	rpc::types::Log as RawLog,
 	sol_types::Error as DecodeError,
 };
@@ -19,6 +19,7 @@ use chrono::{DateTime, NaiveDateTime};
 use futures::{StreamExt as _, TryStreamExt as _, stream};
 use thiserror::Error;
 
+use crate::provider::Provider;
 use super::{
 	lp3::{Log as Lp3, EVENTS as LP3_EVENTS},
 	tornado::{Log as Tornado, EVENTS as TORNADO_EVENTS},
@@ -127,10 +128,7 @@ pub fn new(addr: Address, typ: LogType, s: &str) -> Option<Self>
 	})
 }
 
-pub async fn decode(
-	log: RawLog,
-	provider: &dyn Provider<AnyNetwork>,
-) -> Result<Self>
+pub async fn decode(log: RawLog, provider: &Provider) -> Result<Self>
 {
 	let (
 		Some(topic), Some(tx_hash),
@@ -175,7 +173,7 @@ pub async fn decode(
 
 pub async fn decode_vec(
 	logs: Vec<RawLog>,
-	provider: &dyn Provider<AnyNetwork>,
+	provider: &Provider,
 ) -> Result<Vec<Self>>
 {
 	let iter = logs.into_iter().map(|log| Self::decode(log, provider));
