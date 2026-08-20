@@ -1,5 +1,3 @@
-#![expect(dead_code, reason = "TODO")]
-
 #[cfg(test)]
 #[path = "../../utests/logs/reader.rs"]
 mod tests;
@@ -37,6 +35,7 @@ pub fn find(dir: &Path, contracts: &[String]) -> Result<Vec<Self>>
 	LogPath::find(dir, contracts)?.into_iter().map(Self::new).collect()
 }
 
+#[allow(dead_code, clippy::allow_attributes, reason = "TODO")]
 pub fn seek(&mut self, part: Part) -> Result<()>
 {
 	self.path.seek(part);

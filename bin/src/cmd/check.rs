@@ -1,24 +1,61 @@
 use std::{path::Path, result::Result as StdResult};
 
+use alloy::providers::transport::TransportError;
+use futures::{StreamExt as _, TryStreamExt as _, stream};
 use thiserror::Error;
 
-use crate::logs::{VerReader, VerifyError};
+use crate::{
+	config::Config,
+	logs::{FsError, Reader, VerReader, VerifyError},
+	provider::Provider,
+};
+
+const BATCH_SIZE: usize = 8;
 
 #[derive(Debug, Error)]
 pub enum Error {
+	#[error("Transport error: {0}")]
+	Transport(#[from] TransportError),
 	#[error("{0}")]
-	VerifyError(#[from] VerifyError),
+	Fs(#[from] FsError),
+	#[error("{0}")]
+	Verify(#[from] VerifyError),
 }
 
 pub type Result<T, E = Error> = StdResult<T, E>;
 
-pub fn check(dir: &Path, contracts: &[String]) -> Result<()>
+pub async fn check(
+	config: &Config,
+	dir: &Path,
+	contracts: &[String],
+) -> Result<()>
 {
-	let mut readers = VerReader::find(dir, contracts)?;
+	let mut readers = Reader::find(dir, contracts)?;
+	readers.sort_unstable_by_key(|reader| reader.info().chain);
 
-	for reader in &mut readers {
-		while reader.read()?.is_some() {}
+	let chunks = readers.chunk_by_mut(|prev, reader| {
+		prev.info().chain == reader.info().chain
+	});
+
+	for readers in chunks {
+		check_chunk(config, readers).await?;
 	}
 
 	Ok(())
+}
+
+async fn check_chunk(config: &Config, readers: &mut [Reader]) -> Result<()>
+{
+	let Some(first) = readers.first() else {
+		return Ok(());
+	};
+
+	let provider = Provider::new(config, first.info().chain).await?;
+	let readers = stream::iter(readers).map(Ok);
+
+	readers.try_for_each_concurrent(BATCH_SIZE, async |reader| {
+		let mut ver_reader = VerReader::new(reader, &provider).await?;
+		while ver_reader.read().await?.is_some() {}
+		Ok(())
+	}).await
 }

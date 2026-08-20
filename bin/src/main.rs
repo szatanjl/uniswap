@@ -146,7 +146,8 @@ async fn run_cmd(cli: Cli) -> Result
 
 	match cli.cmd {
 		Cmd::Check(args) => {
-			check(&cli.dir, &args.contracts)?;
+			let config = Config::new(&cli.config)?;
+			check(&config, &cli.dir, &args.contracts).await?;
 		},
 		Cmd::Clean => {},
 		Cmd::Download(args) => {

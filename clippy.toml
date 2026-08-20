@@ -3,7 +3,8 @@ allow-unwrap-in-tests = true
 allow-indexing-slicing-in-tests = true
 check-incompatible-msrv-in-tests = true
 excessive-nesting-threshold = 5
-source-item-ordering = ["module", "trait"]
+large-error-threshold = 256
+source-item-ordering = ["module"]
 too-many-arguments-threshold = 4
 
 disallowed-types = []

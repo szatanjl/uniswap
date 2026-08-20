@@ -86,6 +86,10 @@ fn poll_ready(&mut self, _cx: &mut Context<'_>) -> Poll<Result<(), Self::Error>>
 fn call(&mut self, req: RequestPacket) -> Self::Future
 {
 	let (retries, rpcs) = match req.as_single().map(SerializedRequest::method) {
+		Some("eth_getBalance") => (
+			RETRY_DEFAULT,
+			[Some(self.publicnode.clone()), None],
+		),
 		Some("eth_getLogs") => (
 			RETRY_GET_LOGS,
 			[Some(self.publicnode.clone()), None],

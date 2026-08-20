@@ -8,6 +8,7 @@ use alloy::sol;
 sol!
 {
 
+#[sol(rpc)]
 interface ITornado
 {
 	event Deposit(
@@ -22,6 +23,8 @@ interface ITornado
 		address indexed relayer,
 		uint256 fee
 	);
+
+	function denomination() external view returns (uint256);
 }
 
 }

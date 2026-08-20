@@ -1,5 +1,3 @@
-#![expect(dead_code, reason = "TODO")]
-
 use std::{
 	path::{Path, PathBuf},
 	result::Result as StdResult,
@@ -9,10 +7,13 @@ use alloy::primitives::{BlockHash, BlockNumber};
 use chrono::NaiveDateTime;
 use thiserror::Error;
 
+use crate::provider::Provider;
 use super::{
-	log::Log,
-	path::{Error as FsError, Info},
+	log::{Log, LogType},
+	path::{Error as FsError, Info, Part},
 	reader::Reader,
+	tornado::Verificator as Tornado,
+	verify::{Error as VerifyError, Verify},
 };
 
 #[derive(Debug, Error)]
@@ -25,39 +26,65 @@ pub enum Error {
 	InvalidDate(PathBuf, Box<Log>),
 	#[error("Invalid log order in {0}: {1}")]
 	InvalidOrder(PathBuf, Box<Log>),
+	#[error("Verification failed in {0}: {1}")]
+	Verify(PathBuf, VerifyError),
+	#[error("Verification failed in {0}: {1}. log: {2}")]
+	VerifyLog(PathBuf, VerifyError, Box<Log>),
 }
 
 pub type Result<T, E = Error> = StdResult<T, E>;
 
+#[expect(clippy::option_option, reason = "False positive")]
 #[derive(Debug)]
-pub struct VerReader {
-	reader: Reader,
+pub struct VerReader<'a> {
+	reader: &'a mut Reader,
+	verificator: Box<dyn Verify<'a>>,
 	prev_datetime: NaiveDateTime,
 	prev_block_number: BlockNumber,
 	prev_block_hash: BlockHash,
+	prev_part: Option<Option<Part>>,
 }
 
-impl VerReader
+impl<'a> VerReader<'a>
 {
 
-pub const fn new(reader: Reader) -> Self
+pub async fn new(
+	reader: &'a mut Reader,
+	provider: &'a Provider,
+) -> Result<Self>
 {
-	Self {
+	let verificator = match reader.info().typ {
+		LogType::Tornado => Tornado::new(
+			reader.info().addr,
+			provider,
+		).await.map(Verify::boxed),
+		typ => unimplemented!("Cannot verify log type: {}", typ),
+	}.map_err(|e| Error::Verify(reader.path().into(), e))?;
+
+	Ok(Self {
 		reader,
+		verificator,
 		prev_datetime: NaiveDateTime::MIN,
 		prev_block_number: 0,
 		prev_block_hash: BlockHash::ZERO,
+		prev_part: None,
+	})
+}
+
+pub async fn read(&mut self) -> Result<Option<Log>>
+{
+	let log = self.reader.read()?;
+
+	let part = log.as_ref().map(|_| self.reader.part());
+	if self.prev_part.is_some() && part != self.prev_part {
+		self.verificator.verify_part(
+			self.prev_block_hash,
+			self.prev_block_number,
+		).await.map_err(|e| Error::Verify(self.reader.path().into(), e))?;
 	}
-}
+	self.prev_part = part;
 
-pub fn find(dir: &Path, contracts: &[String]) -> Result<Vec<Self>>
-{
-	Ok(Reader::find(dir, contracts)?.into_iter().map(Self::new).collect())
-}
-
-pub fn read(&mut self) -> Result<Option<Log>>
-{
-	let Some(log) = self.reader.read()? else {
+	let Some(log) = log else {
 		return Ok(None);
 	};
 
@@ -72,6 +99,10 @@ pub fn read(&mut self) -> Result<Option<Log>>
 		return Err(Error::InvalidOrder(self.reader.path().into(), Box::new(log)));
 	}
 
+	if let Err(e) = self.verificator.verify_log(&log).await {
+		return Err(Error::VerifyLog(self.reader.path().into(), e, Box::new(log)));
+	}
+
 	self.prev_datetime = log.datetime;
 	self.prev_block_number = log.block_number;
 	self.prev_block_hash = log.block_hash;
@@ -79,11 +110,13 @@ pub fn read(&mut self) -> Result<Option<Log>>
 	Ok(Some(log))
 }
 
+#[expect(dead_code, reason = "For completeness")]
 pub fn path(&self) -> &Path
 {
 	self.reader.path()
 }
 
+#[expect(dead_code, reason = "For completeness")]
 pub const fn info(&self) -> &Info
 {
 	self.reader.info()
