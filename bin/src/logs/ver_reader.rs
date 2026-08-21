@@ -13,6 +13,7 @@ use super::{
 	path::{Error as FsError, Info, Part},
 	reader::Reader,
 	tornado::Verificator as Tornado,
+	uniswap3::Verificator as Uniswap3,
 	verify::{Error as VerifyError, Verify},
 };
 
@@ -53,12 +54,20 @@ pub async fn new(
 	provider: &'a Provider,
 ) -> Result<Self>
 {
+	let load = reader.path().with_extension("ver");
+
 	let verificator = match reader.info().typ {
 		LogType::Tornado => Tornado::new(
 			reader.info().addr,
 			provider,
+			&load,
 		).await.map(Verify::boxed),
-		typ => unimplemented!("Cannot verify log type: {}", typ),
+		LogType::Uniswap3 => Uniswap3::new(
+			reader.info().addr,
+			provider,
+			&load,
+		).await.map(Verify::boxed),
+		LogType::Lp3 => unimplemented!("Cannot verify log type: lp3"),
 	}.map_err(|e| Error::Verify(reader.path().into(), e))?;
 
 	Ok(Self {
@@ -77,10 +86,10 @@ pub async fn read(&mut self) -> Result<Option<Log>>
 
 	let part = log.as_ref().map(|_| self.reader.part());
 	if self.prev_part.is_some() && part != self.prev_part {
-		self.verificator.verify_part(
-			self.prev_block_hash,
-			self.prev_block_number,
-		).await.map_err(|e| Error::Verify(self.reader.path().into(), e))?;
+		// FIXME: Using block hash would be better but
+		// publicnode doesn't handle block hashes
+		self.verificator.verify_part(self.prev_block_number.into()).await
+			.map_err(|e| Error::Verify(self.reader.path().into(), e))?;
 	}
 	self.prev_part = part;
 

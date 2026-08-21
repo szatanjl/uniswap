@@ -8,6 +8,7 @@ use alloy::sol;
 sol!
 {
 
+#[sol(rpc)]
 interface IUniswapV3Pool
 {
 	event Initialize(uint160 sqrtPriceX96, int24 tick);
@@ -40,6 +41,43 @@ interface IUniswapV3Pool
 		uint128 liquidity,
 		int24 tick
 	);
+
+	function slot0() external view returns (
+		uint160 sqrtPriceX96,
+		int24 tick,
+		uint16 observationIndex,
+		uint16 observationCardinality,
+		uint16 observationCardinalityNext,
+		uint8 feeProtocol,
+		bool unlocked
+	);
+
+	function tickSpacing() external view returns (int24);
+	function tickBitmap(int16 wordPosition) external view returns (uint256);
+	function ticks(int24 tick) external view returns (
+		uint128 liquidityGross,
+		int128 liquidityNet,
+		uint256 feeGrowthOutside0X128,
+		uint256 feeGrowthOutside1X128,
+		int56 tickCumulativeOutside,
+		uint160 secondsPerLiquidityOutsideX128,
+		uint32 secondsOutside,
+		bool initialized
+	);
+}
+
+#[sol(rpc)]
+contract Pool3
+{
+	function POOL() public view returns (address);
+
+	function initialize(uint160 price) public;
+	function mint(int24 lower, int24 upper, uint128 liquidity)
+		public returns (uint256 amount0, uint256 amount1);
+	function burn(int24 lower, int24 upper, uint128 liquidity)
+		public returns (uint256 amount0, uint256 amount1);
+	function swap(bool zeroForOne, int256 amount, uint160 priceLimit)
+		public returns (int256 amount0, int256 amount1);
 }
 
 }

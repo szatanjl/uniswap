@@ -10,7 +10,7 @@ const LOG_WITHDRAWAL: &str = "2019-12-16T23:13:57 Withdrawal 0x2e5eff2e8dbfd43c2
 
 const LOG_INIT: &str = "2021-05-05T21:42:11 Init 1350174849792634181862360983626536 # 12376729 0x3496d03e6efd9a02417c713fa0de00915b78581a2eaf0e8b3fce435a96ab02c7 0x125e0b641d4a4b08806bf52c0c6757648c9963bcda8681e4f996f09e00d4c2cc\n";
 const LOG_MINT: &str = "2021-05-05T21:42:11 Mint 191150 198080 345073104699360 # 12376729 0x3496d03e6efd9a02417c713fa0de00915b78581a2eaf0e8b3fce435a96ab02c7 0x125e0b641d4a4b08806bf52c0c6757648c9963bcda8681e4f996f09e00d4c2cc\n";
-const LOG_SWAP: &str = "2021-05-05T22:15:01 Swap I -119744094 35000000000000000 1358206768703179146794161129278934 # 12376891 0x058801437bd761eb140351d50fd2f0ee6c6caf9a338e2eca80c28be59f54787e 0x0804ff007263a885191f23c808a9346e62d502a1fc23be82eb14052408d76ae2\n";
+const LOG_SWAP: &str = "2021-05-05T22:15:01 Swap -119744094 35000000000000000 1358206768703179146794161129278934 # 12376891 0x058801437bd761eb140351d50fd2f0ee6c6caf9a338e2eca80c28be59f54787e 0x0804ff007263a885191f23c808a9346e62d502a1fc23be82eb14052408d76ae2\n";
 const LOG_BURN: &str = "2021-05-05T22:27:41 Burn 191150 198080 310565794229424 # 12376958 0x5a5cfcf1e1afa590672bb030cfb5c9a51764f79cd6703c3ae211eea61ed94438 0x7258050fbb90fa41f73505c552a973113ffc87c67ddd19b37dff7adb6bded18e\n";
 
 fn log_data(s: &str) -> &str
@@ -65,13 +65,12 @@ fn test_log_uniswap3pool_from_str()
 	assert_eq!(liquidity, 310_565_794_229_424);
 
 	let res = log_data(LOG_SWAP).parse();
-	let Ok(Uniswap3::Swap { amount0, amount1, limit, exact_output }) = res else {
+	let Ok(Uniswap3::Swap { amount0, amount1, limit }) = res else {
 		panic!("Parser failed: {:?}", res);
 	};
 	assert_eq!(amount0.as_i64(), -119_744_094);
 	assert_eq!(amount1.as_i64(), 35_000_000_000_000_000);
 	assert_eq!(limit, 1_358_206_768_703_179_146_794_161_129_278_934_u128);
-	assert!(!exact_output);
 }
 
 #[test]
@@ -210,12 +209,11 @@ fn test_log_new_uniswap3pool_swap()
 	assert_eq!(log.tx_hash, b256!("0x0804ff007263a885191f23c808a9346e62d502a1fc23be82eb14052408d76ae2"));
 
 	let LogData::Uniswap3(Uniswap3::Swap {
-		amount0, amount1, limit, exact_output,
+		amount0, amount1, limit,
 	}) = log.data else {
 		panic!("Parser failed: {:?}", log.data);
 	};
 	assert_eq!(amount0.as_i64(), -119_744_094);
 	assert_eq!(amount1.as_i64(), 35_000_000_000_000_000);
 	assert_eq!(limit, 1_358_206_768_703_179_146_794_161_129_278_934_u128);
-	assert!(!exact_output);
 }

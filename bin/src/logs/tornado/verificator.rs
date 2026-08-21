@@ -1,7 +1,10 @@
+use std::path::Path;
+
 use alloy::{
 	contract::Error as ContractError,
+	eips::BlockId,
 	network::AnyNetwork,
-	primitives::{Address, BlockHash, BlockNumber, U256},
+	primitives::{Address, U256},
 	providers::{Provider as _, transport::TransportError},
 };
 use async_trait::async_trait;
@@ -43,7 +46,11 @@ pub struct Verificator<'a> {
 impl<'a> Verify<'a> for Verificator<'a>
 {
 
-async fn new(addr: Address, provider: &'a Provider) -> Result<Self>
+async fn new(
+	addr: Address,
+	provider: &'a Provider,
+	_load: &Path,
+) -> Result<Self>
 {
 	let contract = ITornadoInstance::new(addr, provider);
 	let denomination = contract.denomination().call().await
@@ -71,22 +78,12 @@ async fn verify_log(&mut self, log: &RawLog) -> Result<()>
 	Ok(())
 }
 
-async fn verify_part(
-	&self,
-	block_hash: BlockHash,
-	block_number: BlockNumber,
-) -> Result<()>
+async fn verify_part(&self, block: BlockId) -> Result<()>
 {
-	let mut res = self.contract.provider()
+	let balance = self.contract.provider()
 		.get_balance(*self.contract.address())
-		.block_id(block_hash.into()).await;
-	if res.is_err() {
-		res = self.contract.provider()
-			.get_balance(*self.contract.address())
-			.block_id(block_number.into()).await;
-	}
-
-	let balance = res.map_err(Error::TransportError)?;
+		.block_id(block).await
+		.map_err(Error::TransportError)?;
 	let (quot, rem) = balance.div_rem(self.denomination);
 	let diff = self.deposits - self.withdrawals;
 

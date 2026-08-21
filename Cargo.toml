@@ -10,8 +10,8 @@ path = "bin/src/main.rs"
 
 [dependencies]
 alloy = { version = "2.3", default-features = false, features = [
-	"contract", "json-rpc", "providers", "reqwest-rustls-tls",
-	"rpc-types", "sol-types",
+	"contract", "json-rpc", "provider-anvil-node",
+	"reqwest-rustls-tls", "rpc-types", "sol-types",
 ] }
 alloy-chains = { version = "0.2", default-features = false }
 async-trait = { version = "0.1", default-features = false }
@@ -61,6 +61,7 @@ cargo-common-metadata = "allow"
 default-numeric-fallback = "allow"
 error-impl-error = "allow"
 implicit-return = "allow"
+integer-division = "allow"
 integer-division-remainder-used = "allow"
 iter-over-hash-type = "allow"
 let-underscore-must-use = "allow"

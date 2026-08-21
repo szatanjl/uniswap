@@ -20,7 +20,7 @@ pub enum Log {
 	Initialize { price: U160 },
 	Mint { tick_lower: I24, tick_upper: I24, liquidity: u128 },
 	Burn { tick_lower: I24, tick_upper: I24, liquidity: u128 },
-	Swap { amount0: I256, amount1: I256, limit: U160, exact_output: bool },
+	Swap { amount0: I256, amount1: I256, limit: U160 },
 }
 
 impl Log
@@ -59,7 +59,6 @@ pub fn decode(topic: B256, log: &RawLog) -> Result<Option<Self>>
 				amount0: data.amount0,
 				amount1: data.amount1,
 				limit: data.sqrtPriceX96,
-				exact_output: false,
 			}))
 		},
 		_ => Ok(None),
@@ -83,9 +82,8 @@ fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult
 		Self::Burn { tick_lower, tick_upper, liquidity } => {
 			write!(f, "Burn {} {} {}", tick_lower, tick_upper, liquidity)
 		},
-		Self::Swap { amount0, amount1, limit, exact_output } => {
-			let exact_output = if exact_output { "O" } else { "I" };
-			write!(f, "Swap {} {} {} {}", exact_output, amount0, amount1, limit)
+		Self::Swap { amount0, amount1, limit } => {
+			write!(f, "Swap {} {} {}", amount0, amount1, limit)
 		},
 	}
 }
@@ -132,11 +130,6 @@ fn from_str(s: &str) -> Result<Self, Self::Err>
 
 		Ok(Self::Burn { tick_lower, tick_upper, liquidity })
 	} else if typ == "Swap" {
-		let exact_output = match s.next() {
-			Some("I") => false,
-			Some("O") => true,
-			_ => return Err(()),
-		};
 		let amount0 = s.next().ok_or(())?.parse().map_err(|_| ())?;
 		let amount1 = s.next().ok_or(())?.parse().map_err(|_| ())?;
 		let limit = s.next().ok_or(())?.parse().map_err(|_| ())?;
@@ -145,7 +138,7 @@ fn from_str(s: &str) -> Result<Self, Self::Err>
 			return Err(());
 		}
 
-		Ok(Self::Swap { amount0, amount1, limit, exact_output })
+		Ok(Self::Swap { amount0, amount1, limit })
 	} else {
 		Err(())
 	}
