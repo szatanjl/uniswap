@@ -26,6 +26,7 @@ async fn new(
 	provider: &'a Provider,
 	load: &Path,
 ) -> Result<Self> where Self: Sized;
+async fn flush(&mut self, path: &Path) -> Result<()>;
 async fn verify_log(&mut self, log: &Log) -> Result<()>;
 async fn verify_part(&self, block: BlockId) -> Result<()>;
 

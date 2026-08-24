@@ -35,7 +35,6 @@ pub fn find(dir: &Path, contracts: &[String]) -> Result<Vec<Self>>
 	LogPath::find(dir, contracts)?.into_iter().map(Self::new).collect()
 }
 
-#[allow(dead_code, clippy::allow_attributes, reason = "TODO")]
 pub fn seek(&mut self, part: Part) -> Result<()>
 {
 	self.path.seek(part);
@@ -49,6 +48,19 @@ pub fn seek(&mut self, part: Part) -> Result<()>
 	Ok(())
 }
 
+pub fn next(&mut self) -> Result<bool>
+{
+	if self.path.part() < self.path.last() {
+		self.path.next();
+		let file = File::open(self.path.path()).map_err(self.err_io())?;
+		self.file = BufReader::new(file);
+
+		Ok(true)
+	} else {
+		Ok(false)
+	}
+}
+
 pub fn read(&mut self) -> Result<Option<Log>>
 {
 	let mut line = String::new();
@@ -56,12 +68,7 @@ pub fn read(&mut self) -> Result<Option<Log>>
 	while line.is_empty() || line.starts_with("~ # ") {
 		line.clear();
 		if self.file.read_line(&mut line).map_err(self.err_io())? <= 0 {
-			if self.path.part() < self.path.last() {
-				self.path.next();
-				let file = File::open(self.path.path())
-					.map_err(self.err_io())?;
-				self.file = BufReader::new(file);
-			} else {
+			if !self.next()? {
 				return Ok(None);
 			}
 		}

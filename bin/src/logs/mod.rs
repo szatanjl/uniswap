@@ -14,7 +14,7 @@ pub use self::{
 	log::{Error as DecodeError, Log, LogData, LogType},
 	path::{Error as FsError, Info, Part},
 	reader::Reader,
-	ver_reader::{Error as VerifyError, VerReader},
+	ver_reader::{Error as VerifyError, Opts as VerReaderOpts, VerReader},
 	verify::Error as VerifyErrorKind,
 	writer::Writer,
 };

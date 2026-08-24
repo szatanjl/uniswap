@@ -1,4 +1,10 @@
-use std::{path::Path, result::Result as StdResult, time::Duration};
+use std::{
+	fs::File,
+	io::{BufWriter, Error as IoError, copy},
+	path::{Path, PathBuf},
+	result::Result as StdResult,
+	time::Duration,
+};
 
 use alloy::{
 	contract::Error as ContractError,
@@ -8,6 +14,7 @@ use alloy::{
 	primitives::{Address, TxHash, address, aliases::{I24, U160}},
 	providers::{
 		Identity, ProviderBuilder, RootProvider,
+		ext::AnvilApi as _,
 		fillers::{
 			FillProvider, JoinFill, RecommendedFillers,
 			WalletFiller,
@@ -17,6 +24,7 @@ use alloy::{
 	},
 };
 use async_trait::async_trait;
+use flate2::read::GzDecoder;
 use futures::{StreamExt as _, TryStreamExt as _, stream};
 use thiserror::Error;
 use tokio::time::sleep;
@@ -38,6 +46,8 @@ const TICKS_COUNT: usize = 1024;
 
 #[derive(Debug, Error)]
 pub enum Error {
+	#[error("Filesystem error: {0}: {1}")]
+	Io(PathBuf, IoError),
 	#[error("Transport error: {0}")]
 	TransportError(#[from] TransportError),
 	#[error("Anvil error: {0}")]
@@ -50,6 +60,8 @@ pub enum Error {
 	TxFailed(TxHash),
 	#[error("Cannot run swap")]
 	Swap,
+	#[error("Invalid spacing, expected {0}, got {1}")]
+	InvalidSpacing(i32, i32),
 	#[error("Invalid price")]
 	InvalidPrice,
 	#[error("Invalid ticks: {0}")]
@@ -63,7 +75,6 @@ pub struct Verificator<'a> {
 	pool: Pool3Instance<LocalProvider>,
 	local: IUniswapV3PoolInstance<LocalProvider>,
 	remote: IUniswapV3PoolInstance<&'a Provider, AnyNetwork>,
-	spacing: i32,
 }
 
 type Filler = JoinFill<Identity, <Ethereum as RecommendedFillers>::RecommendedFillers>;
@@ -83,6 +94,18 @@ async fn new(
 ) -> VerifyResult<Self>
 {
 	Ok(Self::new_(addr, provider, load).await?)
+}
+
+async fn flush(&mut self, path: &Path) -> VerifyResult<()>
+{
+	let bytes = self.pool.provider().anvil_dump_state().await
+		.map_err(Error::TransportError)?;
+	let mut decoder = GzDecoder::new(&bytes[..]);
+	let file = File::create_new(path).map_err(|e| Error::Io(path.into(), e))?;
+	let mut file = BufWriter::new(file);
+	copy(&mut decoder, &mut file).map_err(|e| Error::Io(path.into(), e))?;
+
+	Ok(())
 }
 
 #[expect(clippy::pattern_type_mismatch, reason = "To avoid using `ref`")]
@@ -136,15 +159,7 @@ async fn new_(
 	let local = pool.POOL().call().await?;
 	let local = IUniswapV3PoolInstance::new(local, provider);
 
-	let local_spacing = local.tickSpacing().call().await?;
-	let remote_spacing = remote.tickSpacing().call().await?;
-
-	if local_spacing != remote_spacing {
-		let err = AnvilError::GenesisError("Invalid spacing".into());
-		return Err(Error::AnvilError(err));
-	}
-
-	Ok(Self { pool, local, remote, spacing: local_spacing.as_i32() })
+	Ok(Self { pool, local, remote })
 }
 
 async fn run(&self, log: &Log) -> Result<()>
@@ -187,6 +202,13 @@ async fn run(&self, log: &Log) -> Result<()>
 
 async fn verify_part_(&self, block: BlockId) -> Result<()>
 {
+	let spacing = self.local.tickSpacing().call().await?.as_i32();
+	let remote = self.remote.tickSpacing().call().await?.as_i32();
+
+	if spacing != remote {
+		return Err(Error::InvalidSpacing(remote, spacing));
+	}
+
 	let local = self.local.slot0().call().await?;
 	let remote = self.remote.slot0().block(block)
 		.map(|mut req| { req.set_input_and_data(); req })
@@ -198,7 +220,7 @@ async fn verify_part_(&self, block: BlockId) -> Result<()>
 	}
 
 	let cur_tick = local.tick.as_i32();
-	let positions = TICK_MAX / 256 / self.spacing + 1;
+	let positions = TICK_MAX / 256 / spacing + 1;
 
 	let ticks: Vec<_> = stream::iter(-positions..=positions)
 		.map(async |pos| {
@@ -211,7 +233,7 @@ async fn verify_part_(&self, block: BlockId) -> Result<()>
 
 	let mut ticks: Vec<_> = ticks.into_iter().flat_map(|(pos, bitmap)| {
 		(0_u8..=255).filter_map(move |i| {
-			let tick = (pos * 256 + i32::from(i)) * self.spacing;
+			let tick = (pos * 256 + i32::from(i)) * spacing;
 			bitmap.bit(i.into()).then_some(tick)
 		})
 	}).collect();

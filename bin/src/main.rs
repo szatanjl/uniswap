@@ -23,7 +23,7 @@ use tokio::{
 
 use self::{
 	cmd::{
-		CheckError, DownloadError, check, download,
+		CheckError, CheckOpts, DownloadError, check, download,
 		remove_files_with_ext,
 	},
 	config::{Error as ConfigError, Config},
@@ -76,6 +76,10 @@ enum Cmd {
 
 #[derive(Debug, Args)]
 struct Check {
+	#[arg(short = 'r', long)]
+	no_resume: bool,
+	#[arg(short = 's', long)]
+	no_save: bool,
 	contracts: Vec<String>,
 }
 
@@ -147,7 +151,11 @@ async fn run_cmd(cli: Cli) -> Result
 	match cli.cmd {
 		Cmd::Check(args) => {
 			let config = Config::new(&cli.config)?;
-			check(&config, &cli.dir, &args.contracts).await?;
+			let opts = CheckOpts {
+				resume: !args.no_resume,
+				save: !args.no_save,
+			};
+			check(&config, &cli.dir, &args.contracts, opts).await?;
 		},
 		Cmd::Clean => {},
 		Cmd::Download(args) => {

@@ -4,6 +4,7 @@ use alloy::providers::transport::TransportError;
 use futures::{StreamExt as _, TryStreamExt as _, stream};
 use thiserror::Error;
 
+pub use crate::logs::VerReaderOpts as Opts;
 use crate::{
 	config::Config,
 	logs::{FsError, Reader, VerReader, VerifyError},
@@ -28,6 +29,7 @@ pub async fn check(
 	config: &Config,
 	dir: &Path,
 	contracts: &[String],
+	opts: Opts,
 ) -> Result<()>
 {
 	let mut readers = Reader::find(dir, contracts)?;
@@ -38,13 +40,17 @@ pub async fn check(
 	});
 
 	for readers in chunks {
-		check_chunk(config, readers).await?;
+		check_chunk(config, readers, opts).await?;
 	}
 
 	Ok(())
 }
 
-async fn check_chunk(config: &Config, readers: &mut [Reader]) -> Result<()>
+async fn check_chunk(
+	config: &Config,
+	readers: &mut [Reader],
+	opts: Opts,
+) -> Result<()>
 {
 	let Some(first) = readers.first() else {
 		return Ok(());
@@ -54,7 +60,7 @@ async fn check_chunk(config: &Config, readers: &mut [Reader]) -> Result<()>
 	let readers = stream::iter(readers).map(Ok);
 
 	readers.try_for_each_concurrent(BATCH_SIZE, async |reader| {
-		let mut ver_reader = VerReader::new(reader, &provider).await?;
+		let mut ver_reader = VerReader::new(reader, &provider, opts).await?;
 		while ver_reader.read().await?.is_some() {}
 		Ok(())
 	}).await

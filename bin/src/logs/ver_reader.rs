@@ -1,4 +1,5 @@
 use std::{
+	fs::{remove_file, rename},
 	path::{Path, PathBuf},
 	result::Result as StdResult,
 };
@@ -39,11 +40,30 @@ pub type Result<T, E = Error> = StdResult<T, E>;
 #[derive(Debug)]
 pub struct VerReader<'a> {
 	reader: &'a mut Reader,
+	path: Option<PathBuf>,
 	verificator: Box<dyn Verify<'a>>,
 	prev_datetime: NaiveDateTime,
 	prev_block_number: BlockNumber,
 	prev_block_hash: BlockHash,
 	prev_part: Option<Option<Part>>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Opts {
+	pub resume: bool,
+	pub save: bool,
+}
+
+impl Drop for VerReader<'_>
+{
+
+fn drop(&mut self)
+{
+	if let Some(path) = self.path.as_deref() {
+		let _ = remove_file(path);
+	}
+}
+
 }
 
 impl<'a> VerReader<'a>
@@ -52,10 +72,25 @@ impl<'a> VerReader<'a>
 pub async fn new(
 	reader: &'a mut Reader,
 	provider: &'a Provider,
+	opts: Opts,
 ) -> Result<Self>
 {
-	let load = reader.path().with_extension("ver");
+	let path = opts.save.then(|| if reader.part().is_some() {
+		reader.path().with_extension("").with_extension("vtm")
+	} else {
+		reader.path().with_extension("vtm")
+	});
 
+	if opts.resume && reader.path().with_extension("ver").exists() &&
+	   let Some(mut prev_part) = reader.part() {
+		while reader.next()? && reader.path().with_extension("ver").exists() {
+			// SAFETY: Part is for sure Some() here
+			prev_part = unsafe { reader.part().unwrap_unchecked() };
+		}
+		reader.seek(prev_part)?;
+	}
+
+	let load = reader.path().with_extension("ver");
 	let verificator = match reader.info().typ {
 		LogType::Tornado => Tornado::new(
 			reader.info().addr,
@@ -72,6 +107,7 @@ pub async fn new(
 
 	Ok(Self {
 		reader,
+		path,
 		verificator,
 		prev_datetime: NaiveDateTime::MIN,
 		prev_block_number: 0,
@@ -90,6 +126,7 @@ pub async fn read(&mut self) -> Result<Option<Log>>
 		// publicnode doesn't handle block hashes
 		self.verificator.verify_part(self.prev_block_number.into()).await
 			.map_err(|e| Error::Verify(self.reader.path().into(), e))?;
+		self.flush(log.is_none()).await?;
 	}
 	self.prev_part = part;
 
@@ -129,6 +166,28 @@ pub fn path(&self) -> &Path
 pub const fn info(&self) -> &Info
 {
 	self.reader.info()
+}
+
+async fn flush(&mut self, eof: bool) -> Result<()>
+{
+	let Some(path) = self.path.as_deref() else {
+		return Ok(());
+	};
+
+	self.verificator.flush(path).await
+		.map_err(|e| Error::Verify(self.reader.path().into(), e))?;
+
+	if eof {
+		rename(path, self.reader.path().with_extension("vnw"))
+			.map_err(|e| Error::FsError(FsError::Io(path.into(), e)))?;
+	} else {
+		let _ = remove_file(self.reader.path().with_extension("vnw"));
+		let _ = remove_file(self.reader.path().with_extension("ver"));
+		rename(path, self.reader.path().with_extension("ver"))
+			.map_err(|e| Error::FsError(FsError::Io(path.into(), e)))?;
+	}
+
+	Ok(())
 }
 
 }
