@@ -12,7 +12,7 @@ use std::{
 	time::Duration,
 };
 
-use clap::{Args, Error as CliError, Parser, Subcommand};
+use clap::{ArgAction::Count, Args, Error as CliError, Parser, Subcommand};
 use thiserror::Error;
 use tokio::{
 	select,
@@ -23,8 +23,8 @@ use tokio::{
 
 use self::{
 	cmd::{
-		CheckError, CheckOpts, DownloadError, check, download,
-		remove_files_with_ext,
+		CheckError, CheckOpts, CleanError, DownloadError,
+		check, clean, download,
 	},
 	config::{Error as ConfigError, Config},
 };
@@ -38,7 +38,7 @@ enum Error {
 	#[error("Config error: {0}")]
 	Config(#[from] ConfigError),
 	#[error("Clean error: {0}")]
-	Clean(IoError),
+	Clean(#[from] CleanError),
 	#[error("Check error: {0}")]
 	Check(#[from] CheckError),
 	#[error("Download error: {0}")]
@@ -59,8 +59,8 @@ struct Cli {
 	config: PathBuf,
 	#[arg(short = 'D', long, default_value = "logs")]
 	dir: PathBuf,
-	#[arg(short, long)]
-	clean: bool,
+	#[arg(short, long, action = Count)]
+	clean: u8,
 	#[arg(short, long)]
 	timeout: Option<u64>,
 	#[command(subcommand)]
@@ -143,9 +143,9 @@ async fn run_async(cli: Cli) -> Result
 
 async fn run_cmd(cli: Cli) -> Result
 {
-	if cli.clean || matches!(cli.cmd, Cmd::Clean) {
-		remove_files_with_ext(&cli.dir, "tmp").map_err(Error::Clean)?;
-		remove_files_with_ext(&cli.dir, "new").map_err(Error::Clean)?;
+	if cli.clean > 0 || matches!(cli.cmd, Cmd::Clean) {
+		let level = if cli.clean > 0 { cli.clean } else { 2 };
+		clean(&cli.dir, level)?;
 	}
 
 	match cli.cmd {
