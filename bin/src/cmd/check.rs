@@ -7,7 +7,7 @@ use thiserror::Error;
 pub use crate::logs::VerReaderOpts as Opts;
 use crate::{
 	config::Config,
-	logs::{FsError, Reader, VerReader, VerifyError},
+	logs::{FsError, Reader, VerReader, VerReaderError},
 	provider::Provider,
 };
 
@@ -20,7 +20,7 @@ pub enum Error {
 	#[error("{0}")]
 	Fs(#[from] FsError),
 	#[error("{0}")]
-	Verify(#[from] VerifyError),
+	Verify(#[from] VerReaderError),
 }
 
 pub type Result<T, E = Error> = StdResult<T, E>;

@@ -67,10 +67,9 @@ pub fn read(&mut self) -> Result<Option<Log>>
 
 	while line.is_empty() || line.starts_with("~ # ") {
 		line.clear();
-		if self.file.read_line(&mut line).map_err(self.err_io())? <= 0 {
-			if !self.next()? {
-				return Ok(None);
-			}
+		if self.file.read_line(&mut line).map_err(self.err_io())? <= 0 &&
+		   !self.next()? {
+			return Ok(None);
 		}
 	}
 

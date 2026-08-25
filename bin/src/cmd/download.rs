@@ -1,6 +1,6 @@
 use std::{
 	collections::HashMap,
-	mem::take,
+	mem::{take, transmute},
 	path::{Path, PathBuf},
 	result::Result as StdResult,
 };
@@ -17,13 +17,11 @@ use thiserror::Error;
 
 use crate::{
 	config::Config,
-	logs::{DecodeError, FsError, Log, Writer},
+	logs::{DecodeError, FsError, Log, VerWriter, VerWriterError, Writer},
 	provider::Provider,
 };
 
 const CHUNK_SIZE: u64 = 10000;
-const FLUSH_COUNT: u64 = 100;
-const FLUSH_THRESHOLD: u64 = 1024 * 1024;
 
 #[derive(Debug, Error)]
 pub enum Error {
@@ -33,6 +31,8 @@ pub enum Error {
 	DecodeError(#[from] DecodeError),
 	#[error("{0}")]
 	FsError(#[from] FsError),
+	#[error("{0}")]
+	VerWriterError(#[from] VerWriterError),
 	#[error("Log for unknown address: {0:?}")]
 	UnknownAddress(Box<Log>),
 	#[error("Error downloading logs: {0} (files: {1:#?})")]
@@ -47,8 +47,7 @@ struct Download<'a> {
 	last_block: u64,
 
 	filter: Filter,
-	writers: HashMap<Address, &'a mut Writer>,
-	flush_count: u64,
+	writers: HashMap<Address, VerWriter<'a>>,
 }
 
 impl<'a> Download<'a>
@@ -64,17 +63,21 @@ async fn new(config: &Config, chain: NamedChain) -> Result<Self>
 		last_block,
 		filter: Filter::new(),
 		writers: HashMap::new(),
-		flush_count: FLUSH_COUNT,
 	})
 }
 
-fn add_writer(&mut self, writer: &'a mut Writer)
+async fn add_writer(&mut self, writer: &'a mut Writer) -> Result<()>
 {
 	self.filter.address.insert(writer.info().addr);
 	self.filter.topics[0] = take(&mut self.filter.topics[0])
 		.extend(writer.info().typ.events().to_owned());
 
+	// SAFETY: Self-referential struct
+	let provider: &'static Provider = unsafe { transmute(&self.provider) };
+	let writer = VerWriter::new(writer, provider).await?;
 	self.writers.insert(writer.info().addr, writer);
+
+	Ok(())
 }
 
 async fn download(
@@ -116,13 +119,12 @@ async fn download_chunk(
 		Error::GetLogs(e, paths)
 	})?;
 	let logs = Log::decode_vec(logs, &self.provider).await?;
-	self.write_logs(&logs, to_block)?;
-	self.flush_logs()?;
+	self.write_logs(&logs, to_block).await?;
 
 	Ok(())
 }
 
-fn write_logs(
+async fn write_logs(
 	&mut self,
 	logs: &[Log],
 	last_block: u64,
@@ -132,28 +134,11 @@ fn write_logs(
 		let Some(writer) = self.writers.get_mut(&log.addr) else {
 			return Err(Error::UnknownAddress(Box::new(log.clone())));
 		};
-		writer.write_log(log)?;
+		writer.write_log(log).await?;
 	}
 
 	for writer in self.writers.values_mut() {
 		writer.write_marker(last_block)?;
-	}
-
-	Ok(())
-}
-
-fn flush_logs(&mut self) -> Result<()>
-{
-	self.flush_count -= 1;
-	if self.flush_count > 0 {
-		return Ok(());
-	}
-	self.flush_count = FLUSH_COUNT;
-
-	for writer in self.writers.values_mut() {
-		if writer.bytes_to_flush()? > FLUSH_THRESHOLD {
-			writer.flush()?;
-		}
 	}
 
 	Ok(())
@@ -203,7 +188,7 @@ async fn download_chunk(config: &Config, writers: &mut [Writer]) -> Result<()>
 	while let Some(writer) = writers.next() {
 		let from_block = writer.last_block() + 1;
 		let to_block = writers.peek().map(|writer| writer.last_block());
-		download.add_writer(writer);
+		download.add_writer(writer).await?;
 		download.download(from_block, to_block).await?;
 	}
 

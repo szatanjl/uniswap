@@ -278,6 +278,41 @@ fn eq(&self, other: &NaiveDateTime) -> bool
 
 }
 
+impl TryFrom<NaiveDateTime> for Part
+{
+
+type Error = ();
+
+#[expect(
+	clippy::as_conversions, clippy::cast_possible_truncation,
+	clippy::cast_sign_loss, clippy::modulo_arithmetic,
+	clippy::manual_range_contains,
+	reason = "TODO",
+)]
+fn try_from(datetime: NaiveDateTime) -> Result<Self, Self::Error>
+{
+	let year = datetime.year();
+	let month = datetime.month();
+
+	if year < 0 || year > 9999 || month < 1 || month > 12 {
+		return Err(());
+	}
+
+	let buf = [
+		b'0' + (year / 1000 % 10) as u8,
+		b'0' + (year / 100 % 10) as u8,
+		b'0' + (year / 10 % 10) as u8,
+		b'0' + (year % 10) as u8,
+		b'-',
+		b'0' + (month / 10) as u8,
+		b'0' + (month % 10) as u8,
+	];
+
+	Ok(Self(buf))
+}
+
+}
+
 impl Part
 {
 

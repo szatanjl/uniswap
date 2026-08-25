@@ -111,6 +111,11 @@ pub const fn info(&self) -> &Info
 	self.inner.path.info()
 }
 
+pub fn part(&self) -> Option<Part>
+{
+	self.inner.path.part()
+}
+
 pub const fn last_block(&self) -> u64
 {
 	self.inner.last_block
