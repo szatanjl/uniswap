@@ -7,6 +7,8 @@ use std::{
 
 use thiserror::Error;
 
+use crate::log::info;
+
 #[derive(Debug, Error)]
 #[error("{0}")]
 pub struct Error(#[from] IoError);
@@ -16,16 +18,20 @@ pub type Result<T, E = Error> = StdResult<T, E>;
 pub fn clean(dir: &Path, level: u8) -> Result<()>
 {
 	if level > 0 {
+		info!("Removing .vtm and .tmp files");
 		remove_files_with_ext(dir, "vtm")?;
 		remove_files_with_ext(dir, "tmp")?;
 	}
 	if level > 1 {
+		info!("Removing .new files");
 		remove_files_with_ext(dir, "new")?;
 	}
 	if level > 2 {
+		info!("Removing .vnw files");
 		remove_files_with_ext(dir, "vnw")?;
 	}
 	if level > 3 {
+		info!("Removing .ver files");
 		remove_files_with_ext(dir, "ver")?;
 	}
 

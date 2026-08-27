@@ -7,11 +7,13 @@ use thiserror::Error;
 pub use crate::logs::VerReaderOpts as Opts;
 use crate::{
 	config::Config,
-	logs::{FsError, Reader, VerReader, VerReaderError},
+	log::{Log, info},
+	logs::{FsError, Part, Reader, VerReader, VerReaderError},
 	provider::Provider,
 };
 
 const BATCH_SIZE: usize = 8;
+const LOG_COUNT: usize = 1000;
 
 #[derive(Debug, Error)]
 pub enum Error {
@@ -60,8 +62,22 @@ async fn check_chunk(
 	let readers = stream::iter(readers).map(Ok);
 
 	readers.try_for_each_concurrent(BATCH_SIZE, async |reader| {
+		let log = Log::new();
+		let mut log_count = 0;
+
 		let mut ver_reader = VerReader::new(reader, &provider, opts).await?;
-		while ver_reader.read().await?.is_some() {}
+		while ver_reader.read().await?.is_some() {
+			if log_count % LOG_COUNT == 0 {
+				info!(@log, "Check {}: {}/{}: {}",
+					ver_reader.path().display(),
+					ver_reader.part().unwrap_or(Part::MIN).as_str(),
+					ver_reader.last().unwrap_or(Part::MIN).as_str(),
+					log_count,
+				);
+			}
+			log_count += 1;
+		}
+
 		Ok(())
 	}).await
 }

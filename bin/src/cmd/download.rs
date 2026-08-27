@@ -12,15 +12,19 @@ use alloy::{
 };
 
 use alloy_chains::NamedChain;
-use futures::future::try_join_all;
+use futures::{StreamExt as _, TryStreamExt as _, stream};
 use thiserror::Error;
 
 use crate::{
 	config::Config,
+	log::{Log as Logger, info},
 	logs::{DecodeError, FsError, Log, VerWriter, VerWriterError, Writer},
 	provider::Provider,
 };
+use super::progress::Progress;
 
+const MAX_CONTRACTS_PER_PROVIDER: usize = 8;
+const THREADS: usize = 8;
 const CHUNK_SIZE: u64 = 10000;
 
 #[derive(Debug, Error)]
@@ -48,21 +52,29 @@ struct Download<'a> {
 
 	filter: Filter,
 	writers: HashMap<Address, VerWriter<'a>>,
+
+	chain: NamedChain,
+	progress: Progress,
+	log: Logger,
 }
 
 impl<'a> Download<'a>
 {
 
-async fn new(config: &Config, chain: NamedChain) -> Result<Self>
+async fn new(
+	config: &Config,
+	chain: NamedChain,
+	first_block: u64,
+) -> Result<Self>
 {
 	let provider = Provider::new(config, chain).await?;
 	let last_block = provider.get_block_number().await?;
+	let progress = Progress::new(first_block, last_block);
 
 	Ok(Self {
-		provider,
-		last_block,
-		filter: Filter::new(),
-		writers: HashMap::new(),
+		provider, last_block,
+		filter: Filter::new(), writers: HashMap::new(),
+		chain, progress, log: Logger::new(),
 	})
 }
 
@@ -109,6 +121,10 @@ async fn download_chunk(
 	to_block: u64,
 ) -> Result<()>
 {
+	info!(@self.log, "Downloading logs for {}#{:02}: {} - {} ({})",
+		self.chain, self.log.id(), from_block, to_block,
+		self.progress.progress(from_block));
+
 	self.filter.block_option = FilterBlockOption::Range {
 		from_block: Some(from_block.into()),
 		to_block: Some(to_block.into()),
@@ -157,9 +173,9 @@ pub async fn download(
 		(writer.info().chain, writer.info().typ, writer.last_block())
 	});
 
-	let mut len = 1_u8;
+	let mut len = 1;
 	let chunks = writers.chunk_by_mut(|prev, writer| {
-		if len < 8 &&
+		if len < MAX_CONTRACTS_PER_PROVIDER &&
 		   prev.info().chain == writer.info().chain &&
 		   prev.info().typ == writer.info().typ {
 			len += 1;
@@ -170,8 +186,10 @@ pub async fn download(
 		}
 	});
 
-	let chunks = chunks.map(|writers| download_chunk(config, writers));
-	try_join_all(chunks).await?;
+	stream::iter(chunks).map(Ok).try_for_each_concurrent(
+		THREADS,
+		|writers| download_chunk(config, writers),
+	).await?;
 
 	Ok(())
 }
@@ -182,7 +200,11 @@ async fn download_chunk(config: &Config, writers: &mut [Writer]) -> Result<()>
 		return Ok(());
 	};
 
-	let mut download = Download::new(config, first.info().chain).await?;
+	let mut download = Download::new(
+		config,
+		first.info().chain,
+		first.last_block(),
+	).await?;
 
 	let mut writers = writers.iter_mut().peekable();
 	while let Some(writer) = writers.next() {

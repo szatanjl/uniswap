@@ -156,7 +156,6 @@ pub async fn read(&mut self) -> Result<Option<Log>>
 	Ok(Some(log))
 }
 
-#[expect(dead_code, reason = "For completeness")]
 pub fn path(&self) -> &Path
 {
 	self.reader.path()
@@ -166,6 +165,16 @@ pub fn path(&self) -> &Path
 pub const fn info(&self) -> &Info
 {
 	self.reader.info()
+}
+
+pub fn part(&self) -> Option<Part>
+{
+	self.reader.part()
+}
+
+pub fn last(&self) -> Option<Part>
+{
+	self.reader.last()
 }
 
 async fn flush(&mut self, eof: bool) -> Result<()>

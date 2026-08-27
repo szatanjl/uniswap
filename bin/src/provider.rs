@@ -19,7 +19,7 @@ use alloy_chains::NamedChain;
 use tokio::time::sleep;
 use tower::Service;
 
-use crate::config::Config;
+use crate::{config::Config, log::{Log, warn}};
 
 const RETRY_DEFAULT: u8 = 3;
 const RETRY_GET_LOGS: u8 = 7;
@@ -121,7 +121,6 @@ fn is_success(res: &TransportResult<ResponsePacket>) -> bool
 	}))
 }
 
-#[expect(clippy::print_stderr, clippy::use_debug, reason = "Log errors")]
 async fn retry(
 	retries: u8,
 	mut rpc: BoxTransport,
@@ -130,8 +129,10 @@ async fn retry(
 {
 	const MIN_DELAY: Duration = Duration::from_secs(1);
 	const MAX_DELAY: Duration = Duration::from_secs(30);
-	let mut delay = Duration::default();
+
 	let mut err = TransportError::NullResp;
+	let mut delay = Duration::default();
+	let log = Log::new();
 
 	for i in 1..=retries {
 		sleep(delay).await;
@@ -142,7 +143,7 @@ async fn retry(
 				None => return Ok(res),
 			},
 		}
-		eprintln!("uniswap: warn: {}/{}: {} ({:?})", i, retries, err, req);
+		warn!(@log, "{}/{}: {} ({:?})", i, retries, err, req);
 		delay = (delay * 2).clamp(MIN_DELAY, MAX_DELAY);
 	}
 

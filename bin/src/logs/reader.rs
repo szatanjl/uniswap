@@ -92,6 +92,11 @@ pub fn part(&self) -> Option<Part>
 	self.path.part()
 }
 
+pub fn last(&self) -> Option<Part>
+{
+	self.path.last()
+}
+
 fn err_io(&self) -> impl FnOnce(IoError) -> Error
 {
 	|err| Error::Io(self.path.path().into(), err)

@@ -286,7 +286,6 @@ type Error = ();
 #[expect(
 	clippy::as_conversions, clippy::cast_possible_truncation,
 	clippy::cast_sign_loss, clippy::modulo_arithmetic,
-	clippy::manual_range_contains,
 	reason = "TODO",
 )]
 fn try_from(datetime: NaiveDateTime) -> Result<Self, Self::Error>
@@ -328,6 +327,12 @@ pub const fn new(bytes: &[u8]) -> Option<Self>
 	}
 }
 
+pub fn as_str(&self) -> &str
+{
+	// SAFETY: Part is always valid UTF-8
+	unsafe { str::from_utf8(&self.0).unwrap_unchecked() }
+}
+
 }
 
 impl LogPathBuilder
@@ -336,7 +341,7 @@ impl LogPathBuilder
 fn new(path: PathBuf) -> Option<Result<Self>>
 {
 	let fname = path.file_name().map(OsStr::as_encoded_bytes)?;
-	// SAFETY: LogPath and LogPathOuter are self-referential structs.
+	// SAFETY: LogPath and LogPathBuilder are self-referential structs.
 	// Cast to 'static lifetime to trick borrow checker.
 	let fname: &'static [u8] = unsafe { transmute(fname) };
 

@@ -1,5 +1,6 @@
 mod cmd;
 mod config;
+mod log;
 mod logs;
 mod provider;
 
@@ -27,6 +28,7 @@ use self::{
 		check, clean, download,
 	},
 	config::{Error as ConfigError, Config},
+	log::{error, init_logs},
 };
 
 #[derive(Debug, Error)]
@@ -88,11 +90,10 @@ struct Download {
 	contracts: Vec<String>,
 }
 
-#[expect(clippy::print_stderr, reason = "Log error")]
 fn main() -> ExitCode
 {
 	if let Err(e) = run() {
-		eprintln!("uniswap: error: {}", e);
+		error!("{}", e);
 		exit_code(&e)
 	} else {
 		ExitCode::SUCCESS
@@ -114,6 +115,7 @@ fn exit_code(err: &Error) -> ExitCode
 fn run() -> Result
 {
 	let cli = Cli::try_parse()?;
+	init_logs().map_err(Error::Setup)?;
 	let rt = Runtime::new().map_err(Error::Setup)?;
 
 	rt.block_on(run_async(cli))
