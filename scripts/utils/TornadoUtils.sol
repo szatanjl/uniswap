@@ -98,11 +98,14 @@ contract TornadoUtils is Script, ConfigUtils
 
 	function _tornadoLogs(address addr) internal
 	{
-		string[] memory cmd = new string[](4);
-		cmd[0] = "./scripts/utils/logs.sh";
-		cmd[1] = "tornado";
-		cmd[2] = _chain().name;
-		cmd[3] = Strings.toHexString(addr);
+		string[] memory cmd = new string[](7);
+		cmd[0] = "cargo";
+		cmd[1] = "run";
+		cmd[2] = "-r";
+		cmd[3] = "--";
+		cmd[4] = "download";
+		cmd[5] = _chain().name;  // TODO: concat name + ':' + addr
+		cmd[6] = Strings.toHexString(addr);
 		/// forge-lint: disable-next-line(unsafe-cheatcode)
 		vm.ffi(cmd);
 	}

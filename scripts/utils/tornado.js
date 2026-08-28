@@ -25,7 +25,7 @@ async function pedersenHash(...data)
 async function merkleTree(chain, addr)
 {
 	const leaves = [];
-	const fd = await open(`logs/tornado-${chain}-${addr}.logs`);
+	const fd = await open(`logs/${chain}/tornado/${chain}.tornado.${addr}.logs`);
 	for await (const line of fd.readLines()) {
 		const args = line.trim().replace(/ +/, " ").split(" ");
 		if (args[1] === "Deposit") {

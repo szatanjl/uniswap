@@ -9,6 +9,7 @@ CARGO = cargo
 CARGO_BUILD_FLAGS = -r
 CARGO_TEST_FLAGS =
 CARGO_LINT_FLAGS = -- -D warnings
+CARGO_RUN_FLAGS = -r
 
 NPM = npm
 
@@ -90,7 +91,7 @@ state-all:
 	$(FORGE) script -s runAll ./scripts/state.script.sol
 
 logs:
-	$(FORGE) script --ffi ./scripts/logs.script.sol
+	$(CARGO) run $(CARGO_RUN_FLAGS) -- download
 
 dry-run: node_modules/.deps
 	@echo 'DRY-RUN ON $(CHAIN)'
