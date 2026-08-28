@@ -5,7 +5,6 @@ mod tests;
 use std::{
 	collections::hash_map::{Entry, HashMap},
 	ffi::OsStr,
-	fs::read_dir,
 	io::Error as IoError,
 	mem::transmute,
 	path::{Path, PathBuf},
@@ -17,7 +16,10 @@ use alloy_chains::NamedChain;
 use chrono::{Datelike as _, NaiveDateTime};
 use thiserror::Error;
 
+use crate::fs::read_dir_recursive;
 use super::log::LogType;
+
+const READ_DIR_DEPTH: usize = 4;
 
 #[derive(Debug, Error)]
 pub enum Error {
@@ -387,7 +389,8 @@ fn new(path: PathBuf) -> Option<Result<Self>>
 #[expect(clippy::filetype_is_file, reason = "Logs must be regular files")]
 fn from_dir(path: &Path) -> Result<impl Iterator<Item = Result<Self>>>
 {
-	let dir = read_dir(path).map_err(|e| Error::Io(path.into(), e))?;
+	let dir = read_dir_recursive(path, Some(READ_DIR_DEPTH))
+		.map_err(|e| Error::Io(path.into(), e))?;
 
 	Ok(dir.filter_map(|entry| {
 		let entry = match entry {
@@ -399,7 +402,7 @@ fn from_dir(path: &Path) -> Result<impl Iterator<Item = Result<Self>>>
 			Ok(file_type) if file_type.is_file() => {
 				Self::new(entry.path())
 			},
-			Ok(_) => Some(Err(Error::Corrupted(entry.path()))),
+			Ok(_) => None,
 			Err(e) => Some(Err(Error::Io(entry.path(), e))),
 		}
 	}))

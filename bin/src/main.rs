@@ -1,5 +1,6 @@
 mod cmd;
 mod config;
+mod fs;
 mod log;
 mod logs;
 mod provider;

@@ -1,5 +1,5 @@
 use std::{
-	fs::{read_dir, remove_file},
+	fs::remove_file,
 	io::Error as IoError,
 	path::Path,
 	result::Result as StdResult,
@@ -7,7 +7,7 @@ use std::{
 
 use thiserror::Error;
 
-use crate::log::info;
+use crate::{fs::read_dir_recursive, log::info};
 
 #[derive(Debug, Error)]
 #[error("{0}")]
@@ -40,7 +40,7 @@ pub fn clean(dir: &Path, level: u8) -> Result<()>
 
 fn remove_files_with_ext(dir: &Path, ext: &str) -> Result<()>
 {
-	for entry in read_dir(dir)?.flatten() {
+	for entry in read_dir_recursive(dir, None)?.flatten() {
 		let path = entry.path();
 		if !entry.file_type()?.is_dir() &&
 		   path.extension() == Some(ext.as_ref()) {
