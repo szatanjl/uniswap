@@ -9,7 +9,6 @@ use std::{
 };
 
 use alloy::{
-	network::AnyTransactionReceipt,
 	primitives::{Address, B256, BlockHash, BlockNumber, TxHash},
 	providers::transport::TransportError,
 	rpc::types::Log as RawLog,
@@ -38,8 +37,8 @@ pub enum Error {
 	InvalidEvent(Box<RawLog>),
 	#[error("Unknown event: {0}, tx: {1}")]
 	UnknownEvent(B256, TxHash),
-	#[error("Could not decode Tornado Deposit event. tx: {0}, index: {1}, receipt: {2:?}")]
-	DecodeTornadoDeposit(TxHash, u32, Box<Option<AnyTransactionReceipt>>),
+	#[error("Could not decode Tornado Deposit event. tx: {0}, index: {1}")]
+	DecodeTornadoDeposit(TxHash, u32),
 }
 
 pub type Result<T, E = Error> = StdResult<T, E>;

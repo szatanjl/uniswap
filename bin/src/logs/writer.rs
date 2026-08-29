@@ -11,6 +11,8 @@ use std::{
 	path::{Path, PathBuf},
 };
 
+use alloy::primitives::BlockNumber;
+
 pub use super::path::{Error, Info, Result};
 use super::{log::Log, path::{LogPath, Part}};
 
@@ -23,7 +25,7 @@ pub struct Writer {
 #[derive(Debug)]
 struct WriterInner {
 	path: LogPath,
-	last_block: u64,
+	last_block: BlockNumber,
 }
 
 #[derive(Debug)]
@@ -31,8 +33,8 @@ struct Tmp<'a> {
 	inner: &'a mut WriterInner,
 	path: PathBuf,
 	file: BufWriter<File>,
-	last_block: u64,
-	last_marker: u64,
+	last_block: BlockNumber,
+	last_marker: BlockNumber,
 }
 
 trait IoResultExt<T> {
@@ -87,7 +89,7 @@ pub fn write_log(&mut self, log: &Log) -> Result<()>
 	Ok(())
 }
 
-pub fn write_marker(&mut self, block: u64) -> Result<()>
+pub fn write_marker(&mut self, block: BlockNumber) -> Result<()>
 {
 	writeln!(self.file, "~ # {}", block).map_err_io(self.inner.path.path())?;
 
@@ -116,7 +118,7 @@ pub fn part(&self) -> Option<Part>
 	self.inner.path.part()
 }
 
-pub const fn last_block(&self) -> u64
+pub const fn last_block(&self) -> BlockNumber
 {
 	self.inner.last_block
 }
@@ -307,7 +309,7 @@ fn map_err_io(self, path: &Path) -> Result<T>
 
 }
 
-fn read_last_block(path: &Path) -> Result<u64>
+fn read_last_block(path: &Path) -> Result<BlockNumber>
 {
 	let mut file = File::open(path).map_err_io(path)?;
 	let _ = file.seek(SeekFrom::End(-1023));
@@ -329,7 +331,7 @@ fn read_last_block(path: &Path) -> Result<u64>
 	}
 }
 
-fn get_part_and_block(s: &str) -> Option<(Option<Part>, u64)>
+fn get_part_and_block(s: &str) -> Option<(Option<Part>, BlockNumber)>
 {
 	let mut s = s.rsplit('\n');
 	if !s.next()?.is_empty() {

@@ -68,11 +68,11 @@ fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult
         let secs    = secs % 60;
 
         if days > 0 {
-                write!(f, "{}d {}h {}m {}s", days, hours, minutes, secs)
+                write!(f, "{}d {:2}h {:2}m", days, hours, minutes)
         } else if hours > 0 {
-                write!(f, "{}h {}m {}s", hours, minutes, secs)
+                write!(f, "{}h {:2}m", hours, minutes)
         } else if minutes > 0 {
-                write!(f, "{}m {}s", minutes, secs)
+                write!(f, "{}m {:2}s", minutes, secs)
         } else {
                 write!(f, "{}s", secs)
         }

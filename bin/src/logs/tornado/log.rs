@@ -80,7 +80,6 @@ fn from_str(s: &str) -> Result<Self, Self::Err>
 impl Log
 {
 
-#[expect(clippy::pattern_type_mismatch, reason = "To avoid using `ref`")]
 pub async fn decode(
 	topic: B256,
 	log: &RawLog,
@@ -92,21 +91,15 @@ pub async fn decode(
 		ITornado::Deposit::SIGNATURE_HASH => {
 			let data: ITornado::Deposit =
 				log.log_decode_validate()?.inner.data;
-			let tx = provider.get_transaction_receipt(tx_hash).await?;
-			if let Some(tx) = &tx && let Some(to) = tx.to {
-				Ok(Some(Self::Deposit {
+			provider.get_transaction_receipt(tx_hash).await?.map_or(
+				Err(Error::DecodeTornadoDeposit(tx_hash, data.leafIndex)),
+				|tx| Ok(Some(Self::Deposit {
 					index: data.leafIndex,
 					commitment: data.commitment,
 					from: tx.from,
-					to,
-				}))
-			} else {
-				Err(Error::DecodeTornadoDeposit(
-					tx_hash,
-					data.leafIndex,
-					Box::new(tx),
-				))
-			}
+					to: tx.to.unwrap_or(Address::ZERO),
+				})),
+			)
 		},
 		ITornado::Withdrawal::SIGNATURE_HASH => {
 			let data: ITornado::Withdrawal =

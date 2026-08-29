@@ -1,2 +1,2 @@
 /scripts/utils/tornado.json binary
-/logs.template/*.ver binary
+/logs.template/**/*.ver binary

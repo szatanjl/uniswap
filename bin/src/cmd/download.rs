@@ -6,7 +6,7 @@ use std::{
 };
 
 use alloy::{
-	primitives::Address,
+	primitives::{Address, BlockNumber},
 	providers::{Provider as _, transport::TransportError},
 	rpc::types::{Filter, FilterBlockOption},
 };
@@ -48,7 +48,7 @@ pub type Result<T, E = Error> = StdResult<T, E>;
 #[derive(Debug)]
 struct Download<'a> {
 	provider: Provider,
-	last_block: u64,
+	last_block: BlockNumber,
 
 	filter: Filter,
 	writers: HashMap<Address, VerWriter<'a>>,
@@ -64,7 +64,7 @@ impl<'a> Download<'a>
 async fn new(
 	config: &Config,
 	chain: NamedChain,
-	first_block: u64,
+	first_block: BlockNumber,
 ) -> Result<Self>
 {
 	let provider = Provider::new(config, chain).await?;
@@ -94,11 +94,11 @@ async fn add_writer(&mut self, writer: &'a mut Writer) -> Result<()>
 
 async fn download(
 	&mut self,
-	first_block: u64,
-	last_block: Option<u64>,
+	first_block: BlockNumber,
+	last_block: Option<BlockNumber>,
 ) -> Result<()>
 {
-	let last_block = last_block.unwrap_or(u64::MAX).min(self.last_block);
+	let last_block = last_block.unwrap_or(BlockNumber::MAX).min(self.last_block);
 	let mut block = first_block.div_ceil(CHUNK_SIZE) * CHUNK_SIZE;
 
 	if first_block < last_block {
@@ -117,8 +117,8 @@ async fn download(
 
 async fn download_chunk(
 	&mut self,
-	from_block: u64,
-	to_block: u64,
+	from_block: BlockNumber,
+	to_block: BlockNumber,
 ) -> Result<()>
 {
 	info!(@self.log, "Downloading logs for {}#{:02}: {} - {} ({})",
@@ -143,7 +143,7 @@ async fn download_chunk(
 async fn write_logs(
 	&mut self,
 	logs: &[Log],
-	last_block: u64,
+	last_block: BlockNumber,
 ) -> Result<()>
 {
 	for log in logs {

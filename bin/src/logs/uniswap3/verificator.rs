@@ -177,14 +177,21 @@ async fn run(&self, log: &Log) -> Result<()>
 				.send_sync().await
 		},
 		Log::Swap { amount0, amount1, limit, .. } => {
-			let (zfo, input, limit) = if amount0.is_positive() {
+			let (zfo, input, limit1) = if amount0.is_positive() {
 				(true, amount0, limit - U160::ONE)
 			} else {
 				(false, amount1, limit + U160::ONE)
 			};
 
-			let swap = self.pool.swap(zfo, input, limit);
-			let res = swap.call().await?;
+			let mut swap = self.pool.swap(zfo, input, limit);
+			let mut res = swap.call().await?;
+
+			// There are some off-by-one "errors"
+			if res.amount0 != amount0 || res.amount1 != amount1 {
+				swap = self.pool.swap(zfo, input, limit1);
+				res = swap.call().await?;
+			}
+
 			if res.amount0 == amount0 && res.amount1 == amount1 {
 				swap.send_sync().await
 			} else {

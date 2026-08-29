@@ -132,11 +132,11 @@ pub async fn write_log(&mut self, log: &Log) -> Result<()>
 
 	self.writer.write_log(log)?;
 
-	self.flush_count -= 1;
+	self.flush_count = self.flush_count.saturating_sub(1);
 	let flush = if let Some(prev_part) = self.prev_part && part != prev_part {
 		self.flush_count = FLUSH_COUNT;
 		Some(true)
-	} else if self.flush_count <= 0 {
+	} else if self.flush_count <= 0 && log.block_hash != self.prev_block_hash {
 		self.flush_count = FLUSH_COUNT;
 		(self.writer.bytes_to_flush()? > FLUSH_THRESHOLD).then_some(false)
 	} else {
@@ -162,7 +162,7 @@ pub async fn write_log(&mut self, log: &Log) -> Result<()>
 	Ok(())
 }
 
-pub fn write_marker(&mut self, block: u64) -> Result<()>
+pub fn write_marker(&mut self, block: BlockNumber) -> Result<()>
 {
 	if block < self.prev_block_number || block <= self.prev_marker {
 		return Err(Error::InvalidMarker(self.writer.path().into(), block));
