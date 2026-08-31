@@ -32,6 +32,7 @@ pub struct Rpcs {
 	pub default: String,
 	pub publicnode: String,
 	pub alchemy: String,
+	pub drpc: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -55,6 +56,9 @@ fn try_from(config: ConfigSerde) -> Result<Self, Self::Error>
 		} else if let Some(chain) = name.strip_suffix("_a") &&
 		          let Ok(chain) = chain.parse() {
 			rpcs.entry(chain).or_default().alchemy = url;
+		} else if let Some(chain) = name.strip_suffix("_d") &&
+		          let Ok(chain) = chain.parse() {
+			rpcs.entry(chain).or_default().drpc = url;
 		} else if let Ok(chain) = name.parse() {
 			rpcs.entry(chain).or_default().default = url;
 		} else {

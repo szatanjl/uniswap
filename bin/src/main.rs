@@ -14,6 +14,7 @@ use std::{
 	time::Duration,
 };
 
+use alloy::primitives::BlockNumber;
 use clap::{ArgAction::Count, Args, Error as CliError, Parser, Subcommand};
 use thiserror::Error;
 use tokio::{
@@ -26,7 +27,7 @@ use tokio::{
 use self::{
 	cmd::{
 		CheckError, CheckOpts, CleanError, DownloadError,
-		check, clean, download,
+		GetLogsError, check, clean, download, get_logs,
 	},
 	config::{Error as ConfigError, Config},
 	log::{error, init_logs},
@@ -46,6 +47,8 @@ enum Error {
 	Check(#[from] CheckError),
 	#[error("Download error: {0}")]
 	Download(#[from] DownloadError),
+	#[error("Get logs error: {0}")]
+	GetLogs(#[from] GetLogsError),
 	#[error("Interrupted")]
 	Interrupted,
 	#[error("Terminated")]
@@ -75,6 +78,7 @@ enum Cmd {
 	Check(Check),
 	Clean,
 	Download(Download),
+	GetLogs(GetLogs),
 }
 
 #[derive(Debug, Args)]
@@ -89,6 +93,13 @@ struct Check {
 #[derive(Debug, Args)]
 struct Download {
 	contracts: Vec<String>,
+}
+
+#[derive(Debug, Args)]
+struct GetLogs {
+	contract: String,
+	from_block: BlockNumber,
+	to_block: BlockNumber,
 }
 
 fn main() -> ExitCode
@@ -165,6 +176,16 @@ async fn run_cmd(cli: Cli) -> Result
 			let config = Config::new(&cli.config)?;
 			download(&config, &cli.dir, &args.contracts).await?;
 		},
+		Cmd::GetLogs(args) => {
+			let config = Config::new(&cli.config)?;
+			get_logs(
+				&config,
+				&cli.dir,
+				args.contract,
+				args.from_block,
+				args.to_block,
+			).await?;
+		}
 	}
 
 	Ok(())

@@ -13,7 +13,7 @@ mod uniswap3;
 #[expect(unused_imports, reason = "Module exports may be unused")]
 pub use self::{
 	log::{Error as DecodeError, Log, LogData, LogType},
-	path::{Error as FsError, Info, Part},
+	path::{Error as FsError, Info, LogPath, Part},
 	reader::Reader,
 	ver_reader::{Error as VerReaderError, Opts as VerReaderOpts, VerReader},
 	ver_writer::{Error as VerWriterError, VerWriter},
