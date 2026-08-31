@@ -49,6 +49,7 @@ pub type Result<T, E = Error> = StdResult<T, E>;
 struct Download<'a> {
 	provider: Provider,
 	last_block: BlockNumber,
+	fast: bool,
 
 	filter: Filter,
 	writers: HashMap<Address, VerWriter<'a>>,
@@ -65,6 +66,7 @@ async fn new(
 	config: &Config,
 	chain: NamedChain,
 	first_block: BlockNumber,
+	fast: bool,
 ) -> Result<Self>
 {
 	let provider = Provider::new(config, chain).await?;
@@ -72,7 +74,7 @@ async fn new(
 	let progress = Progress::new(first_block, last_block);
 
 	Ok(Self {
-		provider, last_block,
+		provider, last_block, fast,
 		filter: Filter::new(), writers: HashMap::new(),
 		chain, progress, log: Logger::new(),
 	})
@@ -86,7 +88,7 @@ async fn add_writer(&mut self, writer: &'a mut Writer) -> Result<()>
 
 	// SAFETY: Self-referential struct
 	let provider: &'static Provider = unsafe { transmute(&self.provider) };
-	let writer = VerWriter::new(writer, provider).await?;
+	let writer = VerWriter::new(writer, provider, self.fast).await?;
 	self.writers.insert(writer.info().addr, writer);
 
 	Ok(())
@@ -166,6 +168,7 @@ pub async fn download(
 	config: &Config,
 	dir: &Path,
 	contracts: &[String],
+	fast: bool,
 ) -> Result<()>
 {
 	let mut writers = Writer::find(dir, contracts)?;
@@ -188,13 +191,17 @@ pub async fn download(
 
 	stream::iter(chunks).map(Ok).try_for_each_concurrent(
 		THREADS,
-		|writers| download_chunk(config, writers),
+		|writers| download_chunk(config, writers, fast),
 	).await?;
 
 	Ok(())
 }
 
-async fn download_chunk(config: &Config, writers: &mut [Writer]) -> Result<()>
+async fn download_chunk(
+	config: &Config,
+	writers: &mut [Writer],
+	fast: bool,
+) -> Result<()>
 {
 	let Some(first) = writers.first() else {
 		return Ok(());
@@ -204,6 +211,7 @@ async fn download_chunk(config: &Config, writers: &mut [Writer]) -> Result<()>
 		config,
 		first.info().chain,
 		first.last_block(),
+		fast,
 	).await?;
 
 	let mut writers = writers.iter_mut().peekable();

@@ -92,6 +92,8 @@ struct Check {
 
 #[derive(Debug, Args)]
 struct Download {
+	#[arg(short, long, default_value = "false")]
+	fast: bool,
 	contracts: Vec<String>,
 }
 
@@ -174,7 +176,7 @@ async fn run_cmd(cli: Cli) -> Result
 		Cmd::Clean => {},
 		Cmd::Download(args) => {
 			let config = Config::new(&cli.config)?;
-			download(&config, &cli.dir, &args.contracts).await?;
+			download(&config, &cli.dir, &args.contracts, args.fast).await?;
 		},
 		Cmd::GetLogs(args) => {
 			let config = Config::new(&cli.config)?;

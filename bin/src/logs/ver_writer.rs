@@ -46,6 +46,7 @@ pub struct VerWriter<'a> {
 	writer: &'a mut Writer,
 	path: PathBuf,
 	verificator: Box<dyn Verify<'a>>,
+	fast: bool,
 	prev_datetime: NaiveDateTime,
 	prev_block_number: BlockNumber,
 	prev_block_hash: BlockHash,
@@ -60,6 +61,7 @@ impl<'a> VerWriter<'a>
 pub async fn new(
 	writer: &'a mut Writer,
 	provider: &'a Provider,
+	fast: bool,
 ) -> Result<Self>
 {
 	let path = if writer.part().is_some() {
@@ -75,24 +77,26 @@ pub async fn new(
 		writer.path().with_extension("ver")
 	};
 
-	let verificator = match writer.info().typ {
-		LogType::Tornado => Tornado::new(
+	let verificator = match (writer.info().typ, fast) {
+		(_, true) => Ok(().boxed()),
+		(LogType::Tornado, false) => Tornado::new(
 			writer.info().addr,
 			provider,
 			&load,
 		).await.map(Verify::boxed),
-		LogType::Uniswap3 => Uniswap3::new(
+		(LogType::Uniswap3, false) => Uniswap3::new(
 			writer.info().addr,
 			provider,
 			&load,
 		).await.map(Verify::boxed),
-		LogType::Lp3 => unimplemented!("Cannot verify log type: lp3"),
+		(LogType::Lp3, false) => unimplemented!("Cannot verify log type: lp3"),
 	}.map_err(|e| Error::Verify(writer.path().into(), e))?;
 
 	Ok(Self {
 		writer,
 		path,
 		verificator,
+		fast,
 		prev_datetime: NaiveDateTime::MIN,
 		prev_block_number: 0,
 		prev_block_hash: BlockHash::ZERO,
@@ -109,9 +113,11 @@ pub async fn flush(&mut self, new_part: bool) -> Result<()>
 
 	self.verificator.flush(&self.path).await
 		.map_err(|e| Error::Verify(self.writer.path().into(), e))?;
-	let ext = if new_part { "ver" } else { "vnw" };
-	rename(&self.path, self.writer.path().with_extension(ext))
-		.map_err(|e| Error::FsError(FsError::Io(self.path.clone(), e)))?;
+	if !self.fast {
+		let ext = if new_part { "ver" } else { "vnw" };
+		rename(&self.path, self.writer.path().with_extension(ext))
+			.map_err(|e| Error::FsError(FsError::Io(self.path.clone(), e)))?;
+	}
 
 	Ok(())
 }

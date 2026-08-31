@@ -21,11 +21,8 @@ pub type Result<T, E = Error> = StdResult<T, E>;
 pub trait Verify<'a>: Debug + Send + Sync + 'a
 {
 
-async fn new(
-	addr: Address,
-	provider: &'a Provider,
-	load: &Path,
-) -> Result<Self> where Self: Sized;
+async fn new(addr: Address, provider: &'a Provider, load: &Path) -> Result<Self>
+	where Self: Sized;
 async fn flush(&mut self, path: &Path) -> Result<()>;
 async fn verify_log(&mut self, log: &Log) -> Result<()>;
 async fn verify_part(&self, block: BlockId) -> Result<()>;
@@ -33,6 +30,32 @@ async fn verify_part(&self, block: BlockId) -> Result<()>;
 fn boxed(self) -> Box<dyn Verify<'a>> where Self: Sized
 {
 	Box::new(self)
+}
+
+}
+
+#[async_trait]
+impl<'a> Verify<'a> for ()
+{
+
+async fn new(_addr: Address, _provider: &'a Provider, _load: &Path) -> Result<Self>
+{
+	Ok(())
+}
+
+async fn flush(&mut self, _path: &Path) -> Result<()>
+{
+	Ok(())
+}
+
+async fn verify_log(&mut self, _log: &Log) -> Result<()>
+{
+	Ok(())
+}
+
+async fn verify_part(&self, _block: BlockId) -> Result<()>
+{
+	Ok(())
 }
 
 }
