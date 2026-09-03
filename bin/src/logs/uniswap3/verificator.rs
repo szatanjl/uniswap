@@ -184,12 +184,13 @@ async fn run(&self, log: &Log) -> Result<()>
 			self.pool.flash(amount0, amount1, paid0, paid1)
 				.send_sync().await
 		},
-		Log::Swap { amount0, amount1, limit, .. } => {
-			let (zfo, input, output, limit1) = if amount0.is_positive() {
+		Log::Swap { amount0, amount1, limit, input } => {
+			let (zfo, input_, output, limit1) = if amount0.is_positive() {
 				(true, amount0, amount1, limit - U160::ONE)
 			} else {
 				(false, amount1, amount0, limit + U160::ONE)
 			};
+			let input = input.unwrap_or(input_);
 			let limit0 = if output.is_zero() { limit1 } else { limit };
 
 			let mut swap = self.pool.swap(zfo, input, limit0);
