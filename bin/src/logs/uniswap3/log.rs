@@ -1,7 +1,7 @@
 use std::{fmt::{Display, Formatter, Result as FmtResult}, str::FromStr};
 
 use alloy::{
-	primitives::aliases::{B256, I24, I256, U160},
+	primitives::aliases::{B256, I24, I256, U160, U256},
 	rpc::types::Log as RawLog,
 	sol_types::SolEvent as _,
 };
@@ -13,6 +13,7 @@ pub const EVENTS: &[B256] = &[
 	IUniswapV3Pool::Mint::SIGNATURE_HASH,
 	IUniswapV3Pool::Burn::SIGNATURE_HASH,
 	IUniswapV3Pool::Swap::SIGNATURE_HASH,
+	IUniswapV3Pool::Flash::SIGNATURE_HASH,
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -21,6 +22,7 @@ pub enum Log {
 	Mint { tick_lower: I24, tick_upper: I24, liquidity: u128 },
 	Burn { tick_lower: I24, tick_upper: I24, liquidity: u128 },
 	Swap { amount0: I256, amount1: I256, limit: U160 },
+	Flash { amount0: U256, amount1: U256, paid0: U256, paid1: U256 },
 }
 
 impl Log
@@ -61,6 +63,16 @@ pub fn decode(topic: B256, log: &RawLog) -> Result<Option<Self>>
 				limit: data.sqrtPriceX96,
 			}))
 		},
+		IUniswapV3Pool::Flash::SIGNATURE_HASH => {
+			let data: IUniswapV3Pool::Flash =
+				log.log_decode_validate()?.inner.data;
+			Ok(Some(Self::Flash {
+				amount0: data.amount0,
+				amount1: data.amount1,
+				paid0: data.paid0,
+				paid1: data.paid1,
+			}))
+		},
 		_ => Ok(None),
 	}
 }
@@ -84,6 +96,9 @@ fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult
 		},
 		Self::Swap { amount0, amount1, limit } => {
 			write!(f, "Swap {} {} {}", amount0, amount1, limit)
+		},
+		Self::Flash { amount0, amount1, paid0, paid1 } => {
+			write!(f, "Flash {} {} {} {}", amount0, amount1, paid0, paid1)
 		},
 	}
 }
@@ -139,6 +154,17 @@ fn from_str(s: &str) -> Result<Self, Self::Err>
 		}
 
 		Ok(Self::Swap { amount0, amount1, limit })
+	} else if typ == "Flash" {
+		let amount0 = s.next().ok_or(())?.parse().map_err(|_| ())?;
+		let amount1 = s.next().ok_or(())?.parse().map_err(|_| ())?;
+		let paid0 = s.next().ok_or(())?.parse().map_err(|_| ())?;
+		let paid1 = s.next().ok_or(())?.parse().map_err(|_| ())?;
+
+		if s.next().is_some() {
+			return Err(());
+		}
+
+		Ok(Self::Flash { amount0, amount1, paid0, paid1 })
 	} else {
 		Err(())
 	}

@@ -5,10 +5,11 @@ import { SafeCast } from "std/contracts/utils/math/SafeCast.sol";
 import { IUniswapV3Pool } from "uniswap3/contracts/interfaces/IUniswapV3Pool.sol";
 import { IUniswapV3MintCallback } from "uniswap3/contracts/interfaces/callback/IUniswapV3MintCallback.sol";
 import { IUniswapV3SwapCallback } from "uniswap3/contracts/interfaces/callback/IUniswapV3SwapCallback.sol";
+import { IUniswapV3FlashCallback } from "uniswap3/contracts/interfaces/callback/IUniswapV3FlashCallback.sol";
 import { IPool3Factory } from "./IPool3Factory.sol";
 import { Token } from "./Token.sol";
 
-contract Pool3 is IUniswapV3MintCallback, IUniswapV3SwapCallback
+contract Pool3 is IUniswapV3MintCallback, IUniswapV3SwapCallback, IUniswapV3FlashCallback
 {
 	IUniswapV3Pool public immutable POOL;
 	Token public immutable TOKEN0;
@@ -103,6 +104,17 @@ contract Pool3 is IUniswapV3MintCallback, IUniswapV3SwapCallback
 		return POOL.swap(address(this), zeroForOne, amount, priceLimit, "");
 	}
 
+	function flash(
+		uint256 amount0,
+		uint256 amount1,
+		uint256 paid0,
+		uint256 paid1
+	) public
+	{
+		bytes memory data = abi.encode(amount0 + paid0, amount1 + paid1);
+		POOL.flash(address(this), amount0, amount1, data);
+	}
+
 	function uniswapV3MintCallback(
 		uint256 amount0,
 		uint256 amount1,
@@ -130,6 +142,23 @@ contract Pool3 is IUniswapV3MintCallback, IUniswapV3SwapCallback
 		if (amount1 > 0) {
 			uint256 amount1_ = SafeCast.toUint256(amount1);
 			require(TOKEN1.transfer(msg.sender, amount1_));
+		}
+	}
+
+	function uniswapV3FlashCallback(
+		uint256,
+		uint256,
+		bytes calldata data
+	) external override
+	{
+		(uint256 amount0, uint256 amount1) =
+			abi.decode(data, (uint256, uint256));
+
+		if (amount0 > 0) {
+			require(TOKEN0.transfer(msg.sender, amount0));
+		}
+		if (amount1 > 0) {
+			require(TOKEN1.transfer(msg.sender, amount1));
 		}
 	}
 }

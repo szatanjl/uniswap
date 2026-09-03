@@ -62,6 +62,10 @@ pub enum Error {
 	Swap,
 	#[error("Invalid spacing, expected {0}, got {1}")]
 	InvalidSpacing(i32, i32),
+	#[error("Invalid fees")]
+	InvalidFees,
+	#[error("Invalid liquidity")]
+	InvalidLiquidity,
 	#[error("Invalid price")]
 	InvalidPrice,
 	#[error("Invalid ticks: {0}")]
@@ -176,6 +180,10 @@ async fn run(&self, log: &Log) -> Result<()>
 			self.pool.burn(tick_lower, tick_upper, liquidity)
 				.send_sync().await
 		},
+		Log::Flash { amount0, amount1, paid0, paid1 } => {
+			self.pool.flash(amount0, amount1, paid0, paid1)
+				.send_sync().await
+		},
 		Log::Swap { amount0, amount1, limit, .. } => {
 			let (zfo, input, output, limit1) = if amount0.is_positive() {
 				(true, amount0, amount1, limit - U160::ONE)
@@ -215,6 +223,34 @@ async fn verify_part_(&self, block: BlockId) -> Result<()>
 
 	if spacing != remote {
 		return Err(Error::InvalidSpacing(remote, spacing));
+	}
+
+	let local = self.local.feeGrowthGlobal0X128().call().await?;
+	let remote = self.remote.feeGrowthGlobal0X128().block(block).call().await?;
+
+	if local != remote {
+		return Err(Error::InvalidFees);
+	}
+
+	let local = self.local.feeGrowthGlobal1X128().call().await?;
+	let remote = self.remote.feeGrowthGlobal1X128().block(block).call().await?;
+
+	if local != remote {
+		return Err(Error::InvalidFees);
+	}
+
+	let local = self.local.protocolFees().call().await?;
+	let remote = self.remote.protocolFees().block(block).call().await?;
+
+	if local.token0 != remote.token0 || local.token1 != remote.token1 {
+		return Err(Error::InvalidFees);
+	}
+
+	let local = self.local.liquidity().call().await?;
+	let remote = self.remote.liquidity().block(block).call().await?;
+
+	if local != remote {
+		return Err(Error::InvalidLiquidity);
 	}
 
 	let local = self.local.slot0().call().await?;
