@@ -1,0 +1,81 @@
+[package]
+name = "uniswap"
+version = { workspace = true }
+edition = "2024"
+rust-version = "1.94.1"
+
+[dependencies]
+alloy = { workspace = true }
+alloy-chains = { workspace = true }
+async-trait = { workspace = true }
+chrono = { workspace = true }
+clap = { workspace = true }
+flate2 = { workspace = true }
+futures = { workspace = true }
+libc = { workspace = true }
+parking_lot = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+toml = { workspace = true }
+tower = { workspace = true }
+
+[lints.rust]
+ambiguous-negative-literals = "deny"
+closure-returning-async-block = "warn"
+elided-lifetimes-in-paths = "warn"
+missing-copy-implementations = "warn"
+missing-debug-implementations = "warn"
+missing-docs = "allow"
+non-ascii-idents = "deny"
+redundant-lifetimes = "warn"
+single-use-lifetimes = "warn"
+unnameable-types = "warn"
+unstable-features = "deny"
+unused-crate-dependencies = "warn"
+unused-import-braces = "warn"
+unused-lifetimes = "warn"
+unused-qualifications = "warn"
+variant-size-differences = "warn"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+restriction = { level = "deny", priority = -1 }
+cargo = { level = "deny", priority = -1 }
+absurd-extreme-comparisons = "allow"
+blanket-clippy-restriction-lints = "allow"
+uninlined-format-args = "allow"
+
+arithmetic-side-effects = "allow"
+big-endian-bytes = "allow"
+cargo-common-metadata = "allow"
+default-numeric-fallback = "allow"
+error-impl-error = "allow"
+implicit-return = "allow"
+integer-division = "allow"
+integer-division-remainder-used = "allow"
+iter-over-hash-type = "allow"
+let-underscore-must-use = "allow"
+let-underscore-untyped = "allow"
+manual-range-contains = "allow"
+min-ident-chars = "allow"
+missing-docs-in-private-items = "allow"
+missing-trait-methods = "allow"
+mod-module-files = "allow"
+multiple-crate-versions = "allow"
+pub-use = "allow"
+question-mark-used = "allow"
+redundant-test-prefix = "allow"
+separated-literal-suffix = "allow"
+single-call-fn = "allow"
+single-char-lifetime-names = "allow"
+shadow-reuse = "allow"
+shadow-same = "allow"
+shadow-unrelated = "allow"
+std-instead-of-alloc = "allow"
+std-instead-of-core = "allow"
+unimplemented = "allow"
+wildcard-enum-match-arm = "allow"

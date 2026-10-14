@@ -1,14 +1,11 @@
-[package]
-name = "uniswap"
+[workspace]
+resolver = "3"
+members = ["bin/uniswap"]
+
+[workspace.package]
 version = "0.9.0"
-edition = "2024"
-rust-version = "1.94.1"
 
-[[bin]]
-name = "uniswap"
-path = "bin/src/main.rs"
-
-[dependencies]
+[workspace.dependencies]
 alloy = { version = "2.3", default-features = false, features = [
 	"contract", "json-rpc", "provider-anvil-node",
 	"reqwest-rustls-tls", "rpc-types", "sol-types",
@@ -31,61 +28,3 @@ tokio = { version = "1.53", default-features = false, features = [
 ] }
 toml = { version = "1.1", default-features = false, features = ["parse", "serde"] }
 tower = { version = "0.5", default-features = false }
-
-[lints.rust]
-ambiguous-negative-literals = "deny"
-closure-returning-async-block = "warn"
-elided-lifetimes-in-paths = "warn"
-missing-copy-implementations = "warn"
-missing-debug-implementations = "warn"
-missing-docs = "allow"
-non-ascii-idents = "deny"
-redundant-lifetimes = "warn"
-single-use-lifetimes = "warn"
-unnameable-types = "warn"
-unstable-features = "deny"
-unused-crate-dependencies = "warn"
-unused-import-braces = "warn"
-unused-lifetimes = "warn"
-unused-qualifications = "warn"
-variant-size-differences = "warn"
-
-[lints.clippy]
-all = { level = "deny", priority = -1 }
-pedantic = { level = "deny", priority = -1 }
-nursery = { level = "deny", priority = -1 }
-restriction = { level = "deny", priority = -1 }
-cargo = { level = "deny", priority = -1 }
-absurd-extreme-comparisons = "allow"
-blanket-clippy-restriction-lints = "allow"
-uninlined-format-args = "allow"
-
-arithmetic-side-effects = "allow"
-cargo-common-metadata = "allow"
-default-numeric-fallback = "allow"
-error-impl-error = "allow"
-implicit-return = "allow"
-integer-division = "allow"
-integer-division-remainder-used = "allow"
-iter-over-hash-type = "allow"
-let-underscore-must-use = "allow"
-let-underscore-untyped = "allow"
-manual-range-contains = "allow"
-min-ident-chars = "allow"
-missing-docs-in-private-items = "allow"
-missing-trait-methods = "allow"
-mod-module-files = "allow"
-multiple-crate-versions = "allow"
-pub-use = "allow"
-question-mark-used = "allow"
-redundant-test-prefix = "allow"
-separated-literal-suffix = "allow"
-single-call-fn = "allow"
-single-char-lifetime-names = "allow"
-shadow-reuse = "allow"
-shadow-same = "allow"
-shadow-unrelated = "allow"
-std-instead-of-alloc = "allow"
-std-instead-of-core = "allow"
-unimplemented = "allow"
-wildcard-enum-match-arm = "allow"
