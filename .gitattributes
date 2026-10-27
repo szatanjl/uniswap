@@ -1,5 +1,6 @@
-/bin/lib-tornado/src/generated.rs  binary
-/scripts/tornado/circuit.json      binary
-/scripts/tornado/key.json          binary
-/scripts/tornado/key.bin           binary
-/logs.template/**/*.ver            binary
+/bin/lib-tornado/src/generated.rs        binary
+/bin/uniswap/utests/tornado/generated/*  binary
+/scripts/tornado/circuit.json            binary
+/scripts/tornado/key.json                binary
+/scripts/tornado/key.bin                 binary
+/logs.template/**/*.ver                  binary
