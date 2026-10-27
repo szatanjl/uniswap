@@ -4,6 +4,7 @@ mod fs;
 mod log;
 mod logs;
 mod provider;
+mod tornado;
 
 use std::{
 	future,
