@@ -1,0 +1,43 @@
+[package]
+name = "lib-tornado"
+version = "2.1.0"
+edition = { workspace = true }
+rust-version = { workspace = true }
+
+[dependencies]
+ark-bn254 = { workspace = true }
+ark-ff = { workspace = true }
+
+[lints.rust]
+ambiguous-negative-literals = "deny"
+closure-returning-async-block = "warn"
+elided-lifetimes-in-paths = "warn"
+missing-copy-implementations = "warn"
+missing-debug-implementations = "warn"
+non-ascii-idents = "deny"
+redundant-lifetimes = "warn"
+single-use-lifetimes = "warn"
+unnameable-types = "warn"
+unstable-features = "deny"
+unused-crate-dependencies = "warn"
+unused-import-braces = "warn"
+unused-lifetimes = "warn"
+unused-qualifications = "warn"
+variant-size-differences = "warn"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+restriction = { level = "deny", priority = -1 }
+cargo = { level = "deny", priority = -1 }
+blanket-clippy-restriction-lints = "allow"
+
+cargo-common-metadata = "allow"
+decimal-literal-representation = "allow"
+exhaustive-structs = "allow"
+min-ident-chars = "allow"
+missing-docs-in-private-items = "allow"
+multiple-crate-versions = "allow"
+pub-use = "allow"
+unreadable-literal = "allow"

@@ -1,9 +1,11 @@
 [workspace]
 resolver = "3"
-members = ["bin/uniswap"]
+members = ["bin/lib-tornado", "bin/uniswap"]
 
 [workspace.package]
 version = "0.9.0"
+edition = "2024"
+rust-version = "1.94.1"
 
 [workspace.dependencies]
 alloy = { version = "2.3", default-features = false, features = [
@@ -11,8 +13,10 @@ alloy = { version = "2.3", default-features = false, features = [
 	"reqwest-rustls-tls", "rpc-types", "sol-types",
 ] }
 alloy-chains = { version = "0.2", default-features = false }
-async-trait = { version = "0.1", default-features = false }
-chrono = { version = "0.4", default-features = false, features = ["alloc"] }
+ark-bn254 = { version = "0.6", default-features = false, features = ["curve"] }
+ark-ff = { version = "0.6", default-features = false }
+async-trait = { version = "0.1.78", default-features = false }
+chrono = { version = "0.4.31", default-features = false, features = ["alloc"] }
 clap = { version = "4.6", default-features = false, features = [
 	"derive", "help", "std", "suggestions", "usage",
 ] }
