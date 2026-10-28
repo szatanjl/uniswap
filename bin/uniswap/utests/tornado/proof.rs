@@ -22,7 +22,7 @@ fn fq_from_le(bytes: &[u8]) -> Option<Fq>
 }
 
 #[test]
-#[ignore = "Too slow"]
+#[cfg_attr(debug_assertions, ignore = "Slow, run only in release")]
 fn test_proof()
 {
 	const TESTS_DIR: &str = "utests/tornado/generated";

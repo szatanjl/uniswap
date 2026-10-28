@@ -1,6 +1,21 @@
 use ark_bn254::Fr;
 
-use super::MerkleTree;
+use super::{MerkleTree, mimc_hash};
+
+#[test]
+fn test_mimc_hash()
+{
+	const TESTS: &[(&str, &str, &str)] = &[
+		("1", "2", "19814528709687996974327303300007262407299502847885145507292406548098437687919"),
+	];
+
+	for &(x, y, res) in TESTS {
+		let x = x.parse().unwrap();
+		let y = y.parse().unwrap();
+		let res = res.parse().unwrap();
+		assert_eq!(mimc_hash(x, y), res);
+	}
+}
 
 #[test]
 fn test_merkle_tree_zeros()
@@ -84,7 +99,7 @@ fn test_merkle_tree_path()
 }
 
 #[test]
-#[ignore = "Too slow"]
+#[cfg_attr(debug_assertions, ignore = "Slow, run only in release")]
 fn test_merkle_tree_path_1m()
 {
 	const ROOT: &str = "8120411142597837150138285629997227352751050163867453279543327212142333507993";

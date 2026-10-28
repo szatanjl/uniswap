@@ -26,7 +26,7 @@ static PEDERSEN_BASE: LazyLock<[[Fr; 2]; 3]> = LazyLock::new(|| {
 	array::from_fn(Pedersen::base)
 });
 
-static MIMC_CONSTS: LazyLock<[Fr; 220]> = LazyLock::new(|| {
+pub static MIMC_CONSTS: LazyLock<[Fr; 220]> = LazyLock::new(|| {
 	let mut hash = keccak256(b"mimcsponge");
 	array::from_fn(|i| {
 		let c = if i > 0 && i < 219 {
@@ -206,7 +206,7 @@ struct DualMux {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct HashLeftRight {
+struct HashLeftRight {
 	s_left: Fr,
 	s_right: Fr,
 	s_hash: Fr,
@@ -863,17 +863,12 @@ fn iter(&self) -> impl Iterator<Item = Fr>
 impl HashLeftRight
 {
 
-pub fn new(s_left: Fr, s_right: Fr) -> Self
+fn new(s_left: Fr, s_right: Fr) -> Self
 {
 	let c_hasher = MimcSponge::new(vec![s_left, s_right], Fr::ZERO);
 	let s_hash = c_hasher.s_outs[0];
 
 	Self { s_left, s_right, s_hash, c_hasher }
-}
-
-pub fn hash(left: Fr, right: Fr) -> Fr
-{
-	Self::new(left, right).s_hash
 }
 
 fn iter(&self) -> impl Iterator<Item = Fr>

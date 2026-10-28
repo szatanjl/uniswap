@@ -6,7 +6,7 @@ use alloy::primitives::keccak256;
 use ark_bn254::Fr;
 use ark_ff::{AdditiveGroup as _, Field as _};
 
-use super::{circuit::HashLeftRight, fr_ext::FrExt as _};
+use super::{circuit::MIMC_CONSTS, fr_ext::FrExt as _};
 
 #[derive(Debug, Clone)]
 pub struct MerkleTree {
@@ -35,7 +35,7 @@ pub fn new(leaves: Vec<Fr>) -> Self
 
 	let mut i = 0;
 	while let (Some(x), Some(y)) = (tree.get(i), tree.get(i + 1)) {
-		tree.push(HashLeftRight::hash(*x, *y));
+		tree.push(mimc_hash(*x, *y));
 		i += 2;
 	}
 
@@ -62,17 +62,36 @@ pub fn path(&self, leaf: &Fr, len: usize) -> Option<MerkleTreePath>
 		indices.push(idx);
 
 		i = (i + self.tree.len() + 1) / 2;
-		zero = HashLeftRight::hash(zero, zero);
+		zero = mimc_hash(zero, zero);
 	}
 
 	for _ in elements.len()..len {
 		elements.push(zero);
 		indices.push(Fr::ZERO);
-		root = HashLeftRight::hash(root, zero);
-		zero = HashLeftRight::hash(zero, zero);
+		root = mimc_hash(root, zero);
+		zero = mimc_hash(zero, zero);
 	}
 
 	Some(MerkleTreePath { root, elements, indices })
 }
 
+}
+
+fn mimc_hash(x: Fr, y: Fr) -> Fr
+{
+	let (cx, cy) = mimc_feistel(x, Fr::ZERO);
+
+	mimc_feistel(cx + y, cy).0
+}
+
+fn mimc_feistel(mut x: Fr, mut y: Fr) -> (Fr, Fr)
+{
+	for c in MIMC_CONSTS.iter() {
+		let t = x + c;
+		let t = t.square().square() * t + y;
+		y = x;
+		x = t;
+	}
+
+	(y, x)
 }
