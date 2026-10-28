@@ -15,8 +15,15 @@ use std::{
 	time::Duration,
 };
 
-use alloy::primitives::BlockNumber;
-use clap::{ArgAction::Count, Args, Error as CliError, Parser, Subcommand};
+use alloy::{
+	hex::ToHexExt as _,
+	primitives::{Address, BlockNumber, U256},
+};
+use alloy_chains::NamedChain;
+use clap::{
+	ArgAction, Args, Error as CliError, Parser, Subcommand,
+	error::ErrorKind as CliErrorKind,
+};
 use thiserror::Error;
 use tokio::{
 	select,
@@ -27,8 +34,9 @@ use tokio::{
 
 use self::{
 	cmd::{
-		CheckError, CheckOpts, CleanError, DownloadError,
-		GetLogsError, check, clean, download, get_logs,
+		B248, CheckError, CheckOpts, CleanError, DownloadError,
+		GetLogsError, TornadoError, check, clean, download,
+		get_logs, tornado_commitment, tornado_proof,
 	},
 	config::{Error as ConfigError, Config},
 	log::{error, init_logs},
@@ -50,6 +58,8 @@ enum Error {
 	Download(#[from] DownloadError),
 	#[error("Get logs error: {0}")]
 	GetLogs(#[from] GetLogsError),
+	#[error("Tornado error: {0}")]
+	Tornado(#[from] TornadoError),
 	#[error("Interrupted")]
 	Interrupted,
 	#[error("Terminated")]
@@ -66,7 +76,7 @@ struct Cli {
 	config: PathBuf,
 	#[arg(short = 'D', long, default_value = "logs")]
 	dir: PathBuf,
-	#[arg(short, long, action = Count)]
+	#[arg(short, long, action = ArgAction::Count)]
 	clean: u8,
 	#[arg(short, long)]
 	timeout: Option<u64>,
@@ -80,6 +90,8 @@ enum Cmd {
 	Clean,
 	Download(Download),
 	GetLogs(GetLogs),
+	TornadoCommitment(TornadoCommitment),
+	TornadoProof(TornadoProof),
 }
 
 #[derive(Debug, Args)]
@@ -93,7 +105,7 @@ struct Check {
 
 #[derive(Debug, Args)]
 struct Download {
-	#[arg(short, long, default_value = "false")]
+	#[arg(short, long)]
 	fast: bool,
 	contracts: Vec<String>,
 }
@@ -103,6 +115,25 @@ struct GetLogs {
 	contract: String,
 	from_block: BlockNumber,
 	to_block: BlockNumber,
+}
+
+#[derive(Debug, Args)]
+struct TornadoCommitment {
+	nullifier: B248,
+	secret: B248,
+}
+
+#[derive(Debug, Args)]
+struct TornadoProof {
+	#[arg(short, long)]
+	fast: bool,
+	nullifier: B248,
+	secret: B248,
+	chain: NamedChain,
+	tornado: Address,
+	recipient: Address,
+	relayer: Option<Address>,
+	fee: Option<U256>,
 }
 
 fn main() -> ExitCode
@@ -158,6 +189,7 @@ async fn run_async(cli: Cli) -> Result
 	}
 }
 
+#[expect(clippy::print_stdout, reason = "Print tornado to stdout")]
 async fn run_cmd(cli: Cli) -> Result
 {
 	if cli.clean > 0 || matches!(cli.cmd, Cmd::Clean) {
@@ -188,7 +220,36 @@ async fn run_cmd(cli: Cli) -> Result
 				args.from_block,
 				args.to_block,
 			).await?;
-		}
+		},
+		Cmd::TornadoCommitment(args) => {
+			let commitment = tornado_commitment(
+				args.nullifier,
+				args.secret,
+			)?;
+			println!("{}", commitment);
+		},
+		Cmd::TornadoProof(args) => {
+			let config = (!args.fast).then(|| Config::new(&cli.config)).transpose()?;
+			let relayer_fee = match (args.relayer, args.fee) {
+				(Some(relayer), Some(fee)) => Some((relayer, fee)),
+				(None, None) => None,
+				_ => {
+					let err = CliErrorKind::MissingRequiredArgument;
+					return Err(Error::Cli(CliError::new(err)));
+				},
+			};
+			let proof = tornado_proof(
+				config.as_ref(),
+				&cli.dir,
+				args.chain,
+				args.tornado,
+				args.nullifier,
+				args.secret,
+				args.recipient,
+				relayer_fee,
+			).await?;
+			println!("{}", proof.encode_hex_with_prefix());
+		},
 	}
 
 	Ok(())

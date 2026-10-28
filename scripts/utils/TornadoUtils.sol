@@ -23,8 +23,8 @@ contract TornadoUtils is Script, ConfigUtils
 		secret = uint248(uint256(keccak256(abi.encode(seed + 1))));
 
 		string[] memory cmd = new string[](4);
-		cmd[0] = "./scripts/utils/tornado.js";
-		cmd[1] = "hash";
+		cmd[0] = "target/release/uniswap";
+		cmd[1] = "tornado-commitment";
 		cmd[2] = Strings.toHexString(abi.encodePacked(nullifier));
 		cmd[3] = Strings.toHexString(abi.encodePacked(secret));
 		/// forge-lint: disable-next-line(unsafe-cheatcode)
@@ -67,11 +67,9 @@ contract TornadoUtils is Script, ConfigUtils
 		ITornado tornado = _tornado(amount);
 		ITornadoRouter router = ITornadoRouter(_chain().tornado);
 
-		_tornadoLogs(address(tornado));
-
 		string[] memory cmd = new string[](7);
-		cmd[0] = "./scripts/utils/tornado.js";
-		cmd[1] = "proof";
+		cmd[0] = "target/release/uniswap";
+		cmd[1] = "tornado-proof";
 		cmd[2] = Strings.toHexString(abi.encodePacked(nullifier));
 		cmd[3] = Strings.toHexString(abi.encodePacked(secret));
 		cmd[4] = _chain().name;
@@ -94,20 +92,6 @@ contract TornadoUtils is Script, ConfigUtils
 			0,
 			0
 		);
-	}
-
-	function _tornadoLogs(address addr) internal
-	{
-		string[] memory cmd = new string[](7);
-		cmd[0] = "cargo";
-		cmd[1] = "run";
-		cmd[2] = "-r";
-		cmd[3] = "--";
-		cmd[4] = "download";
-		cmd[5] = _chain().name;  // TODO: concat name + ':' + addr
-		cmd[6] = Strings.toHexString(addr);
-		/// forge-lint: disable-next-line(unsafe-cheatcode)
-		vm.ffi(cmd);
 	}
 
 	function _tornado(uint256 amount) private view returns (ITornado)

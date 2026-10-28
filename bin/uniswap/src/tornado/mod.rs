@@ -45,7 +45,6 @@ pub type Result<T, E = Error> = StdResult<T, E>;
 
 pub type B248 = FixedBytes<31>;
 
-#[expect(dead_code, reason = "TODO")]
 pub fn commitment(nullifier: B248, secret: B248) -> Result<B256>
 {
 	let Some(nullifier) = Fr::from_le(nullifier.as_slice()) else {
@@ -60,7 +59,6 @@ pub fn commitment(nullifier: B248, secret: B248) -> Result<B256>
 	Ok(B256::new(commitment))
 }
 
-#[expect(dead_code, reason = "TODO")]
 #[expect(clippy::too_many_arguments, reason = "Exception")]
 pub fn proof(
 	commitments: Vec<B256>,

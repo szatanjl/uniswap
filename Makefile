@@ -11,8 +11,6 @@ CARGO_TEST_FLAGS =
 CARGO_LINT_FLAGS = -- -D warnings
 CARGO_RUN_FLAGS = -r
 
-NPM = npm
-
 DOCKER = docker
 DOCKER_FLAGS =
 DOCKER_RUN_FLAGS = -it --rm --init --name $(DOCKERNAME) \
@@ -39,7 +37,7 @@ all:
 
 -include config.mk
 
-.PHONY: all contracts bin deps check test lint clean distclean
+.PHONY: all contracts bin check test lint clean distclean
 .PHONY: serve state state-all logs dry-run run
 .PHONY: docker docker-run docker-install
 
@@ -50,8 +48,6 @@ contracts:
 
 bin:
 	$(CARGO) build $(CARGO_BUILD_FLAGS)
-
-deps: node_modules/.deps
 
 check: lint test
 
@@ -64,15 +60,13 @@ lint:
 		./contracts/src/LiquidityProvider3.sol ./contracts/src/Swap3.sol
 	$(FORGE) lint $(FORGE_LINT_FLAGS)
 	$(CARGO) clippy --all-targets $(CARGO_LINT_FLAGS)
-	$(SHELLCHECK) $(SHELLCHECK_FLAGS) ./docker/bin/* ./docker/ssh/* \
-		./scripts/utils/*.sh
+	$(SHELLCHECK) $(SHELLCHECK_FLAGS) ./docker/bin/* ./docker/ssh/*
 	$(SLITHER) --exclude $(SLITHER_EXCLUDE_SRC) $(SLITHER_FLAGS) ./contracts/src
 	$(SLITHER) --exclude $(SLITHER_EXCLUDE_SCRIPTS) $(SLITHER_FLAGS) ./scripts
 	$(SLITHER) --exclude $(SLITHER_EXCLUDE_TESTS) $(SLITHER_FLAGS) ./contracts/tests
 
 clean:
-	rm -Rf node_modules package-lock.json yarn.lock pnpm-lock.yaml \
-		target Cargo.lock foundry.lock
+	rm -Rf target Cargo.lock foundry.lock
 
 distclean: clean
 	rm -f config.mk
@@ -93,11 +87,11 @@ state-all:
 logs:
 	$(CARGO) run $(CARGO_RUN_FLAGS) -- download
 
-dry-run: node_modules/.deps
+dry-run: target/release/uniswap
 	@echo 'DRY-RUN ON $(CHAIN)'
 	$(FORGE) script -r $(CHAIN) --ffi ./scripts/run.script.sol
 
-run: node_modules/.deps
+run: target/release/uniswap
 	@echo 'RUNNING ON $(CHAIN)'
 	$(FORGE) script -r $(CHAIN) --ffi --broadcast ./scripts/run.script.sol
 
@@ -115,6 +109,5 @@ docker-install: docker/ssh docker/config.cfg docker
 	$(SSH) $(SSH_MACHINE) update
 
 
-node_modules/.deps:
-	$(NPM) install
-	touch $@
+target/release/uniswap:
+	$(CARGO) build -r

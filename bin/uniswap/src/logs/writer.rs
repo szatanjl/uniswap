@@ -11,7 +11,8 @@ use std::{
 	path::{Path, PathBuf},
 };
 
-use alloy::primitives::BlockNumber;
+use alloy::primitives::{Address, BlockNumber};
+use alloy_chains::NamedChain;
 
 pub use super::path::{Error, Info, Result};
 use super::{log::Log, path::{LogPath, Part}};
@@ -71,6 +72,11 @@ pub fn new(mut path: LogPath) -> Result<Self>
 pub fn find(dir: &Path, contracts: &[String]) -> Result<Vec<Self>>
 {
 	LogPath::find(dir, contracts)?.into_iter().map(Self::new).collect()
+}
+
+pub fn find_by_addr(dir: &Path, chain: NamedChain, addr: Address) -> Result<Self>
+{
+	Self::new(LogPath::find_by_addr(dir, chain, addr)?)
 }
 
 pub fn flush(&mut self) -> Result<()>

@@ -46,7 +46,7 @@ pub enum Error {
 pub type Result<T, E = Error> = StdResult<T, E>;
 
 #[derive(Debug)]
-struct Download<'a> {
+pub struct Download<'a> {
 	provider: Provider,
 	last_block: BlockNumber,
 	fast: bool,
@@ -62,7 +62,7 @@ struct Download<'a> {
 impl<'a> Download<'a>
 {
 
-async fn new(
+pub async fn new(
 	config: &Config,
 	chain: NamedChain,
 	first_block: BlockNumber,
@@ -80,7 +80,7 @@ async fn new(
 	})
 }
 
-async fn add_writer(&mut self, writer: &'a mut Writer) -> Result<()>
+pub async fn add_writer(&mut self, writer: &'a mut Writer) -> Result<()>
 {
 	self.filter.address.insert(writer.info().addr);
 	self.filter.topics[0] = take(&mut self.filter.topics[0])
@@ -94,7 +94,7 @@ async fn add_writer(&mut self, writer: &'a mut Writer) -> Result<()>
 	Ok(())
 }
 
-async fn download(
+pub async fn download(
 	&mut self,
 	first_block: BlockNumber,
 	last_block: Option<BlockNumber>,
