@@ -329,10 +329,10 @@ pub const fn new(bytes: &[u8]) -> Option<Self>
 	}
 }
 
-pub fn as_str(&self) -> &str
+pub const fn as_str(&self) -> &str
 {
 	// SAFETY: Part is always valid UTF-8
-	unsafe { str::from_utf8(&self.0).unwrap_unchecked() }
+	unsafe { str::from_utf8_unchecked(&self.0) }
 }
 
 }

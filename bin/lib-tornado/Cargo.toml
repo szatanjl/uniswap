@@ -9,21 +9,21 @@ ark-bn254 = { workspace = true }
 ark-ff = { workspace = true }
 
 [lints.rust]
-ambiguous-negative-literals = "deny"
-closure-returning-async-block = "warn"
-elided-lifetimes-in-paths = "warn"
-missing-copy-implementations = "warn"
-missing-debug-implementations = "warn"
-non-ascii-idents = "deny"
-redundant-lifetimes = "warn"
-single-use-lifetimes = "warn"
-unnameable-types = "warn"
-unstable-features = "deny"
-unused-crate-dependencies = "warn"
-unused-import-braces = "warn"
-unused-lifetimes = "warn"
-unused-qualifications = "warn"
-variant-size-differences = "warn"
+ambiguous_negative_literals = "deny"
+closure_returning_async_block = "warn"
+elided_lifetimes_in_paths = "warn"
+missing_copy_implementations = "warn"
+missing_debug_implementations = "warn"
+non_ascii_idents = "deny"
+redundant_lifetimes = "warn"
+single_use_lifetimes = "warn"
+unnameable_types = "warn"
+unstable_features = "deny"
+unused_crate_dependencies = "warn"
+unused_import_braces = "warn"
+unused_lifetimes = "warn"
+unused_qualifications = "warn"
+variant_size_differences = "warn"
 
 [lints.clippy]
 all = { level = "deny", priority = -1 }
@@ -31,13 +31,13 @@ pedantic = { level = "deny", priority = -1 }
 nursery = { level = "deny", priority = -1 }
 restriction = { level = "deny", priority = -1 }
 cargo = { level = "deny", priority = -1 }
-blanket-clippy-restriction-lints = "allow"
+blanket_clippy_restriction_lints = "allow"
 
-cargo-common-metadata = "allow"
-decimal-literal-representation = "allow"
-exhaustive-structs = "allow"
-min-ident-chars = "allow"
-missing-docs-in-private-items = "allow"
-multiple-crate-versions = "allow"
-pub-use = "allow"
-unreadable-literal = "allow"
+cargo_common_metadata = "allow"
+decimal_literal_representation = "allow"
+exhaustive_structs = "allow"
+min_ident_chars = "allow"
+missing_docs_in_private_items = "allow"
+multiple_crate_versions = "allow"
+pub_use = "allow"
+unreadable_literal = "allow"

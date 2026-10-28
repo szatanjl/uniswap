@@ -1,3 +1,5 @@
+#![expect(clippy::definition_in_module_root, reason = "TODO")]
+
 mod circuit;
 mod fr_ext;
 mod merkle_tree;
