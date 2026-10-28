@@ -8,7 +8,7 @@ use alloy::{
 	contract::Error as ContractError,
 	eips::BlockId,
 	network::AnyNetwork,
-	primitives::{Address, U256},
+	primitives::{Address, B256, U256, b256},
 	providers::{Provider as _, transport::TransportError},
 };
 use async_trait::async_trait;
@@ -26,6 +26,8 @@ use super::{
 	},
 };
 
+const FR_MODULUS: B256 = b256!("0x30644e72e131a029b85045b68181585d2833e84879b9709143e1f593f0000001");
+
 #[derive(Debug, Error)]
 pub enum Error {
 	#[error("Filesystem error: {0}: {1}")]
@@ -40,6 +42,10 @@ pub enum Error {
 	InvalidLog,
 	#[error("Invalid index on deposit, expected {0}, got {1}")]
 	InvalidDepositIndex(u32, u32),
+	#[error("Invalid deposit commitment: {0}, index: {1}")]
+	InvalidDepositCommitment(B256, u32),
+	#[error("Invalid withdrawal nullifier hash: {0}")]
+	InvalidWithdrawalNullifierHash(B256),
 	#[error("Wrong balance (deposits - withdrawals), expected {0}, got {1}")]
 	InvalidBalance(U256, u32),
 }
@@ -97,13 +103,22 @@ async fn verify_log(&mut self, log: &RawLog) -> Result<()>
 		return Err(Error::InvalidLog.into());
 	};
 
-	if let Log::Deposit { index, .. } = *data {
-		if index != self.state.deposits {
-			return Err(Error::InvalidDepositIndex(self.state.deposits, index).into());
-		}
-		self.state.deposits += 1;
-	} else {
-		self.state.withdrawals += 1;
+	match *data {
+		Log::Deposit { index, commitment, .. } => {
+			if index != self.state.deposits {
+				return Err(Error::InvalidDepositIndex(self.state.deposits, index).into());
+			}
+			if commitment >= FR_MODULUS {
+				return Err(Error::InvalidDepositCommitment(commitment, index).into());
+			}
+			self.state.deposits += 1;
+		},
+		Log::Withdrawal { nullifier_hash, .. } => {
+			if nullifier_hash >= FR_MODULUS {
+				return Err(Error::InvalidWithdrawalNullifierHash(nullifier_hash).into());
+			}
+			self.state.withdrawals += 1;
+		},
 	}
 
 	Ok(())
