@@ -42,7 +42,7 @@ library LP3Math
 		require(tick >= TickMath.MIN_TICK, "LPM_TTL");
 		require(tick <= TickMath.MAX_TICK, "LPM_TTU");
 		require(range >= 0, "LPM_TRL");
-		require(range <= TickMath.MAX_TICK, "LPM_TRU");
+		require(range <= TickMath.MAX_TICK * 2 + 1, "LPM_TRU");
 
 		int24 lower = _tickRound(tick - range, spacing, TickMath.MIN_TICK);
 		int24 upper = _tickRound(tick + range, spacing, TickMath.MAX_TICK);

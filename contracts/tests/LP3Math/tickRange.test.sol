@@ -60,7 +60,7 @@ contract TestLP3Math is Test
 	{
 		vm.assume(spacing != 0);
 		vm.assume(tick >= TickMath.MIN_TICK && tick <= TickMath.MAX_TICK);
-		vm.assume(range >= 0 && range <= TickMath.MAX_TICK);
+		vm.assume(range >= 0 && range <= TickMath.MAX_TICK * 2 + 1);
 
 		(int24 lower, int24 upper) = LP3Math.tickRange(tick, spacing, range);
 
@@ -88,7 +88,7 @@ contract TestLP3Math is Test
 			assertGe(upper_, upper);
 		}
 
-		if (range < TickMath.MAX_TICK) {
+		if (range < TickMath.MAX_TICK * 2 + 1) {
 			(int24 lower_, int24 upper_) =
 				LP3Math.tickRange(tick, spacing, range + 1);
 			assertLe(lower_, lower);
@@ -107,7 +107,7 @@ contract TestLP3Math is Test
 	{
 		vm.assume(spacing != 0);
 		vm.assume(tick < TickMath.MIN_TICK);
-		vm.assume(range >= 0 && range <= TickMath.MAX_TICK);
+		vm.assume(range >= 0 && range <= TickMath.MAX_TICK * 2 + 1);
 
 		vm.expectRevert("LPM_TTL");
 		LP3Math.tickRange(tick, spacing, range);
@@ -122,7 +122,7 @@ contract TestLP3Math is Test
 	{
 		vm.assume(spacing != 0);
 		vm.assume(tick > TickMath.MAX_TICK);
-		vm.assume(range >= 0 && range <= TickMath.MAX_TICK);
+		vm.assume(range >= 0 && range <= TickMath.MAX_TICK * 2 + 1);
 
 		vm.expectRevert("LPM_TTU");
 		LP3Math.tickRange(tick, spacing, range);
@@ -135,7 +135,7 @@ contract TestLP3Math is Test
 	) public
 	{
 		vm.assume(tick >= TickMath.MIN_TICK && tick <= TickMath.MAX_TICK);
-		vm.assume(range >= 0 && range <= TickMath.MAX_TICK);
+		vm.assume(range >= 0 && range <= TickMath.MAX_TICK * 2 + 1);
 
 		vm.expectRevert("LPM_TS");
 		LP3Math.tickRange(tick, 0, range);
@@ -165,7 +165,7 @@ contract TestLP3Math is Test
 	{
 		vm.assume(spacing != 0);
 		vm.assume(tick >= TickMath.MIN_TICK && tick <= TickMath.MAX_TICK);
-		vm.assume(range > TickMath.MAX_TICK);
+		vm.assume(range > TickMath.MAX_TICK * 2 + 1);
 
 		vm.expectRevert("LPM_TRU");
 		LP3Math.tickRange(tick, spacing, range);

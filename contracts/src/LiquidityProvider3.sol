@@ -165,7 +165,7 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 			free1 + locked1 + owed1
 		);
 
-		(,allNorm) = LP3Math.liquidities(0, all1 / 2, price, 0, type(uint160).max);
+		(,allNorm) = LP3Math.liquidities(0, all1, price, 0, type(uint160).max);
 	}
 
 
@@ -341,8 +341,13 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 		require(mintRange >= mintThreshold, "LP_CR");
 
 		SWAP_RANGE = LP3Math.sqrtRatio(swapRange);
-		MINT_RANGE = TickMath.getTickAtSqrtRatio(LP3Math.sqrtRatio(mintRange));
-		MINT_THRESHOLD = TickMath.getTickAtSqrtRatio(LP3Math.sqrtRatio(mintThreshold));
+		if (mintRange < type(uint64).max && mintThreshold < type(uint64).max) {
+			MINT_RANGE = TickMath.getTickAtSqrtRatio(LP3Math.sqrtRatio(mintRange));
+			MINT_THRESHOLD = TickMath.getTickAtSqrtRatio(LP3Math.sqrtRatio(mintThreshold));
+		} else {
+			MINT_RANGE = TickMath.MAX_TICK * 2 + 1;
+			MINT_THRESHOLD = TickMath.MAX_TICK * 2 + 1;
+		}
 
 		require(SWAP_RANGE > (1 << 96), "LP_CS");
 		require(MINT_RANGE >= MINT_THRESHOLD, "LP_CR");
