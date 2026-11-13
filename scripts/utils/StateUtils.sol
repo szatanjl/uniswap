@@ -26,18 +26,6 @@ contract StateUtils is ConfigUtils
 		}
 		console.log();
 
-		address swap = _chain().swap;
-		console.log("--- SWAP \t #", swap);
-		console.log("     ETH\t", swap.balance);
-
-		Contract_[] storage tokens = _chain().tokens;
-		uint256 len = tokens.length;
-		for (uint256 i = 0; i < len; i++) {
-			uint256 amount = IERC20(tokens[i].addr).balanceOf(swap);
-			console.log("   ", tokens[i].name, "\t", amount);
-		}
-		console.log();
-
 		Contract_[] storage lps = _chain().lps;
 		console.log("--- LPS");
 		uint256 llen = lps.length;

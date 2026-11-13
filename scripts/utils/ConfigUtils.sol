@@ -3,7 +3,7 @@ pragma solidity ^0.8.36;
 
 import { Script } from "std-ext/Script.sol";
 import { Strings } from "std/contracts/utils/Strings.sol";
-import { IERC20, IUniswapV3Pool, LiquidityProvider3 } from "src/LiquidityProvider3.sol";
+import { IERC20, LiquidityProvider3 } from "src/LiquidityProvider3.sol";
 import { Config } from "scripts/Config.sol";
 
 contract ConfigUtils is Script, Config
@@ -53,19 +53,6 @@ contract ConfigUtils is Script, Config
 		}
 
 		revert(string.concat("Token ", name, " not found"));
-	}
-
-	function pool(string memory name) internal view returns (IUniswapV3Pool)
-	{
-		Contract_[] storage pools = _chain().pools;
-		uint256 len = pools.length;
-		for (uint256 i = 0; i < len; i++) {
-			if (Strings.equal(pools[i].name, name)) {
-				return IUniswapV3Pool(pools[i].addr);
-			}
-		}
-
-		revert(string.concat("Pool ", name, " not found"));
 	}
 
 	function lp(string memory name) internal view returns (LiquidityProvider3)
@@ -135,5 +122,24 @@ contract ConfigUtils is Script, Config
 		);
 
 		return lpAddr;
+	}
+
+	function _pool(
+		address token0,
+		address token1,
+		uint24 fee
+	) internal view returns (address)
+	{
+		bytes32 init_hash = 0xe34f199b19b2b4f47f68442619d555527d244f78a3297ea89325f843f87b8b54;
+		bytes32 hash = token0 < token1 ?
+			keccak256(abi.encode(token0, token1, fee)) :
+			keccak256(abi.encode(token1, token0, fee));
+
+		return address(uint160(uint256(keccak256(abi.encodePacked(
+			hex"ff",
+			_chain().factory,
+			hash,
+			init_hash
+		)))));
 	}
 }

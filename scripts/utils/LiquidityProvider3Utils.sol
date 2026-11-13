@@ -9,14 +9,18 @@ contract LiquidityProvider3Utils is Script, ConfigUtils
 {
 	function deployLp3(
 		uint256 admin,
-		string memory poolName
+		string memory token0Name,
+		string memory token1Name,
+		uint24 fee
 	) internal returns (LiquidityProvider3)
 	{
 		address recipient = account("RECIPIENT");
-		address pool_ = address(pool(poolName));
+		address token0 = address(token(token0Name));
+		address token1 = address(token(token1Name));
+		address pool = _pool(token0, token1, fee);
 
 		vm.broadcast(admin);
-		return new LiquidityProvider3(pool_, recipient);
+		return new LiquidityProvider3(pool, recipient);
 	}
 
 	function withdraw3(

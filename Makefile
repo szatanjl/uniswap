@@ -57,7 +57,7 @@ test:
 
 lint:
 	$(FORGE) build $(FORGE_BUILD_FLAGS) --sizes \
-		./contracts/src/LiquidityProvider3.sol ./contracts/src/Swap3.sol
+		./contracts/src/LiquidityProvider3.sol
 	$(FORGE) lint $(FORGE_LINT_FLAGS)
 	$(CARGO) clippy --all-targets $(CARGO_LINT_FLAGS)
 	$(SHELLCHECK) $(SHELLCHECK_FLAGS) ./docker/bin/* ./docker/ssh/*
