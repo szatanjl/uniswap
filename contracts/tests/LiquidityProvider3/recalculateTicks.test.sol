@@ -181,7 +181,7 @@ contract TestLiquidityProvider3 is LP3Test
 
 		vm.prank(ADMIN);
 		vm.assumeNoRevert();
-		LP.configure(1, range, threshold);
+		LP.configureMint(range, threshold);
 		LP.recalculateTicks();
 
 		int24 tick = TickMath.getTickAtSqrtRatio(price);

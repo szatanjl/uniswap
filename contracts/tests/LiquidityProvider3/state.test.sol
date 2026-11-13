@@ -29,7 +29,7 @@ contract TestLiquidityProvider3 is LP3Test
 		}
 		{
 			vm.prank(ADMIN);
-			LP.configure(1, type(uint64).max, type(uint64).max);
+			LP.configureMint(type(uint64).max, type(uint64).max);
 			LP.burn(type(uint256).max);
 			LP.recalculateTicks();
 			LP.mint();

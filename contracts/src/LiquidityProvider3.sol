@@ -79,7 +79,9 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 		bool burn, bool swap, bool transfer
 	);
 
-	event LP_Configure(uint64 swapRange, uint64 mintRange, uint64 mintThreshold);
+	event LP_ConfigureSwap(uint64 range);
+	event LP_ConfigureMint(uint64 range, uint64 threshold);
+
 	event LP_Reallocate();
 	event LP_Collect();
 
@@ -331,30 +333,38 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 	}
 
 
-	function configure(
-		uint64 swapRange,
-		uint64 mintRange,
-		uint64 mintThreshold
+	function configureSwap(uint64 swapRange) public nonReentrant
+	{
+		require(msg.sender == ADMIN, "LP_CA");
+
+		SWAP_RANGE = LP3Math.sqrtRatio(swapRange);
+		require(SWAP_RANGE > (1 << 96), "LP_CS");
+
+		emit LP_ConfigureSwap(swapRange);
+	}
+
+	function configureMint(
+		uint64 range,
+		uint64 threshold
 	) public nonReentrant
 	{
 		require(msg.sender == ADMIN, "LP_CA");
-		require(mintRange >= mintThreshold, "LP_CR");
+		require(range >= threshold, "LP_CR");
 
-		SWAP_RANGE = LP3Math.sqrtRatio(swapRange);
-		if (mintRange < type(uint64).max && mintThreshold < type(uint64).max) {
-			MINT_RANGE = TickMath.getTickAtSqrtRatio(LP3Math.sqrtRatio(mintRange));
-			MINT_THRESHOLD = TickMath.getTickAtSqrtRatio(LP3Math.sqrtRatio(mintThreshold));
+		if (range < type(uint64).max && threshold < type(uint64).max) {
+			MINT_RANGE = TickMath.getTickAtSqrtRatio(LP3Math.sqrtRatio(range));
+			MINT_THRESHOLD = TickMath.getTickAtSqrtRatio(LP3Math.sqrtRatio(threshold));
 		} else {
 			MINT_RANGE = TickMath.MAX_TICK * 2 + 1;
 			MINT_THRESHOLD = TickMath.MAX_TICK * 2 + 1;
 		}
 
-		require(SWAP_RANGE > (1 << 96), "LP_CS");
 		require(MINT_RANGE >= MINT_THRESHOLD, "LP_CR");
 		require(MINT_THRESHOLD > 1, "LP_CT");
 
-		emit LP_Configure(swapRange, mintRange, mintThreshold);
+		emit LP_ConfigureMint(range, threshold);
 	}
+
 
 	function shouldReallocate() public view returns (bool)
 	{

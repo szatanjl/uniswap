@@ -30,9 +30,9 @@ contract ServeScript is Script, ConfigUtils, SwapUtils, TransferUtils, Liquidity
 		require(weth.transfer(address(lpUsdt), 10 ether));
 
 		vm.broadcast(admin);
-		lpUsdc.configure(type(uint64).max, 150000, 100000);
+		lpUsdc.configureSwap(type(uint64).max);
 		vm.broadcast(admin);
-		lpUsdt.configure(type(uint64).max, 150000, 100000);
+		lpUsdt.configureSwap(type(uint64).max);
 
 		if (address(lpUsdc.TOKEN0()) != address(weth)) {
 			vm.broadcast(recipient);
@@ -51,9 +51,9 @@ contract ServeScript is Script, ConfigUtils, SwapUtils, TransferUtils, Liquidity
 		}
 
 		vm.broadcast(admin);
-		lpUsdc.configure(500, 150000, 100000);
+		lpUsdt.configureSwap(500);
 		vm.broadcast(admin);
-		lpUsdt.configure(500, 150000, 100000);
+		lpUsdt.configureSwap(500);
 
 		transfer(recipient, "ADMIN", 1e10, "USDC");
 		transfer(recipient, "ADMIN", 1e10, "USDT");

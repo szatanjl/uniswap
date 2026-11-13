@@ -8,7 +8,9 @@ contract TestLiquidityProvider3 is LP3Test
 	function test_configure() public
 	{
 		vm.prank(ADMIN);
-		LP.configure(500, 150000, 100000);
+		LP.configureSwap(500);
+		vm.prank(ADMIN);
+		LP.configureMint(150000, 100000);
 
 		assertEq(LP.SWAP_RANGE(), 79247967079631601766367806747);
 		assertEq(LP.MINT_RANGE(), 1397);
@@ -16,7 +18,9 @@ contract TestLiquidityProvider3 is LP3Test
 
 		uint64 max = type(uint64).max - 1;
 		vm.prank(ADMIN);
-		LP.configure(max, max, max);
+		LP.configureSwap(max);
+		vm.prank(ADMIN);
+		LP.configureMint(max, max);
 
 		assertEq(LP.SWAP_RANGE(), 340282366920947686816964718008867159);
 		assertEq(LP.MINT_RANGE(), 305474);
@@ -24,7 +28,9 @@ contract TestLiquidityProvider3 is LP3Test
 
 		max = type(uint64).max;
 		vm.prank(ADMIN);
-		LP.configure(max, max, max);
+		LP.configureSwap(max);
+		vm.prank(ADMIN);
+		LP.configureMint(max, max);
 
 		assertEq(LP.SWAP_RANGE(), 340282366920947686826188090045721685);
 		assertEq(LP.MINT_RANGE(), TickMath.MAX_TICK * 2 + 1);
@@ -42,7 +48,9 @@ contract TestLiquidityProvider3 is LP3Test
 		vm.assume(mintThreshold > 200);
 
 		vm.prank(ADMIN);
-		LP.configure(swapRange, mintRange, mintThreshold);
+		LP.configureSwap(swapRange);
+		vm.prank(ADMIN);
+		LP.configureMint(mintRange, mintThreshold);
 
 		uint160 swapRange0 = LP.SWAP_RANGE();
 		int24 mintRange0 = LP.MINT_RANGE();
@@ -59,7 +67,9 @@ contract TestLiquidityProvider3 is LP3Test
 		}
 
 		vm.prank(ADMIN);
-		LP.configure(swapRange, mintRange, mintThreshold);
+		LP.configureSwap(swapRange);
+		vm.prank(ADMIN);
+		LP.configureMint(mintRange, mintThreshold);
 
 		uint160 swapRange1 = LP.SWAP_RANGE();
 		int24 mintRange1 = LP.MINT_RANGE();
@@ -70,47 +80,57 @@ contract TestLiquidityProvider3 is LP3Test
 		assertGe(mintThreshold1, mintThreshold0);
 	}
 
-	function testRevert_configure_swap() public
+	function testRevert_configureSwap() public
 	{
 		vm.prank(ADMIN);
 		vm.expectRevert("LP_CS");
-		LP.configure(0, 201, 201);
+		LP.configureSwap(0);
 	}
 
-	function testFuzzRevert_configure_permissions(
+	function testFuzzRevert_configureSwap_permissions(
 		address caller
 	) public
 	{
 		vm.assume(caller != ADMIN);
 
 		vm.expectRevert("LP_CA");
-		LP.configure(1, 201, 201);
+		LP.configureSwap(1);
 	}
 
-	function testFuzzRevert_configure_range(
-		uint64 mintRange,
-		uint64 mintThreshold
+	function testFuzzRevert_configureMint_permissions(
+		address caller
 	) public
 	{
-		vm.assume(mintRange < mintThreshold);
-		vm.assume(mintThreshold > 200);
+		vm.assume(caller != ADMIN);
+
+		vm.expectRevert("LP_CA");
+		LP.configureMint(201, 201);
+	}
+
+	function testFuzzRevert_configureMint_range(
+		uint64 range,
+		uint64 threshold
+	) public
+	{
+		vm.assume(range < threshold);
+		vm.assume(threshold > 200);
 
 		vm.prank(ADMIN);
 		vm.expectRevert("LP_CR");
-		LP.configure(1, mintRange, mintThreshold);
+		LP.configureMint(range, threshold);
 	}
 
-	function testFuzzRevert_configure_threshold(
-		uint64 mintRange,
-		uint64 mintThreshold
+	function testFuzzRevert_configureMint_threshold(
+		uint64 range,
+		uint64 threshold
 	) public
 	{
-		vm.assume(mintRange >= mintThreshold);
-		vm.assume(mintRange < type(uint64).max);
-		vm.assume(mintThreshold <= 200);
+		vm.assume(range >= threshold);
+		vm.assume(range < type(uint64).max);
+		vm.assume(threshold <= 200);
 
 		vm.prank(ADMIN);
 		vm.expectRevert("LP_CT");
-		LP.configure(1, mintRange, mintThreshold);
+		LP.configureMint(range, threshold);
 	}
 }
