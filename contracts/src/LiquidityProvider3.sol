@@ -377,10 +377,7 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 	{
 		require(msg.sender == ADMIN, "LP_RA");
 
-		(,uint256 all0, uint256 all1,,,,,,,) = state();
-		uint256 max = type(uint128).max / 1024;
-		require(all0 < max && all1 < max, "LP_RS");
-
+		_overflow();
 		_burn(type(uint256).max);
 		_swap();
 		_recalculateTicks();
@@ -393,10 +390,7 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 	{
 		require(msg.sender == ADMIN, "LP_COL");
 
-		(,uint256 all0, uint256 all1,,,,,,,) = state();
-		uint256 max = type(uint128).max / 1024;
-		require(all0 < max && all1 < max, "LP_COS");
-
+		_overflow();
 		_burn(0);
 		_mint();
 
@@ -417,6 +411,13 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 				m_range.upper
 			))
 		);
+	}
+
+	function _overflow() internal view virtual
+	{
+		uint256 max = type(uint128).max / 1024;
+		(,uint256 all0, uint256 all1,,,,,,,) = state();
+		require(all0 < max && all1 < max, "LP_OV");
 	}
 
 	function _burn(uint256 liquidity) internal

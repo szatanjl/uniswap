@@ -30,7 +30,7 @@ SLITHER = slither
 SLITHER_FLAGS = --filter-paths lib/
 SLITHER_EXCLUDE_SRC = assembly,divide-before-multiply,incorrect-exp,naming-convention,solc-version,too-many-digits,unused-return
 SLITHER_EXCLUDE_SCRIPTS = $(SLITHER_EXCLUDE_SRC),calls-loop,dead-code
-SLITHER_EXCLUDE_TESTS = $(SLITHER_EXCLUDE_SRC),calls-loop,cyclomatic-complexity,function-init-state,reentrancy-benign,reentrancy-no-eth
+SLITHER_EXCLUDE_TESTS = $(SLITHER_EXCLUDE_SCRIPTS),cyclomatic-complexity,function-init-state,reentrancy-benign,reentrancy-no-eth
 
 
 all:

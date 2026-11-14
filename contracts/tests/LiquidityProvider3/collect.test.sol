@@ -13,8 +13,6 @@ contract TestLiquidityProvider3 is LP3Test
 		uint256 amount1_
 	) public
 	{
-		vm.skip(true);
-
 		_setUp(price, amount0, amount1);
 
 		vm.prank(ADMIN);

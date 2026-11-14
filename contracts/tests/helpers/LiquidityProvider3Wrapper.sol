@@ -52,4 +52,8 @@ contract LiquidityProvider3Wrapper is LiquidityProvider3
 	{
 		_mint();
 	}
+
+	function _overflow() internal view override
+	{
+	}
 }
