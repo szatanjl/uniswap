@@ -9,6 +9,11 @@ contract LiquidityProvider3Wrapper is LiquidityProvider3
 		LiquidityProvider3(pool, recipient)
 	{}
 
+	function ratelimitLength() public view returns (uint256)
+	{
+		return m_ratelimit.length;
+	}
+
 	function balance() public view returns (uint256, uint256)
 	{
 		uint256 amount0 = TOKEN0.balanceOf(address(this));

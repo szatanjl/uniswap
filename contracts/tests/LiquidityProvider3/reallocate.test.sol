@@ -178,4 +178,48 @@ contract TestLiquidityProvider3 is LP3Test
 		vm.expectRevert("LP_RA");
 		LP.reallocate();
 	}
+
+	function test_reallocate_ratelimit() public
+	{
+		LiquidityProvider3.Ratelimit[] memory ratelimit = new LiquidityProvider3.Ratelimit[](2);
+		ratelimit[0] = LiquidityProvider3.Ratelimit({ range: 2 minutes, count: 3 });
+		ratelimit[1] = LiquidityProvider3.Ratelimit({ range: 1 minutes, count: 2 });
+		vm.prank(ADMIN);
+		LP.configureRatelimit(ratelimit);
+
+		vm.prank(ADMIN);
+		LP.reallocate();
+		vm.prank(ADMIN);
+		LP.reallocate();
+
+		vm.prank(ADMIN);
+		vm.expectRevert(abi.encodeWithSelector(
+			LiquidityProvider3.LP_RL.selector,
+			1 minutes, 2
+		));
+		LP.reallocate();
+
+		skip(59 seconds);
+		vm.prank(ADMIN);
+		vm.expectRevert(abi.encodeWithSelector(
+			LiquidityProvider3.LP_RL.selector,
+			1 minutes, 2
+		));
+		LP.reallocate();
+
+		skip(1 seconds);
+		vm.prank(ADMIN);
+		LP.reallocate();
+
+		vm.prank(ADMIN);
+		vm.expectRevert(abi.encodeWithSelector(
+			LiquidityProvider3.LP_RL.selector,
+			2 minutes, 3
+		));
+		LP.reallocate();
+
+		skip(1 minutes);
+		vm.prank(ADMIN);
+		LP.reallocate();
+	}
 }

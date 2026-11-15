@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.36;
 
-import { LP3Test, TickMath } from "./LP3Test.sol";
+import { LP3Test, LiquidityProvider3, TickMath } from "./LP3Test.sol";
 
 contract TestLiquidityProvider3 is LP3Test
 {
@@ -132,5 +132,36 @@ contract TestLiquidityProvider3 is LP3Test
 		vm.prank(ADMIN);
 		vm.expectRevert("LP_CT");
 		LP.configureMint(range, threshold);
+	}
+
+	function test_configureRatelimit() public
+	{
+		LiquidityProvider3.Ratelimit[] memory ratelimit = new LiquidityProvider3.Ratelimit[](2);
+		ratelimit[0] = LiquidityProvider3.Ratelimit({ range: 2 minutes, count: 4 });
+		ratelimit[1] = LiquidityProvider3.Ratelimit({ range: 1 minutes, count: 3 });
+
+		vm.prank(ADMIN);
+		LP.configureRatelimit(ratelimit);
+	}
+
+	function testRevert_configureRatelimit() public
+	{
+		LiquidityProvider3.Ratelimit[] memory ratelimit = new LiquidityProvider3.Ratelimit[](2);
+		ratelimit[0] = LiquidityProvider3.Ratelimit({ range: 1 minutes, count: 3 });
+		ratelimit[1] = LiquidityProvider3.Ratelimit({ range: 2 minutes, count: 4 });
+
+		vm.prank(ADMIN);
+		vm.expectRevert("LP_CL");
+		LP.configureRatelimit(ratelimit);
+	}
+
+	function testFuzzRevert_configureRatelimit_permissions(
+		address caller
+	) public
+	{
+		vm.assume(caller != ADMIN);
+
+		vm.expectRevert("LP_CA");
+		LP.configureRatelimit(new LiquidityProvider3.Ratelimit[](0));
 	}
 }

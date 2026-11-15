@@ -38,7 +38,17 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 	Ticks public m_range;
 	Ticks public m_threshold;
 
+	struct Ratelimit {
+		uint256 range;
+		uint256 count;
+	}
+	Ratelimit[] public m_ratelimit;
+	uint256[] public m_timestamps;
+
 	/// forge-lint: disable-end(mixed-case-variable)
+
+	// Ratelimit: reallocates limit reached
+	error LP_RL(uint256 range, uint256 count);
 
 	// Burn: tokensOwed overflowed - uniswap bug
 	error LP_BA(
@@ -81,6 +91,7 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 
 	event LP_ConfigureSwap(uint64 range);
 	event LP_ConfigureMint(uint64 range, uint64 threshold);
+	event LP_ConfigureRatelimit(Ratelimit[] ratelimit);
 
 	event LP_Reallocate();
 	event LP_Collect();
@@ -130,6 +141,10 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 		TOKEN1 = IERC20(_pool.token1());
 
 		_recalculateTicks();
+
+		m_ratelimit.push(Ratelimit({ range: 365 days, count: 400 }));
+		m_ratelimit.push(Ratelimit({ range:  30 days, count:  60 }));
+		m_ratelimit.push(Ratelimit({ range:   1 days, count:  10 }));
 	}
 
 	function state() public view returns (
@@ -365,6 +380,28 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 		emit LP_ConfigureMint(range, threshold);
 	}
 
+	function configureRatelimit(
+		Ratelimit[] calldata ratelimit
+	) public nonReentrant
+	{
+		require(msg.sender == ADMIN, "LP_CA");
+
+		for (uint256 i = 1; i < ratelimit.length; i++) {
+			require(
+				ratelimit[i].range < ratelimit[i - 1].range &&
+				ratelimit[i].count < ratelimit[i - 1].count,
+				"LP_CL"
+			);
+		}
+
+		delete m_ratelimit;
+		for (uint256 i = 0; i < ratelimit.length; i++) {
+			m_ratelimit.push(ratelimit[i]);
+		}
+
+		emit LP_ConfigureRatelimit(ratelimit);
+	}
+
 
 	function shouldReallocate() public view returns (bool)
 	{
@@ -378,6 +415,7 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 		require(msg.sender == ADMIN, "LP_RA");
 
 		_overflow();
+		_ratelimit();
 		_burn(type(uint256).max);
 		_swap();
 		_recalculateTicks();
@@ -418,6 +456,39 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 		uint256 max = type(uint128).max / 1024;
 		(,uint256 all0, uint256 all1,,,,,,,) = state();
 		require(all0 < max && all1 < max, "LP_OV");
+	}
+
+	function _ratelimit() private
+	{
+		// slither-disable-start timestamp
+		/// forge-lint: disable-start(block-timestamp)
+		for (uint256 i = 0; i < m_timestamps.length;) {
+			if (block.timestamp >= m_timestamps[i] + m_ratelimit[0].range) {
+				m_timestamps[i] = m_timestamps[m_timestamps.length - 1];
+				m_timestamps.pop();
+			} else {
+				i++;
+			}
+		}
+
+		uint256 rlen = m_ratelimit.length;
+		uint256 tlen = m_timestamps.length;
+		for (uint256 i = 0; i < rlen; i++) {
+			uint256 count = 0;
+			for (uint256 j = 0; j < tlen; j++) {
+				if (block.timestamp < m_timestamps[j] + m_ratelimit[i].range) {
+					count++;
+				}
+			}
+			require(
+				count < m_ratelimit[i].count,
+				LP_RL(m_ratelimit[i].range, m_ratelimit[i].count)
+			);
+		}
+		/// forge-lint: disable-end(block-timestamp)
+		// slither-disable-end timestamp
+
+		m_timestamps.push(block.timestamp);
 	}
 
 	function _burn(uint256 liquidity) internal
