@@ -93,7 +93,7 @@ contract TestLiquidityProvider3 is LP3Test
 	{
 		vm.assume(caller != ADMIN);
 
-		vm.expectRevert("LP_CA");
+		vm.expectRevert("LPS_A");
 		LP.configureSwap(1);
 	}
 
@@ -101,9 +101,9 @@ contract TestLiquidityProvider3 is LP3Test
 		address caller
 	) public
 	{
-		vm.assume(caller != ADMIN);
+		vm.assume(caller != ADMIN && caller != OPERATOR);
 
-		vm.expectRevert("LP_CA");
+		vm.expectRevert("LPS_O");
 		LP.configureMint(201, 201);
 	}
 
@@ -161,7 +161,7 @@ contract TestLiquidityProvider3 is LP3Test
 	{
 		vm.assume(caller != ADMIN);
 
-		vm.expectRevert("LP_CA");
+		vm.expectRevert("LPS_A");
 		LP.configureRatelimit(new LiquidityProvider3.Ratelimit[](0));
 	}
 }

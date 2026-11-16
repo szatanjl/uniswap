@@ -15,7 +15,7 @@ contract TestLiquidityProvider3 is LP3Test
 	{
 		_setUp(price, amount0, amount1);
 
-		vm.prank(ADMIN);
+		vm.prank(OPERATOR);
 		LP.collect();
 
 		vm.expectRevert();
@@ -26,7 +26,7 @@ contract TestLiquidityProvider3 is LP3Test
 		vm.assume(POOL.liquidity(lower) < POOL.maxLiquidityPerTick());
 		vm.assume(POOL.liquidity(upper) < POOL.maxLiquidityPerTick());
 
-		vm.prank(ADMIN);
+		vm.prank(OPERATOR);
 		LP.collect();
 
 		vm.expectRevert();
@@ -35,7 +35,7 @@ contract TestLiquidityProvider3 is LP3Test
 		vm.assumeNoRevert();
 		POOL.transfer(address(LP), amount0_, amount1_);
 
-		vm.prank(ADMIN);
+		vm.prank(OPERATOR);
 		LP.collect();
 
 		vm.expectRevert();
@@ -55,7 +55,7 @@ contract TestLiquidityProvider3 is LP3Test
 				upper
 			));
 		}
-		vm.prank(ADMIN);
+		vm.prank(OPERATOR);
 		LP.collect();
 
 		vm.expectRevert();
@@ -75,7 +75,7 @@ contract TestLiquidityProvider3 is LP3Test
 				upper
 			));
 		}
-		vm.prank(ADMIN);
+		vm.prank(OPERATOR);
 		LP.collect();
 
 		vm.expectRevert();
@@ -92,10 +92,10 @@ contract TestLiquidityProvider3 is LP3Test
 
 	function testFuzzRevert_collect(address caller) public
 	{
-		vm.assume(caller != ADMIN);
+		vm.assume(caller != ADMIN && caller != OPERATOR);
 
 		vm.prank(caller);
-		vm.expectRevert("LP_COL");
+		vm.expectRevert("LPS_O");
 		LP.collect();
 	}
 }

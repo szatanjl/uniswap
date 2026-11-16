@@ -11,8 +11,8 @@ import { Pool3 } from "tests/helpers/Pool3.sol";
 
 contract LP3Test is Test
 {
-	address immutable RECIPIENT = vm.addr(1);
-	address immutable ADMIN = vm.addr(2);
+	address immutable ADMIN = vm.addr(1);
+	address immutable OPERATOR = vm.addr(2);
 	address immutable FACTORY = deployCode("Pool3Factory.sol");
 
 	uint256 constant RANDOM_MINTS = 100;
@@ -27,13 +27,13 @@ contract LP3Test is Test
 	{
 		_setUp(1 << 96, 10);
 
-		vm.label(RECIPIENT, "RECIPIENT");
 		vm.label(ADMIN, "ADMIN");
+		vm.label(OPERATOR, "OPERATOR");
 
 		targetContract(address(POOL));
 		targetContract(address(LP));
-		targetSender(RECIPIENT);
 		targetSender(ADMIN);
+		targetSender(OPERATOR);
 	}
 
 	function _setUp(uint160 price, int24 spacing) internal
@@ -52,7 +52,9 @@ contract LP3Test is Test
 
 		address pool_ = address(POOL.POOL());
 		vm.prank(ADMIN);
-		LP = new LiquidityProvider3Wrapper(pool_, RECIPIENT);
+		LP = new LiquidityProvider3Wrapper(pool_);
+		vm.prank(ADMIN);
+		LP.configureOperator(OPERATOR);
 
 		vm.label(address(POOL), "POOL");
 		vm.label(address(LP), "LP");

@@ -13,7 +13,7 @@ contract TestLiquidityProvider3 is LP3Test
 	{
 		_setUp(price, amount0, amount1);
 
-		vm.prank(ADMIN);
+		vm.prank(OPERATOR);
 		LP.kill(type(uint256).max);
 
 		(uint256 amount0_, uint256 amount1_) = LP.balance();
@@ -22,6 +22,9 @@ contract TestLiquidityProvider3 is LP3Test
 		assertEq(LP.liquidity(), 0);
 
 		_runSwaps();
+		vm.prank(OPERATOR);
+		vm.expectRevert("LPS_O");
+		LP.kill(type(uint256).max);
 		vm.prank(ADMIN);
 		LP.kill(type(uint256).max);
 
@@ -40,7 +43,7 @@ contract TestLiquidityProvider3 is LP3Test
 		_setUp(price, amount0, amount1);
 		LP.mint();
 
-		vm.prank(ADMIN);
+		vm.prank(OPERATOR);
 		LP.kill(type(uint256).max);
 
 		(uint256 amount0_, uint256 amount1_) = LP.balance();
@@ -71,7 +74,7 @@ contract TestLiquidityProvider3 is LP3Test
 		(uint160 lower,) = LP.m_prices();
 		vm.assume(POOL.price() < lower);
 
-		vm.prank(ADMIN);
+		vm.prank(OPERATOR);
 		try LP.kill(type(uint256).max) {
 		} catch (bytes memory err) {
 			/// forge-lint: disable-next-line(unsafe-typecast)
@@ -107,7 +110,7 @@ contract TestLiquidityProvider3 is LP3Test
 		(,uint160 upper) = LP.m_prices();
 		vm.assume(POOL.price() > upper);
 
-		vm.prank(ADMIN);
+		vm.prank(OPERATOR);
 		try LP.kill(type(uint256).max) {
 		} catch (bytes memory err) {
 			/// forge-lint: disable-next-line(unsafe-typecast)
@@ -123,10 +126,10 @@ contract TestLiquidityProvider3 is LP3Test
 
 	function testFuzzRevert_kill(address caller) public
 	{
-		vm.assume(caller != ADMIN);
+		vm.assume(caller != ADMIN && caller != OPERATOR);
 
 		vm.prank(caller);
-		vm.expectRevert("LP_KA");
+		vm.expectRevert("LPS_O");
 		LP.kill(type(uint256).max);
 	}
 
@@ -143,7 +146,7 @@ contract TestLiquidityProvider3 is LP3Test
 			LP.mint();
 		}
 
-		vm.prank(ADMIN);
+		vm.prank(OPERATOR);
 		bool result = LP.kill0(type(uint256).max);
 
 		(uint256 amount0_, uint256 amount1_) = LP.balance();
@@ -159,10 +162,10 @@ contract TestLiquidityProvider3 is LP3Test
 
 	function testFuzzRevert_kill0(address caller) public
 	{
-		vm.assume(caller != ADMIN);
+		vm.assume(caller != ADMIN && caller != OPERATOR);
 
 		vm.prank(caller);
-		vm.expectRevert("LP_K0");
+		vm.expectRevert("LPS_O");
 		LP.kill0(type(uint256).max);
 	}
 
@@ -179,7 +182,7 @@ contract TestLiquidityProvider3 is LP3Test
 			LP.mint();
 		}
 
-		vm.prank(ADMIN);
+		vm.prank(OPERATOR);
 		bool result = LP.kill1(type(uint256).max);
 
 		(uint256 amount0_, uint256 amount1_) = LP.balance();
@@ -195,10 +198,10 @@ contract TestLiquidityProvider3 is LP3Test
 
 	function testFuzzRevert_kill1(address caller) public
 	{
-		vm.assume(caller != ADMIN);
+		vm.assume(caller != ADMIN && caller != OPERATOR);
 
 		vm.prank(caller);
-		vm.expectRevert("LP_K1");
+		vm.expectRevert("LPS_O");
 		LP.kill1(type(uint256).max);
 	}
 }

@@ -68,7 +68,7 @@ contract TestLiquidityProvider3 is LP3Test
 		LP.mint();
 		(uint256 amount0Before, uint256 amount1Before) = LP.balance();
 
-		vm.prank(RECIPIENT);
+		vm.prank(ADMIN);
 		LP.withdraw0(withdraw);
 
 		vm.expectRevert();
@@ -84,7 +84,7 @@ contract TestLiquidityProvider3 is LP3Test
 			}
 
 			(uint256 amount0Recipient, uint256 amount1Recipient) =
-				POOL.balanceOf(RECIPIENT);
+				POOL.balanceOf(ADMIN);
 			assertLe(amount0Recipient, withdraw);
 			assertEq(amount1Recipient, 0);
 
@@ -126,10 +126,10 @@ contract TestLiquidityProvider3 is LP3Test
 
 	function testFuzzRevert_withdraw0(address caller) public
 	{
-		vm.assume(caller != RECIPIENT);
+		vm.assume(caller != ADMIN);
 
 		vm.prank(caller);
-		vm.expectRevert("LP_W0");
+		vm.expectRevert("LPS_A");
 		LP.withdraw0(10);
 	}
 
@@ -147,7 +147,7 @@ contract TestLiquidityProvider3 is LP3Test
 		LP.mint();
 		(uint256 amount0Before, uint256 amount1Before) = LP.balance();
 
-		vm.prank(RECIPIENT);
+		vm.prank(ADMIN);
 		LP.withdraw1(withdraw);
 
 		vm.expectRevert();
@@ -163,7 +163,7 @@ contract TestLiquidityProvider3 is LP3Test
 			}
 
 			(uint256 amount0Recipient, uint256 amount1Recipient) =
-				POOL.balanceOf(RECIPIENT);
+				POOL.balanceOf(ADMIN);
 			assertEq(amount0Recipient, 0);
 			assertLe(amount1Recipient, withdraw);
 
@@ -205,10 +205,10 @@ contract TestLiquidityProvider3 is LP3Test
 
 	function testFuzzRevert_withdraw1(address caller) public
 	{
-		vm.assume(caller != RECIPIENT);
+		vm.assume(caller != ADMIN);
 
 		vm.prank(caller);
-		vm.expectRevert("LP_W1");
+		vm.expectRevert("LPS_A");
 		LP.withdraw1(25000);
 	}
 }

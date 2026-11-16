@@ -5,9 +5,9 @@ import { LiquidityProvider3 } from "src/LiquidityProvider3.sol";
 
 contract LiquidityProvider3Wrapper is LiquidityProvider3
 {
-	constructor(address pool, address recipient)
-		LiquidityProvider3(pool, recipient)
-	{}
+	constructor(address pool) LiquidityProvider3(pool)
+	{
+	}
 
 	function ratelimitLength() public view returns (uint256)
 	{

@@ -37,9 +37,9 @@ contract TestLiquidityProvider3 is LP3Test
 			assertApproxEqRel(allNorm_, allNorm, 1e10);
 		}
 		{
-			vm.prank(RECIPIENT);
+			vm.prank(ADMIN);
 			LP.withdrawAll0();
-			vm.prank(RECIPIENT);
+			vm.prank(ADMIN);
 			LP.withdrawAll1();
 			(
 				uint256 allNorm_, uint256 all0_, uint256 all1_,

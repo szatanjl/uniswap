@@ -14,17 +14,16 @@ contract LiquidityProvider3Utils is Script, ConfigUtils
 		uint24 fee
 	) internal returns (LiquidityProvider3)
 	{
-		address recipient = account("RECIPIENT");
 		address token0 = address(token(token0Name));
 		address token1 = address(token(token1Name));
 		address pool = _pool(token0, token1, fee);
 
 		vm.broadcast(admin);
-		return new LiquidityProvider3(pool, recipient);
+		return new LiquidityProvider3(pool);
 	}
 
 	function withdraw3(
-		uint256 recipient,
+		uint256 admin,
 		string memory lpName,
 		uint256 amount,
 		string memory tokenName
@@ -34,10 +33,10 @@ contract LiquidityProvider3Utils is Script, ConfigUtils
 		address token_ = address(token(tokenName));
 
 		if (token_ == address(lp_.TOKEN0())) {
-			vm.broadcast(recipient);
+			vm.broadcast(admin);
 			require(lp_.withdraw0(amount), "Withdraw failed");
 		} else if (token_ == address(lp_.TOKEN1())) {
-			vm.broadcast(recipient);
+			vm.broadcast(admin);
 			require(lp_.withdraw1(amount), "Withdraw failed");
 		} else {
 			revert("Invalid token");

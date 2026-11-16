@@ -12,8 +12,8 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 {
 	using SafeERC20 for IERC20;
 
-	address public immutable RECIPIENT;
-	address public immutable ADMIN;
+	address public immutable ADMIN = msg.sender;
+	address public OPERATOR = address(0);
 
 	IUniswapV3Pool public immutable POOL;
 	IERC20 public immutable TOKEN0;
@@ -89,6 +89,8 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 		bool burn, bool swap, bool transfer
 	);
 
+	// slither-disable-next-line unindexed-event-address
+	event LP_ConfigureOperator(address operator);
 	event LP_ConfigureSwap(uint64 range);
 	event LP_ConfigureMint(uint64 range, uint64 threshold);
 	event LP_ConfigureRatelimit(Ratelimit[] ratelimit);
@@ -110,22 +112,31 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 	);
 	event LP_Mint(uint256 amount0, uint256 amount1, uint128 liquidity);
 
-	constructor(address pool, address recipient)
+	modifier admin()
 	{
-		require(pool != address(0));
-		require(recipient != address(0));
-		require(pool != recipient);
+		require(msg.sender != address(0), "LPS_A");
+		require(msg.sender == ADMIN, "LPS_A");
+		_;
+	}
 
-		address admin = msg.sender;
-		require(admin != address(0));
-		require(admin != pool);
-		require(admin != recipient);
+	modifier operator()
+	{
+		require(msg.sender != address(0), "LPS_O");
+		require(msg.sender == ADMIN || msg.sender == OPERATOR, "LPS_O");
+		_;
+	}
 
-		IUniswapV3Pool _pool = IUniswapV3Pool(pool);
+	constructor(address pool_)
+	{
+		require(msg.sender != address(0));
+		require(pool_ != address(0));
+		require(pool_ != msg.sender);
 
-		int24 spacing = _pool.tickSpacing();
-		uint24 fee = _pool.fee();
-		uint128 max = _pool.maxLiquidityPerTick();
+		IUniswapV3Pool pool = IUniswapV3Pool(pool_);
+
+		int24 spacing = pool.tickSpacing();
+		uint24 fee = pool.fee();
+		uint128 max = pool.maxLiquidityPerTick();
 		require(
 			(spacing == 1 && fee == 100 && max == 191757530477355301479181766273477) ||
 			(spacing == 10 && fee == 500 && max == 1917569901783203986719870431555990) ||
@@ -133,12 +144,9 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 			(spacing == 200 && fee == 10000 && max == 38350317471085141830651933667504588)
 		);
 
-		RECIPIENT = recipient;
-		ADMIN = admin;
-
-		POOL = _pool;
-		TOKEN0 = IERC20(_pool.token0());
-		TOKEN1 = IERC20(_pool.token1());
+		POOL = pool;
+		TOKEN0 = IERC20(pool.token0());
+		TOKEN1 = IERC20(pool.token1());
 
 		_recalculateTicks();
 
@@ -186,19 +194,18 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 	}
 
 
-	function kill(uint256 liquidity) public nonReentrant
+	function kill(uint256 liquidity) public nonReentrant operator
 	{
-		require(msg.sender == ADMIN, "LP_KA");
-
+		OPERATOR = address(0);
 		_burn(liquidity);
 
 		emit LP_Kill();
 	}
 
-	function kill0(uint256 liquidity) public nonReentrant returns (bool)
+	function kill0(uint256 liquidity)
+		public nonReentrant operator returns (bool)
 	{
-		require(msg.sender == ADMIN, "LP_K0");
-
+		OPERATOR = address(0);
 		_burn(liquidity);
 
 		// Cast is safe because min(uint256, int256.max) fits in int256
@@ -213,10 +220,10 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 		return swap;
 	}
 
-	function kill1(uint256 liquidity) public nonReentrant returns (bool)
+	function kill1(uint256 liquidity)
+		public nonReentrant operator returns (bool)
 	{
-		require(msg.sender == ADMIN, "LP_K1");
-
+		OPERATOR = address(0);
 		_burn(liquidity);
 
 		// Cast is safe because min(uint256, int256.max) fits in int256
@@ -232,10 +239,8 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 	}
 
 
-	function withdrawAll0() public nonReentrant returns (bool)
+	function withdrawAll0() public nonReentrant admin returns (bool)
 	{
-		require(msg.sender == RECIPIENT, "LP_WA0");
-
 		uint256 amount = TOKEN0.balanceOf(address(this));
 		bool transfer = TOKEN0.trySafeTransfer(msg.sender, amount);
 
@@ -243,10 +248,8 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 		return transfer;
 	}
 
-	function withdrawAll1() public nonReentrant returns (bool)
+	function withdrawAll1() public nonReentrant admin returns (bool)
 	{
-		require(msg.sender == RECIPIENT, "LP_WA1");
-
 		uint256 amount = TOKEN1.balanceOf(address(this));
 		bool transfer = TOKEN1.trySafeTransfer(msg.sender, amount);
 
@@ -254,10 +257,9 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 		return transfer;
 	}
 
-	function withdraw0(uint256 amount) public nonReentrant returns (bool)
+	function withdraw0(uint256 amount)
+		public nonReentrant admin returns (bool)
 	{
-		require(msg.sender == RECIPIENT, "LP_W0");
-
 		_burn(0);
 
 		uint256 amount0 = TOKEN0.balanceOf(address(this));
@@ -300,10 +302,9 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 		return transfer_;
 	}
 
-	function withdraw1(uint256 amount) public nonReentrant returns (bool)
+	function withdraw1(uint256 amount)
+		public nonReentrant admin returns (bool)
 	{
-		require(msg.sender == RECIPIENT, "LP_W1");
-
 		_burn(0);
 
 		uint256 amount1 = TOKEN1.balanceOf(address(this));
@@ -348,22 +349,25 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 	}
 
 
-	function configureSwap(uint64 swapRange) public nonReentrant
+	function configureOperator(address operator_) public nonReentrant admin
 	{
-		require(msg.sender == ADMIN, "LP_CA");
+		// slither-disable-next-line missing-zero-check
+		OPERATOR = operator_;
 
+		emit LP_ConfigureOperator(operator_);
+	}
+
+	function configureSwap(uint64 swapRange) public nonReentrant admin
+	{
 		SWAP_RANGE = LP3Math.sqrtRatio(swapRange);
 		require(SWAP_RANGE > (1 << 96), "LP_CS");
 
 		emit LP_ConfigureSwap(swapRange);
 	}
 
-	function configureMint(
-		uint64 range,
-		uint64 threshold
-	) public nonReentrant
+	function configureMint(uint64 range, uint64 threshold)
+		public nonReentrant operator
 	{
-		require(msg.sender == ADMIN, "LP_CA");
 		require(range >= threshold, "LP_CR");
 
 		if (range < type(uint64).max && threshold < type(uint64).max) {
@@ -380,12 +384,9 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 		emit LP_ConfigureMint(range, threshold);
 	}
 
-	function configureRatelimit(
-		Ratelimit[] calldata ratelimit
-	) public nonReentrant
+	function configureRatelimit(Ratelimit[] calldata ratelimit)
+		public nonReentrant admin
 	{
-		require(msg.sender == ADMIN, "LP_CA");
-
 		for (uint256 i = 1; i < ratelimit.length; i++) {
 			require(
 				ratelimit[i].range < ratelimit[i - 1].range &&
@@ -410,10 +411,8 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 	}
 
 	// slither-disable-next-line reentrancy-benign,reentrancy-no-eth
-	function reallocate() public nonReentrant
+	function reallocate() public nonReentrant operator
 	{
-		require(msg.sender == ADMIN, "LP_RA");
-
 		_overflow();
 		_ratelimit();
 		_burn(type(uint256).max);
@@ -424,10 +423,8 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 		emit LP_Reallocate();
 	}
 
-	function collect() public nonReentrant
+	function collect() public nonReentrant operator
 	{
-		require(msg.sender == ADMIN, "LP_COL");
-
 		_overflow();
 		_burn(0);
 		_mint();

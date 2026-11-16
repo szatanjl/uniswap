@@ -64,7 +64,7 @@ contract TestLiquidityProvider3 is LP3Test
 		uint256 amountAs0 = amount0 + LP3Math.as0(amount1, price);
 		uint256 amountAs1 = LP3Math.as1(amount0, price) + amount1;
 
-		vm.prank(ADMIN);
+		vm.prank(OPERATOR);
 		try LP.reallocate() {
 		} catch (bytes memory err) {
 			/// forge-lint: disable-next-line(unsafe-typecast)
@@ -132,7 +132,7 @@ contract TestLiquidityProvider3 is LP3Test
 				LP3Math.as1(amount0B, price_) + amount1B;
 		}
 
-		vm.prank(ADMIN);
+		vm.prank(OPERATOR);
 		try LP.reallocate() {
 		} catch (bytes memory err) {
 			/// forge-lint: disable-next-line(unsafe-typecast)
@@ -172,10 +172,10 @@ contract TestLiquidityProvider3 is LP3Test
 
 	function testFuzzRevert_reallocate(address caller) public
 	{
-		vm.assume(caller != ADMIN);
+		vm.assume(caller != ADMIN && caller != OPERATOR);
 
 		vm.prank(caller);
-		vm.expectRevert("LP_RA");
+		vm.expectRevert("LPS_O");
 		LP.reallocate();
 	}
 
@@ -187,12 +187,12 @@ contract TestLiquidityProvider3 is LP3Test
 		vm.prank(ADMIN);
 		LP.configureRatelimit(ratelimit);
 
-		vm.prank(ADMIN);
+		vm.prank(OPERATOR);
 		LP.reallocate();
-		vm.prank(ADMIN);
+		vm.prank(OPERATOR);
 		LP.reallocate();
 
-		vm.prank(ADMIN);
+		vm.prank(OPERATOR);
 		vm.expectRevert(abi.encodeWithSelector(
 			LiquidityProvider3.LP_RL.selector,
 			1 minutes, 2
@@ -200,7 +200,7 @@ contract TestLiquidityProvider3 is LP3Test
 		LP.reallocate();
 
 		skip(59 seconds);
-		vm.prank(ADMIN);
+		vm.prank(OPERATOR);
 		vm.expectRevert(abi.encodeWithSelector(
 			LiquidityProvider3.LP_RL.selector,
 			1 minutes, 2
@@ -208,10 +208,10 @@ contract TestLiquidityProvider3 is LP3Test
 		LP.reallocate();
 
 		skip(1 seconds);
-		vm.prank(ADMIN);
+		vm.prank(OPERATOR);
 		LP.reallocate();
 
-		vm.prank(ADMIN);
+		vm.prank(OPERATOR);
 		vm.expectRevert(abi.encodeWithSelector(
 			LiquidityProvider3.LP_RL.selector,
 			2 minutes, 3
@@ -219,7 +219,7 @@ contract TestLiquidityProvider3 is LP3Test
 		LP.reallocate();
 
 		skip(1 minutes);
-		vm.prank(ADMIN);
+		vm.prank(OPERATOR);
 		LP.reallocate();
 	}
 }

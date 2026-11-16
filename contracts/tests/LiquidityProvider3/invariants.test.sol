@@ -55,7 +55,6 @@ contract TestLiquidityProvider3 is LP3Test
 
 	function _assertConsts() public view
 	{
-		assertEq(LP.RECIPIENT(), RECIPIENT);
 		assertEq(LP.ADMIN(), ADMIN);
 		assertEq(address(LP.POOL()), address(POOL.POOL()));
 		assertEq(address(LP.TOKEN0()), address(POOL.TOKEN0()));
