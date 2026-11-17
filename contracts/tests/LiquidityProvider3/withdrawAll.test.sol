@@ -19,7 +19,7 @@ contract TestLiquidityProvider3 is LP3Test
 		POOL.transfer(address(LP), amount, 0);
 
 		vm.prank(ADMIN);
-		assert(LP.withdrawAll0());
+		LP.withdrawAll0();
 
 		(uint256 amount0, uint256 amount1) = LP.balance();
 		assertEq(amount0, 0);
@@ -44,7 +44,7 @@ contract TestLiquidityProvider3 is LP3Test
 		POOL.transfer(address(LP), 0, amount);
 
 		vm.prank(ADMIN);
-		assert(LP.withdrawAll1());
+		LP.withdrawAll1();
 
 		(uint256 amount0, uint256 amount1) = LP.balance();
 		assertEq(amount0, 0);

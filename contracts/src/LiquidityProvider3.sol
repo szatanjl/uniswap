@@ -74,19 +74,16 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 	// Mint: cannot transfer token1
 	error LP_M1(uint256 amount0, uint256 amount1);
 
-	event LP_Kill();
-	event LP_Kill0(bool swap);
-	event LP_Kill1(bool swap);
-
-	event LP_WithdrawAll0(uint256 amount, bool transfer);
-	event LP_WithdrawAll1(uint256 amount, bool transfer);
+	event LP_Kill(uint256 liquidity, bool zeroForOne, uint160 priceLimit);
+	event LP_WithdrawAll0(uint256 amount);
+	event LP_WithdrawAll1(uint256 amount);
 	event LP_Withdraw0(
 		uint256 requested, uint256 withdrawn,
-		bool burn, bool swap, bool transfer
+		bool burn, bool swap, bool limit
 	);
 	event LP_Withdraw1(
 		uint256 requested, uint256 withdrawn,
-		bool burn, bool swap, bool transfer
+		bool burn, bool swap, bool limit
 	);
 
 	// slither-disable-next-line unindexed-event-address
@@ -97,7 +94,6 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 
 	event LP_Reallocate();
 	event LP_Collect();
-
 	event LP_Burn(
 		uint128 liquidity, uint256 burned0, uint256 burned1,
 		uint128 collected0, uint128 collected1
@@ -194,79 +190,53 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 	}
 
 
-	function kill(uint256 liquidity) public nonReentrant operator
+	function kill(
+		uint256 liquidity,
+		bool zeroForOne,
+		uint160 priceLimit
+	) public nonReentrant operator
 	{
 		OPERATOR = address(0);
-		_burn(liquidity);
 
-		emit LP_Kill();
+		_burn(liquidity);
+		if (priceLimit > 0) {
+			(bool swap, bool limit) = _trySwap(
+				zeroForOne,
+				type(uint256).max,
+				priceLimit
+			);
+			require(swap && !limit, "LP_KS");
+		}
+
+		emit LP_Kill(liquidity, zeroForOne, priceLimit);
 	}
 
-	function kill0(uint256 liquidity)
-		public nonReentrant operator returns (bool)
-	{
-		OPERATOR = address(0);
-		_burn(liquidity);
-
-		// Cast is safe because min(uint256, int256.max) fits in int256
-		int256 amount = int256(Math.min(
-			TOKEN0.balanceOf(address(this)),
-			uint256(type(int256).max)
-		));
-		uint160 priceLimit = TickMath.MIN_SQRT_RATIO + 1;
-		bool swap = _trySwap(true, amount, priceLimit);
-
-		emit LP_Kill0(swap);
-		return swap;
-	}
-
-	function kill1(uint256 liquidity)
-		public nonReentrant operator returns (bool)
-	{
-		OPERATOR = address(0);
-		_burn(liquidity);
-
-		// Cast is safe because min(uint256, int256.max) fits in int256
-		int256 amount = int256(Math.min(
-			TOKEN1.balanceOf(address(this)),
-			uint256(type(int256).max)
-		));
-		uint160 priceLimit = TickMath.MAX_SQRT_RATIO - 1;
-		bool swap = _trySwap(false, amount, priceLimit);
-
-		emit LP_Kill1(swap);
-		return swap;
-	}
-
-
-	function withdrawAll0() public nonReentrant admin returns (bool)
+	function withdrawAll0() public nonReentrant admin
 	{
 		uint256 amount = TOKEN0.balanceOf(address(this));
-		bool transfer = TOKEN0.trySafeTransfer(msg.sender, amount);
-
-		emit LP_WithdrawAll0(amount, transfer);
-		return transfer;
+		TOKEN0.safeTransfer(msg.sender, amount);
+		emit LP_WithdrawAll0(amount);
 	}
 
-	function withdrawAll1() public nonReentrant admin returns (bool)
+	function withdrawAll1() public nonReentrant admin
 	{
 		uint256 amount = TOKEN1.balanceOf(address(this));
-		bool transfer = TOKEN1.trySafeTransfer(msg.sender, amount);
-
-		emit LP_WithdrawAll1(amount, transfer);
-		return transfer;
+		TOKEN1.safeTransfer(msg.sender, amount);
+		emit LP_WithdrawAll1(amount);
 	}
 
-	function withdraw0(uint256 amount)
-		public nonReentrant admin returns (bool)
+	function withdraw0(
+		uint256 amount,
+		uint160 priceLimit
+	) public nonReentrant admin
 	{
 		_burn(0);
 
 		uint256 amount0 = TOKEN0.balanceOf(address(this));
 		if (amount <= amount0) {
-			bool transfer = TOKEN0.trySafeTransfer(msg.sender, amount);
-			emit LP_Withdraw0(amount, amount, false, false, transfer);
-			return transfer;
+			TOKEN0.safeTransfer(msg.sender, amount);
+			emit LP_Withdraw0(amount, amount, false, false, false);
+			return;
 		}
 
 		(uint160 price,,,,,,) = POOL.slot0();
@@ -287,31 +257,25 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 			}
 		}
 
-		// Cast is safe because min(uint256, int256.max) fits in int256
-		int256 amount_ = int256(Math.min(
-			Math.min(amountAs1, TOKEN1.balanceOf(address(this))),
-			uint256(type(int256).max)
-		));
-		uint160 priceLimit = LP3Math.priceLimit0(price, SWAP_RANGE);
-		bool swap = _trySwap(false, amount_, priceLimit);
-
+		(bool swap, bool limit) = _trySwap(false, amountAs1, priceLimit);
 		uint256 withdraw = Math.min(amount, TOKEN0.balanceOf(address(this)));
-		bool transfer_ = TOKEN0.trySafeTransfer(msg.sender, withdraw);
+		TOKEN0.safeTransfer(msg.sender, withdraw);
 
-		emit LP_Withdraw0(amount, withdraw, burn, swap, transfer_);
-		return transfer_;
+		emit LP_Withdraw0(amount, withdraw, burn, swap, limit);
 	}
 
-	function withdraw1(uint256 amount)
-		public nonReentrant admin returns (bool)
+	function withdraw1(
+		uint256 amount,
+		uint160 priceLimit
+	) public nonReentrant admin
 	{
 		_burn(0);
 
 		uint256 amount1 = TOKEN1.balanceOf(address(this));
 		if (amount <= amount1) {
-			bool transfer = TOKEN1.trySafeTransfer(msg.sender, amount);
-			emit LP_Withdraw1(amount, amount, false, false, transfer);
-			return transfer;
+			TOKEN1.safeTransfer(msg.sender, amount);
+			emit LP_Withdraw1(amount, amount, false, false, false);
+			return;
 		}
 
 		(uint160 price,,,,,,) = POOL.slot0();
@@ -333,19 +297,11 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 			}
 		}
 
-		// Cast is safe because min(uint256, int256.max) fits in int256
-		int256 amount_ = int256(Math.min(
-			Math.min(amountAs0, TOKEN0.balanceOf(address(this))),
-			uint256(type(int256).max)
-		));
-		uint160 priceLimit = LP3Math.priceLimit1(price, SWAP_RANGE);
-		bool swap = _trySwap(true, amount_, priceLimit);
-
+		(bool swap, bool limit) = _trySwap(true, amountAs0, priceLimit);
 		uint256 withdraw = Math.min(amount, TOKEN1.balanceOf(address(this)));
-		bool transfer_ = TOKEN1.trySafeTransfer(msg.sender, withdraw);
+		TOKEN1.safeTransfer(msg.sender, withdraw);
 
-		emit LP_Withdraw1(amount, withdraw, burn, swap, transfer_);
-		return transfer_;
+		emit LP_Withdraw1(amount, withdraw, burn, swap, limit);
 	}
 
 
@@ -404,19 +360,20 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 	}
 
 
-	function shouldReallocate() public view returns (bool)
+	function shouldReallocate() public view returns (bool, uint160)
 	{
-		(,int24 tick,,,,,) = POOL.slot0();
-		return tick < m_threshold.lower || tick > m_threshold.upper;
+		(uint160 price, int24 tick,,,,,) = POOL.slot0();
+		bool res = tick < m_threshold.lower || tick > m_threshold.upper;
+		return (res, price);
 	}
 
 	// slither-disable-next-line reentrancy-benign,reentrancy-no-eth
-	function reallocate() public nonReentrant operator
+	function reallocate(uint160 price) public nonReentrant operator
 	{
 		_overflow();
 		_ratelimit();
 		_burn(type(uint256).max);
-		_swap();
+		_swap(price);
 		_recalculateTicks();
 		_mint();
 
@@ -518,9 +475,8 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 		emit LP_Burn(liquidity_, burned0, burned1, collected0, collected1);
 	}
 
-	function _swap() internal
+	function _swap(uint160 price) internal
 	{
-		(uint160 price,,,,,,) = POOL.slot0();
 		uint256 amount0 = TOKEN0.balanceOf(address(this));
 		uint256 amount1 = TOKEN1.balanceOf(address(this));
 
@@ -550,13 +506,19 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 
 	function _trySwap(
 		bool zeroForOne,
-		int256 amount,
+		uint256 amount,
 		uint160 priceLimit
-	) internal returns (bool)
+	) internal returns (bool, bool)
 	{
 		(uint160 price,,,,,,) = POOL.slot0();
+		uint256 max = zeroForOne ?
+			TOKEN0.balanceOf(address(this)) :
+			TOKEN1.balanceOf(address(this));
+		max = Math.min(max, uint256(type(int256).max));
+		// Cast is safe because min(uint256, int256.max) fits in int256
+		int256 amount_ = int256(Math.min(amount, max));
 
-		try POOL.swap(address(this), zeroForOne, amount, priceLimit, "")
+		try POOL.swap(address(this), zeroForOne, amount_, priceLimit, "")
 			returns (int256 amount0, int256 amount1)
 		{
 			(uint160 price_,,,,,,) = POOL.slot0();
@@ -565,9 +527,9 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 				(price_ < price && price_ <= priceLimit);
 
 			emit LP_Swap(amount0, amount1, limit);
-			return true;
+			return (true, limit);
 		} catch {
-			return false;
+			return (false, false);
 		}
 	}
 

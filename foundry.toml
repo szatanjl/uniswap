@@ -10,7 +10,7 @@ snapshots = "target/foundry/snapshots"
 test_failures_file = "target/foundry/failures"
 remappings = ["src/=contracts/src/", "tests/=contracts/tests/"]
 optimizer = true
-optimizer_runs = 1_900
+optimizer_runs = 7_000
 fs_permissions = [{ access = "read", path = "target/contracts/Pool3Factory.sol" }]
 
 [fuzz]

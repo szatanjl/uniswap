@@ -65,7 +65,7 @@ contract TestLiquidityProvider3 is LP3Test
 		uint256 amountAs1 = LP3Math.as1(amount0, price) + amount1;
 
 		vm.prank(OPERATOR);
-		try LP.reallocate() {
+		try LP.reallocate(price) {
 		} catch (bytes memory err) {
 			/// forge-lint: disable-next-line(unsafe-typecast)
 			vm.assume(bytes4(err) != LiquidityProvider3.LP_SA.selector);
@@ -132,8 +132,9 @@ contract TestLiquidityProvider3 is LP3Test
 				LP3Math.as1(amount0B, price_) + amount1B;
 		}
 
+		price = POOL.price();
 		vm.prank(OPERATOR);
-		try LP.reallocate() {
+		try LP.reallocate(price) {
 		} catch (bytes memory err) {
 			/// forge-lint: disable-next-line(unsafe-typecast)
 			vm.assume(bytes4(err) != LiquidityProvider3.LP_SA.selector);
@@ -174,13 +175,17 @@ contract TestLiquidityProvider3 is LP3Test
 	{
 		vm.assume(caller != ADMIN && caller != OPERATOR);
 
+		uint160 price = POOL.price();
+
 		vm.prank(caller);
 		vm.expectRevert("LPS_O");
-		LP.reallocate();
+		LP.reallocate(price);
 	}
 
 	function test_reallocate_ratelimit() public
 	{
+		uint160 price = POOL.price();
+
 		LiquidityProvider3.Ratelimit[] memory ratelimit = new LiquidityProvider3.Ratelimit[](2);
 		ratelimit[0] = LiquidityProvider3.Ratelimit({ range: 2 minutes, count: 3 });
 		ratelimit[1] = LiquidityProvider3.Ratelimit({ range: 1 minutes, count: 2 });
@@ -188,16 +193,16 @@ contract TestLiquidityProvider3 is LP3Test
 		LP.configureRatelimit(ratelimit);
 
 		vm.prank(OPERATOR);
-		LP.reallocate();
+		LP.reallocate(price);
 		vm.prank(OPERATOR);
-		LP.reallocate();
+		LP.reallocate(price);
 
 		vm.prank(OPERATOR);
 		vm.expectRevert(abi.encodeWithSelector(
 			LiquidityProvider3.LP_RL.selector,
 			1 minutes, 2
 		));
-		LP.reallocate();
+		LP.reallocate(price);
 
 		skip(59 seconds);
 		vm.prank(OPERATOR);
@@ -205,21 +210,21 @@ contract TestLiquidityProvider3 is LP3Test
 			LiquidityProvider3.LP_RL.selector,
 			1 minutes, 2
 		));
-		LP.reallocate();
+		LP.reallocate(price);
 
 		skip(1 seconds);
 		vm.prank(OPERATOR);
-		LP.reallocate();
+		LP.reallocate(price);
 
 		vm.prank(OPERATOR);
 		vm.expectRevert(abi.encodeWithSelector(
 			LiquidityProvider3.LP_RL.selector,
 			2 minutes, 3
 		));
-		LP.reallocate();
+		LP.reallocate(price);
 
 		skip(1 minutes);
 		vm.prank(OPERATOR);
-		LP.reallocate();
+		LP.reallocate(price);
 	}
 }

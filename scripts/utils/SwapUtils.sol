@@ -73,7 +73,7 @@ contract SwapUtils is Script, ConfigUtils
 		uint24 fee
 	) internal
 	{
-		return swap(sender, amount, tokenIn, tokenOut, fee, 0.0095 ether);
+		return swap(sender, amount, tokenIn, tokenOut, fee, 0.0005 ether);
 	}
 
 	function swap(

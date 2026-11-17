@@ -67,9 +67,10 @@ contract TestLiquidityProvider3 is LP3Test
 		_setUp(price, amount0, amount1);
 		LP.mint();
 		(uint256 amount0Before, uint256 amount1Before) = LP.balance();
+		uint160 priceLimit = LP3Math.priceLimit0(price, LP.SWAP_RANGE());
 
 		vm.prank(ADMIN);
-		LP.withdraw0(withdraw);
+		LP.withdraw0(withdraw, priceLimit);
 
 		vm.expectRevert();
 		LP.tryMint();
@@ -128,9 +129,11 @@ contract TestLiquidityProvider3 is LP3Test
 	{
 		vm.assume(caller != ADMIN);
 
+		uint160 priceLimit = LP3Math.priceLimit0(POOL.price(), LP.SWAP_RANGE());
+
 		vm.prank(caller);
 		vm.expectRevert("LPS_A");
-		LP.withdraw0(10);
+		LP.withdraw0(10, priceLimit);
 	}
 
 	function testFuzz_withdraw1(
@@ -146,9 +149,10 @@ contract TestLiquidityProvider3 is LP3Test
 		_setUp(price, amount0, amount1);
 		LP.mint();
 		(uint256 amount0Before, uint256 amount1Before) = LP.balance();
+		uint160 priceLimit = LP3Math.priceLimit1(price, LP.SWAP_RANGE());
 
 		vm.prank(ADMIN);
-		LP.withdraw1(withdraw);
+		LP.withdraw1(withdraw, priceLimit);
 
 		vm.expectRevert();
 		LP.tryMint();
@@ -207,8 +211,10 @@ contract TestLiquidityProvider3 is LP3Test
 	{
 		vm.assume(caller != ADMIN);
 
+		uint160 priceLimit = LP3Math.priceLimit1(POOL.price(), LP.SWAP_RANGE());
+
 		vm.prank(caller);
 		vm.expectRevert("LPS_A");
-		LP.withdraw1(25000);
+		LP.withdraw1(25000, priceLimit);
 	}
 }

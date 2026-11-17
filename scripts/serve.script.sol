@@ -2,6 +2,7 @@
 pragma solidity ^0.8.36;
 
 import { Script, console } from "std-ext/Script.sol";
+import { TickMath } from "src/TickMath.sol";
 import { ConfigUtils } from "./utils/ConfigUtils.sol";
 import { LiquidityProvider3, LiquidityProvider3Utils } from "./utils/LiquidityProvider3Utils.sol";
 import { SwapUtils } from "./utils/SwapUtils.sol";
@@ -21,8 +22,8 @@ contract ServeScript is Script, ConfigUtils, SwapUtils, TransferUtils, Liquidity
 		transfer(src, "RECIPIENT", 100 ether, "ETH");
 		transfer(admin, "WETH", 30 ether, "ETH");
 
-		LiquidityProvider3 lpUsdc = deployLp3(admin, "ETH", "USDC", 500);
-		LiquidityProvider3 lpUsdt = deployLp3(admin, "ETH", "USDT", 500);
+		LiquidityProvider3 lpUsdc = lp3deploy(admin, "ETH", "USDC", 500);
+		LiquidityProvider3 lpUsdt = lp3deploy(admin, "ETH", "USDT", 500);
 
 		vm.broadcast(admin);
 		require(weth.transfer(address(lpUsdc), 10 ether));
@@ -36,18 +37,18 @@ contract ServeScript is Script, ConfigUtils, SwapUtils, TransferUtils, Liquidity
 
 		if (address(lpUsdc.TOKEN0()) != address(weth)) {
 			vm.broadcast(recipient);
-			require(lpUsdc.withdraw0(1e12));
+			lpUsdc.withdraw0(1e12, TickMath.MAX_SQRT_RATIO - 1);
 		} else {
 			vm.broadcast(recipient);
-			require(lpUsdc.withdraw1(1e12));
+			lpUsdc.withdraw1(1e12, TickMath.MIN_SQRT_RATIO + 1);
 		}
 
 		if (address(lpUsdt.TOKEN0()) != address(weth)) {
 			vm.broadcast(recipient);
-			require(lpUsdt.withdraw0(1e12));
+			lpUsdt.withdraw0(1e12, TickMath.MAX_SQRT_RATIO - 1);
 		} else {
 			vm.broadcast(recipient);
-			require(lpUsdt.withdraw1(1e12));
+			lpUsdt.withdraw1(1e12, TickMath.MIN_SQRT_RATIO + 1);
 		}
 
 		vm.broadcast(admin);

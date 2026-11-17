@@ -14,7 +14,7 @@ contract TestLiquidityProvider3 is LP3Test
 		_setUp(price, amount0, amount1);
 
 		vm.prank(OPERATOR);
-		LP.kill(type(uint256).max);
+		LP.kill(type(uint256).max, false, 0);
 
 		(uint256 amount0_, uint256 amount1_) = LP.balance();
 		assertEq(amount0_, amount0);
@@ -24,9 +24,9 @@ contract TestLiquidityProvider3 is LP3Test
 		_runSwaps();
 		vm.prank(OPERATOR);
 		vm.expectRevert("LPS_O");
-		LP.kill(type(uint256).max);
+		LP.kill(type(uint256).max, false, 0);
 		vm.prank(ADMIN);
-		LP.kill(type(uint256).max);
+		LP.kill(type(uint256).max, false, 0);
 
 		(amount0_, amount1_) = LP.balance();
 		assertEq(amount0_, amount0);
@@ -44,7 +44,7 @@ contract TestLiquidityProvider3 is LP3Test
 		LP.mint();
 
 		vm.prank(OPERATOR);
-		LP.kill(type(uint256).max);
+		LP.kill(type(uint256).max, false, 0);
 
 		(uint256 amount0_, uint256 amount1_) = LP.balance();
 		assertApproxEqAbs(amount0_, amount0, 1);
@@ -75,7 +75,7 @@ contract TestLiquidityProvider3 is LP3Test
 		vm.assume(POOL.price() < lower);
 
 		vm.prank(OPERATOR);
-		try LP.kill(type(uint256).max) {
+		try LP.kill(type(uint256).max, false, 0) {
 		} catch (bytes memory err) {
 			/// forge-lint: disable-next-line(unsafe-typecast)
 			vm.assume(bytes4(err) != LiquidityProvider3.LP_BA.selector);
@@ -111,7 +111,7 @@ contract TestLiquidityProvider3 is LP3Test
 		vm.assume(POOL.price() > upper);
 
 		vm.prank(OPERATOR);
-		try LP.kill(type(uint256).max) {
+		try LP.kill(type(uint256).max, false, 0) {
 		} catch (bytes memory err) {
 			/// forge-lint: disable-next-line(unsafe-typecast)
 			vm.assume(bytes4(err) != LiquidityProvider3.LP_BA.selector);
@@ -130,7 +130,7 @@ contract TestLiquidityProvider3 is LP3Test
 
 		vm.prank(caller);
 		vm.expectRevert("LPS_O");
-		LP.kill(type(uint256).max);
+		LP.kill(type(uint256).max, false, 0);
 	}
 
 	function test_kill0(
@@ -147,14 +147,14 @@ contract TestLiquidityProvider3 is LP3Test
 		}
 
 		vm.prank(OPERATOR);
-		bool result = LP.kill0(type(uint256).max);
-
-		(uint256 amount0_, uint256 amount1_) = LP.balance();
-
-		if (result) {
+		try LP.kill(type(uint256).max, true, TickMath.MIN_SQRT_RATIO + 1) {
+			(uint256 amount0_, uint256 amount1_) = LP.balance();
 			assertEq(amount0_, 0);
 			assertGe(amount1_ + 1, amount1);
-		} else {
+		} catch {
+			vm.prank(OPERATOR);
+			LP.kill(type(uint256).max, true, 0);
+			(uint256 amount0_, uint256 amount1_) = LP.balance();
 			assertApproxEqAbs(amount0_, amount0, 1);
 			assertApproxEqAbs(amount1_, amount1, 1);
 		}
@@ -166,7 +166,7 @@ contract TestLiquidityProvider3 is LP3Test
 
 		vm.prank(caller);
 		vm.expectRevert("LPS_O");
-		LP.kill0(type(uint256).max);
+		LP.kill(type(uint256).max, true, TickMath.MIN_SQRT_RATIO + 1);
 	}
 
 	function test_kill1(
@@ -183,14 +183,14 @@ contract TestLiquidityProvider3 is LP3Test
 		}
 
 		vm.prank(OPERATOR);
-		bool result = LP.kill1(type(uint256).max);
-
-		(uint256 amount0_, uint256 amount1_) = LP.balance();
-
-		if (result) {
+		try LP.kill(type(uint256).max, false, TickMath.MAX_SQRT_RATIO - 1) {
+			(uint256 amount0_, uint256 amount1_) = LP.balance();
 			assertGe(amount0_ + 1, amount0);
 			assertEq(amount1_, 0);
-		} else {
+		} catch {
+			vm.prank(OPERATOR);
+			LP.kill(type(uint256).max, false, 0);
+			(uint256 amount0_, uint256 amount1_) = LP.balance();
 			assertApproxEqAbs(amount0_, amount0, 1);
 			assertApproxEqAbs(amount1_, amount1, 1);
 		}
@@ -202,6 +202,6 @@ contract TestLiquidityProvider3 is LP3Test
 
 		vm.prank(caller);
 		vm.expectRevert("LPS_O");
-		LP.kill1(type(uint256).max);
+		LP.kill(type(uint256).max, false, TickMath.MAX_SQRT_RATIO - 1);
 	}
 }

@@ -43,9 +43,9 @@ contract LiquidityProvider3Wrapper is LiquidityProvider3
 		_burn(liquidity_);
 	}
 
-	function swap() public
+	function swap(uint160 price) public
 	{
-		_swap();
+		_swap(price);
 	}
 
 	function recalculateTicks() public
