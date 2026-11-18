@@ -2,7 +2,7 @@
 pragma solidity ^0.8.36;
 
 import { Script, console } from "std-ext/Script.sol";
-/// forge-lint: disable-next-line(unaliased-plain-import)
+// forge-lint: disable-next-item(unaliased-plain-import)
 import "./utils/Utils.sol";
 
 contract RunScript is Script, Utils

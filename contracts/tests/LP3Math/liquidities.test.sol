@@ -56,6 +56,7 @@ contract TestLP3Math is Test
 		assertEq(liquidity1, type(uint256).max);
 	}
 
+	// slither-disable-next-line cyclomatic-complexity
 	function testFuzz_liquidities(
 		uint256 amount0,
 		uint256 amount1,

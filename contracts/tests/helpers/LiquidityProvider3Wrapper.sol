@@ -11,7 +11,7 @@ contract LiquidityProvider3Wrapper is LiquidityProvider3
 
 	function ratelimitLength() public view returns (uint256)
 	{
-		return m_ratelimit.length;
+		return RATELIMIT.length;
 	}
 
 	function balance() public view returns (uint256, uint256)

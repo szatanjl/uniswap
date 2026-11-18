@@ -3,7 +3,7 @@ pragma solidity ^0.8.36;
 
 contract Config
 {
-	/// forge-lint: disable-start(pascal-case-struct)
+	// forge-lint: disable-start(pascal-case-struct)
 	struct Account_
 	{
 		string name;
@@ -37,12 +37,12 @@ contract Config
 		Contract_[] tokens;
 		Contract_[] lps;
 	}
-	/// forge-lint: disable-end(pascal-case-struct)
+	// forge-lint: disable-end(pascal-case-struct)
 
-	/// forge-lint: disable-start(mixed-case-variable)
+	// forge-lint: disable-start(mixed-case-variable)
 	Account_[] ACCOUNTS;
 	Chain_[] CHAINS;
-	/// forge-lint: disable-end(mixed-case-variable)
+	// forge-lint: disable-end(mixed-case-variable)
 
 	constructor()
 	{
@@ -52,7 +52,7 @@ contract Config
 		arbitrum();
 	}
 
-	/// forge-lint: disable-start(named-struct-fields)
+	// forge-lint: disable-start(named-struct-fields)
 	function accounts() private
 	{
 		ACCOUNTS.push(Account_(
@@ -120,5 +120,5 @@ contract Config
 
 		// LPS
 	}
-	/// forge-lint: disable-end(named-struct-fields)
+	// forge-lint: disable-end(named-struct-fields)
 }

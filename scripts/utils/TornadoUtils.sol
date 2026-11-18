@@ -27,7 +27,7 @@ contract TornadoUtils is Script, ConfigUtils
 		cmd[1] = "tornado-commitment";
 		cmd[2] = Strings.toHexString(abi.encodePacked(nullifier));
 		cmd[3] = Strings.toHexString(abi.encodePacked(secret));
-		/// forge-lint: disable-next-line(unsafe-cheatcode)
+		// forge-lint: disable-next-item(unsafe-cheatcode)
 		commitment = bytes32(vm.ffi(cmd));
 
 		console.log(
@@ -75,7 +75,7 @@ contract TornadoUtils is Script, ConfigUtils
 		cmd[4] = _chain().name;
 		cmd[5] = Strings.toHexString(address(tornado));
 		cmd[6] = Strings.toHexString(recipientAddr);
-		/// forge-lint: disable-next-line(unsafe-cheatcode)
+		// forge-lint: disable-next-item(unsafe-cheatcode)
 		bytes memory result = vm.ffi(cmd);
 
 		(bytes32 root, bytes32 nullifierHash, bytes memory proof) =

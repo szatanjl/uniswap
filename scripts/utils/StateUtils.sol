@@ -72,11 +72,11 @@ contract StateUtils is ConfigUtils
 
 		{
 			uint256 swapRange = lp_.SWAP_RANGE();
-			swapRange = Math.mulShr(swapRange, swapRange * 1000000, 192);
+			swapRange = Math.mulShr(swapRange, swapRange * 1_000_000, 192);
 			uint256 mintRange = TickMath.getSqrtRatioAtTick(lp_.MINT_RANGE());
-			mintRange = Math.mulShr(mintRange, mintRange * 1000000, 192);
+			mintRange = Math.mulShr(mintRange, mintRange * 1_000_000, 192);
 			uint256 mintThreshold = TickMath.getSqrtRatioAtTick(lp_.MINT_THRESHOLD());
-			mintThreshold = Math.mulShr(mintThreshold, mintThreshold * 1000000, 192);
+			mintThreshold = Math.mulShr(mintThreshold, mintThreshold * 1_000_000, 192);
 
 			console.log("    CONF  SR MR MT\t", swapRange, mintRange, mintThreshold);
 		}

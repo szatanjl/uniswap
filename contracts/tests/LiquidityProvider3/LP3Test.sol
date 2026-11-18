@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.36;
 
-/// forge-lint: disable-start(unused-import)
+// forge-lint: disable-start(unused-import)
 import { SafeCast } from "std/contracts/utils/math/SafeCast.sol";
 import { Test, console } from "std-ext/Test.sol";
 import { LP3Math, Math, TickMath } from "src/LP3Math.sol";
 import { LiquidityProvider3, LiquidityProvider3Wrapper } from "tests/helpers/LiquidityProvider3Wrapper.sol";
 import { Pool3 } from "tests/helpers/Pool3.sol";
-/// forge-lint: disable-end(unused-import)
+// forge-lint: disable-end(unused-import)
 
 contract LP3Test is Test
 {
@@ -18,10 +18,10 @@ contract LP3Test is Test
 	uint256 constant RANDOM_MINTS = 100;
 	uint256 constant RANDOM_SWAPS = 30;
 
-	/// forge-lint: disable-start(mixed-case-variable)
+	// forge-lint: disable-start(mixed-case-variable)
 	Pool3 POOL;
 	LiquidityProvider3Wrapper LP;
-	/// forge-lint: disable-end(mixed-case-variable)
+	// forge-lint: disable-end(mixed-case-variable)
 
 	function setUp() public
 	{
@@ -46,7 +46,8 @@ contract LP3Test is Test
 		vm.assume(price >= TickMath.getSqrtRatioAtTick(lower));
 		vm.assume(price < TickMath.getSqrtRatioAtTick(upper));
 
-		/// forge-lint: disable-next-line(unsafe-typecast)
+		// Cast is safe because spacing >=1 && spacing <= 200
+		// forge-lint: disable-next-item(unsafe-typecast)
 		uint24 fee = spacing <= 1 ? 100 : uint24(spacing) * 50;
 		POOL = new Pool3(FACTORY, fee, spacing, price);
 

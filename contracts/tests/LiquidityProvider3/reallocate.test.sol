@@ -67,7 +67,7 @@ contract TestLiquidityProvider3 is LP3Test
 		vm.prank(OPERATOR);
 		try LP.reallocate(price) {
 		} catch (bytes memory err) {
-			/// forge-lint: disable-next-line(unsafe-typecast)
+			// forge-lint: disable-next-item(unsafe-typecast)
 			vm.assume(bytes4(err) != LiquidityProvider3.LP_SA.selector);
 			fail("LP.reallocate() reverted");
 		}
@@ -136,9 +136,9 @@ contract TestLiquidityProvider3 is LP3Test
 		vm.prank(OPERATOR);
 		try LP.reallocate(price) {
 		} catch (bytes memory err) {
-			/// forge-lint: disable-next-line(unsafe-typecast)
+			// forge-lint: disable-next-item(unsafe-typecast)
 			vm.assume(bytes4(err) != LiquidityProvider3.LP_SA.selector);
-			/// forge-lint: disable-next-line(unsafe-typecast)
+			// forge-lint: disable-next-item(unsafe-typecast)
 			vm.assume(bytes4(err) != LiquidityProvider3.LP_BA.selector);
 			fail("LP.reallocate() reverted");
 		}

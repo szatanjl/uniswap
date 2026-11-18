@@ -53,10 +53,10 @@ contract TestLP3Math is Test
 	{
 		uint256 r = LP3Math._satShlDiv(x, shl, d);
 
-		/// forge-lint: disable-next-line(incorrect-shift)
+		// forge-lint: disable-next-item(incorrect-shift)
 		(uint256 high,) = Math.mul512(x, 1 << shl);
 		if (high < d) {
-			/// forge-lint: disable-next-line(incorrect-shift)
+			// forge-lint: disable-next-item(incorrect-shift)
 			assertEq(r, Math.mulDiv(x, 1 << shl, d));
 		} else {
 			assertEq(r, type(uint256).max);

@@ -34,7 +34,7 @@ contract ConfigUtils is Script, Config
 					revert("Invalid password");
 				}
 
-				/// forge-lint: disable-next-line(unsafe-cheatcode)
+				// forge-lint: disable-next-item(unsafe-cheatcode)
 				return vm.deriveKey(pass, 0);
 			}
 		}

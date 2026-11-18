@@ -61,7 +61,7 @@ contract TestLiquidityProvider3 is LP3Test
 
 		try LP.swap(price) {
 		} catch (bytes memory err) {
-			/// forge-lint: disable-next-line(unsafe-typecast)
+			// forge-lint: disable-next-item(unsafe-typecast)
 			vm.assume(bytes4(err) != LiquidityProvider3.LP_SA.selector);
 			fail("LP.swap() reverted");
 		}

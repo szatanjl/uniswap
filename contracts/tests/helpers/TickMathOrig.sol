@@ -6,7 +6,7 @@ import { ITickMathOrig } from "./ITickMathOrig.sol";
 
 contract TickMathOrig is ITickMathOrig
 {
-	/// forge-lint: disable-start(mixed-case-function)
+	// forge-lint: disable-start(mixed-case-function)
 
 	function MIN_TICK() public override pure returns (int24)
 	{
@@ -28,7 +28,7 @@ contract TickMathOrig is ITickMathOrig
 		return TickMath.MAX_SQRT_RATIO;
 	}
 
-	/// forge-lint: disable-end(mixed-case-function)
+	// forge-lint: disable-end(mixed-case-function)
 
 	function getSqrtRatioAtTick(int24 tick) public override pure returns (uint160)
 	{

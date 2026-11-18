@@ -12,40 +12,38 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 {
 	using SafeERC20 for IERC20;
 
-	address public immutable ADMIN = msg.sender;
-	address public OPERATOR = address(0);
-
-	IUniswapV3Pool public immutable POOL;
-	IERC20 public immutable TOKEN0;
-	IERC20 public immutable TOKEN1;
-
-	/// forge-lint: disable-start(mixed-case-variable)
-
-	uint160 public SWAP_RANGE = 79247967079631601766367806747;  // 0.05%
-	int24 public MINT_RANGE     = 1397;  // 15%
-	int24 public MINT_THRESHOLD = 953;   // 10%
-
 	struct Prices {
 		uint160 lower;
 		uint160 upper;
 	}
-	Prices public m_prices;
 
 	struct Ticks {
 		int24 lower;
 		int24 upper;
 	}
-	Ticks public m_range;
-	Ticks public m_threshold;
 
 	struct Ratelimit {
 		uint256 range;
 		uint256 count;
 	}
-	Ratelimit[] public m_ratelimit;
-	uint256[] public m_timestamps;
 
-	/// forge-lint: disable-end(mixed-case-variable)
+	address public immutable ADMIN = msg.sender;
+	IUniswapV3Pool public immutable POOL;
+	IERC20 public immutable TOKEN0;
+	IERC20 public immutable TOKEN1;
+
+	// forge-lint: disable-start(mixed-case-variable)
+	address public OPERATOR     = address(0);
+	uint160 public SWAP_RANGE   = 79247967079631601766367806747;  // 0.05%
+	int24 public MINT_RANGE     = 1397;  // 15%
+	int24 public MINT_THRESHOLD = 953;   // 10%
+	Ratelimit[] public RATELIMIT;
+
+	Prices public m_prices;
+	Ticks public m_range;
+	Ticks public m_threshold;
+	uint256[] public m_timestamps;
+	// forge-lint: disable-end(mixed-case-variable)
 
 	// Ratelimit: reallocates limit reached
 	error LP_RL(uint256 range, uint256 count);
@@ -86,7 +84,6 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 		bool burn, bool swap, bool limit
 	);
 
-	// slither-disable-next-line unindexed-event-address
 	event LP_ConfigureOperator(address operator);
 	event LP_ConfigureSwap(uint64 range);
 	event LP_ConfigureMint(uint64 range, uint64 threshold);
@@ -146,9 +143,9 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 
 		_recalculateTicks();
 
-		m_ratelimit.push(Ratelimit({ range: 365 days, count: 400 }));
-		m_ratelimit.push(Ratelimit({ range:  30 days, count:  60 }));
-		m_ratelimit.push(Ratelimit({ range:   1 days, count:  10 }));
+		RATELIMIT.push(Ratelimit({ range: 365 days, count: 400 }));
+		RATELIMIT.push(Ratelimit({ range:  30 days, count:  60 }));
+		RATELIMIT.push(Ratelimit({ range:   1 days, count:  10 }));
 	}
 
 	function state() public view returns (
@@ -196,6 +193,8 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 		uint160 priceLimit
 	) public nonReentrant operator
 	{
+		emit LP_Kill(liquidity, zeroForOne, priceLimit);
+
 		OPERATOR = address(0);
 
 		_burn(liquidity);
@@ -207,22 +206,20 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 			);
 			require(swap && !limit, "LP_KS");
 		}
-
-		emit LP_Kill(liquidity, zeroForOne, priceLimit);
 	}
 
 	function withdrawAll0() public nonReentrant admin
 	{
 		uint256 amount = TOKEN0.balanceOf(address(this));
-		TOKEN0.safeTransfer(msg.sender, amount);
 		emit LP_WithdrawAll0(amount);
+		TOKEN0.safeTransfer(msg.sender, amount);
 	}
 
 	function withdrawAll1() public nonReentrant admin
 	{
 		uint256 amount = TOKEN1.balanceOf(address(this));
-		TOKEN1.safeTransfer(msg.sender, amount);
 		emit LP_WithdrawAll1(amount);
+		TOKEN1.safeTransfer(msg.sender, amount);
 	}
 
 	function withdraw0(
@@ -234,8 +231,8 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 
 		uint256 amount0 = TOKEN0.balanceOf(address(this));
 		if (amount <= amount0) {
-			TOKEN0.safeTransfer(msg.sender, amount);
 			emit LP_Withdraw0(amount, amount, false, false, false);
+			TOKEN0.safeTransfer(msg.sender, amount);
 			return;
 		}
 
@@ -259,9 +256,8 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 
 		(bool swap, bool limit) = _trySwap(false, amountAs1, priceLimit);
 		uint256 withdraw = Math.min(amount, TOKEN0.balanceOf(address(this)));
-		TOKEN0.safeTransfer(msg.sender, withdraw);
-
 		emit LP_Withdraw0(amount, withdraw, burn, swap, limit);
+		TOKEN0.safeTransfer(msg.sender, withdraw);
 	}
 
 	function withdraw1(
@@ -273,8 +269,8 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 
 		uint256 amount1 = TOKEN1.balanceOf(address(this));
 		if (amount <= amount1) {
-			TOKEN1.safeTransfer(msg.sender, amount);
 			emit LP_Withdraw1(amount, amount, false, false, false);
+			TOKEN1.safeTransfer(msg.sender, amount);
 			return;
 		}
 
@@ -299,31 +295,34 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 
 		(bool swap, bool limit) = _trySwap(true, amountAs0, priceLimit);
 		uint256 withdraw = Math.min(amount, TOKEN1.balanceOf(address(this)));
-		TOKEN1.safeTransfer(msg.sender, withdraw);
-
 		emit LP_Withdraw1(amount, withdraw, burn, swap, limit);
+		TOKEN1.safeTransfer(msg.sender, withdraw);
 	}
 
 
+	// Address zero is valid - it means disable operator
+	// forge-lint: disable-next-item(missing-zero-check)
+	// slither-disable-next-line missing-zero-check
 	function configureOperator(address operator_) public nonReentrant admin
 	{
-		// slither-disable-next-line missing-zero-check
-		OPERATOR = operator_;
-
 		emit LP_ConfigureOperator(operator_);
+
+		OPERATOR = operator_;
 	}
 
 	function configureSwap(uint64 swapRange) public nonReentrant admin
 	{
+		emit LP_ConfigureSwap(swapRange);
+
 		SWAP_RANGE = LP3Math.sqrtRatio(swapRange);
 		require(SWAP_RANGE > (1 << 96), "LP_CS");
-
-		emit LP_ConfigureSwap(swapRange);
 	}
 
 	function configureMint(uint64 range, uint64 threshold)
 		public nonReentrant operator
 	{
+		emit LP_ConfigureMint(range, threshold);
+
 		require(range >= threshold, "LP_CR");
 
 		if (range < type(uint64).max && threshold < type(uint64).max) {
@@ -336,13 +335,13 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 
 		require(MINT_RANGE >= MINT_THRESHOLD, "LP_CR");
 		require(MINT_THRESHOLD > 1, "LP_CT");
-
-		emit LP_ConfigureMint(range, threshold);
 	}
 
 	function configureRatelimit(Ratelimit[] calldata ratelimit)
 		public nonReentrant admin
 	{
+		emit LP_ConfigureRatelimit(ratelimit);
+
 		for (uint256 i = 1; i < ratelimit.length; i++) {
 			require(
 				ratelimit[i].range < ratelimit[i - 1].range &&
@@ -351,12 +350,10 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 			);
 		}
 
-		delete m_ratelimit;
+		delete RATELIMIT;
 		for (uint256 i = 0; i < ratelimit.length; i++) {
-			m_ratelimit.push(ratelimit[i]);
+			RATELIMIT.push(ratelimit[i]);
 		}
-
-		emit LP_ConfigureRatelimit(ratelimit);
 	}
 
 
@@ -364,29 +361,31 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 	{
 		(uint160 price, int24 tick,,,,,) = POOL.slot0();
 		bool res = tick < m_threshold.lower || tick > m_threshold.upper;
+
 		return (res, price);
 	}
 
+	// False positive because of nonReentrant
 	// slither-disable-next-line reentrancy-benign,reentrancy-no-eth
 	function reallocate(uint160 price) public nonReentrant operator
 	{
+		emit LP_Reallocate();
+
 		_overflow();
 		_ratelimit();
 		_burn(type(uint256).max);
 		_swap(price);
 		_recalculateTicks();
 		_mint();
-
-		emit LP_Reallocate();
 	}
 
 	function collect() public nonReentrant operator
 	{
+		emit LP_Collect();
+
 		_overflow();
 		_burn(0);
 		_mint();
-
-		emit LP_Collect();
 	}
 
 
@@ -414,10 +413,9 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 
 	function _ratelimit() private
 	{
-		// slither-disable-start timestamp
-		/// forge-lint: disable-start(block-timestamp)
 		for (uint256 i = 0; i < m_timestamps.length;) {
-			if (block.timestamp >= m_timestamps[i] + m_ratelimit[0].range) {
+			if (block.timestamp >= m_timestamps[i] + RATELIMIT[0].range) {
+				// forge-lint: disable-next-item(costly-loop)
 				m_timestamps[i] = m_timestamps[m_timestamps.length - 1];
 				m_timestamps.pop();
 			} else {
@@ -425,26 +423,26 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 			}
 		}
 
-		uint256 rlen = m_ratelimit.length;
+		uint256 rlen = RATELIMIT.length;
 		uint256 tlen = m_timestamps.length;
 		for (uint256 i = 0; i < rlen; i++) {
 			uint256 count = 0;
 			for (uint256 j = 0; j < tlen; j++) {
-				if (block.timestamp < m_timestamps[j] + m_ratelimit[i].range) {
+				if (block.timestamp < m_timestamps[j] + RATELIMIT[i].range) {
 					count++;
 				}
 			}
 			require(
-				count < m_ratelimit[i].count,
-				LP_RL(m_ratelimit[i].range, m_ratelimit[i].count)
+				count < RATELIMIT[i].count,
+				LP_RL(RATELIMIT[i].range, RATELIMIT[i].count)
 			);
 		}
-		/// forge-lint: disable-end(block-timestamp)
-		// slither-disable-end timestamp
 
 		m_timestamps.push(block.timestamp);
 	}
 
+	// False positive because of nonReentrant
+	// forge-lint: disable-next-item(reentrancy-no-eth)
 	function _burn(uint256 liquidity) internal
 	{
 		(uint128 liquidity_,,) = _position();
@@ -454,7 +452,8 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 			return;
 		}
 
-		// Cast is safe because min(uint256, uint128) = uint128
+		// Cast is safe because min(uint256, uint128) fits in uint128
+		// forge-lint: disable-next-item(unsafe-typecast)
 		liquidity_ = uint128(Math.min(liquidity, liquidity_));
 		(uint256 burned0, uint256 burned1) =
 			POOL.burn(m_range.lower, m_range.upper, liquidity_);
@@ -475,6 +474,8 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 		emit LP_Burn(liquidity_, burned0, burned1, collected0, collected1);
 	}
 
+	// False positive because of nonReentrant
+	// forge-lint: disable-next-item(reentrancy-no-eth)
 	function _swap(uint160 price) internal
 	{
 		uint256 amount0 = TOKEN0.balanceOf(address(this));
@@ -514,8 +515,11 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 		uint256 max = zeroForOne ?
 			TOKEN0.balanceOf(address(this)) :
 			TOKEN1.balanceOf(address(this));
+		// Cast is safe because int256.max fits in uint256
+		// forge-lint: disable-next-item(unsafe-typecast)
 		max = Math.min(max, uint256(type(int256).max));
 		// Cast is safe because min(uint256, int256.max) fits in int256
+		// forge-lint: disable-next-item(unsafe-typecast)
 		int256 amount_ = int256(Math.min(amount, max));
 
 		try POOL.swap(address(this), zeroForOne, amount_, priceLimit, "")
@@ -544,7 +548,7 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 
 		if (amount0 > 0) {
 			// Cast is safe because amount0 > 0
-			/// forge-lint: disable-next-line(unsafe-typecast)
+			// forge-lint: disable-next-item(unsafe-typecast)
 			uint256 amount0_ = uint256(amount0);
 			require(
 				TOKEN0.trySafeTransfer(msg.sender, amount0_),
@@ -552,7 +556,7 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 			);
 		} else if (amount1 > 0) {
 			// Cast is safe because amount1 > 0
-			/// forge-lint: disable-next-line(unsafe-typecast)
+			// forge-lint: disable-next-item(unsafe-typecast)
 			uint256 amount1_ = uint256(amount1);
 			require(
 				TOKEN1.trySafeTransfer(msg.sender, amount1_),
@@ -596,7 +600,8 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 	{
 		(uint128 liquidityLower,,,,,,,) = POOL.ticks(m_range.lower);
 		(uint128 liquidityUpper,,,,,,,) = POOL.ticks(m_range.upper);
-		// Cast is safe because max(uint128, uint128) = uint128
+		// Cast is safe because max(uint128, uint128) fits in uint128
+		// forge-lint: disable-next-item(unsafe-typecast)
 		uint128 max = POOL.maxLiquidityPerTick() -
 			uint128(Math.max(liquidityLower, liquidityUpper));
 
@@ -613,7 +618,8 @@ contract LiquidityProvider3 is IUniswapV3SwapCallback, IUniswapV3MintCallback, R
 			m_prices.lower,
 			m_prices.upper
 		);
-		// Cast is safe because min(uint256, uint128) = uint128
+		// Cast is safe because min(uint256, uint128) fits in uint128
+		// forge-lint: disable-next-item(unsafe-typecast)
 		uint128 liquidity = uint128(Math.min(liquidity_, max));
 
 		if (liquidity <= 0) {

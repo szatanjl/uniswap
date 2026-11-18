@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.35;
+pragma solidity ^0.8.36;
 
 import { Script } from "std-ext/Script.sol";
 import { Pool3 } from "tests/helpers/Pool3.sol";
@@ -15,7 +15,8 @@ contract GenerateScript is Script
 	function run(int24 spacing) public
 	{
 		require(spacing == 1 || spacing == 10 || spacing == 60 || spacing == 200);
-		/// forge-lint: disable-next-line(unsafe-typecast)
+		// Cast is safe because spacing >= 1 && spacing <= 200
+		// forge-lint: disable-next-item(unsafe-typecast)
 		uint24 fee = spacing <= 1 ? 100 : uint24(spacing) * 50;
 
 		vm.broadcast(ADMIN);

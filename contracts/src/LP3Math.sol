@@ -27,8 +27,9 @@ library LP3Math
 
 	function sqrtRatio(uint64 ratio) internal pure returns (uint128)
 	{
-		uint256 one = 1000000;
-		// Cast is safe because sqrt(uint256) = uint128
+		uint256 one = 1_000_000;
+		// Cast is safe because sqrt(uint256) fits in uint128
+		// forge-lint: disable-next-item(unsafe-typecast)
 		return uint128(Math.sqrt(Math.mulDiv(ratio + one, 1 << 192, one)));
 	}
 
@@ -57,6 +58,7 @@ library LP3Math
 	) internal pure returns (int24)
 	{
 		// Cast is safe because tick >= MIN_TICK && tick <= MAX_TICK which are int24
+		// forge-lint: disable-next-item(unsafe-typecast)
 		tick = int24(SignedMath.min(
 			SignedMath.max(tick, TickMath.MIN_TICK),
 			TickMath.MAX_TICK
@@ -194,10 +196,12 @@ library LP3Math
 
 		if (amount0 > amount1As0) {
 			// Cast is safe because uint256 / 2 fits in int256
+			// forge-lint: disable-next-item(unsafe-typecast)
 			amount = int256((amount0 - amount1As0) / 2);
 			priceLimit = priceLimit1(price, range);
 		} else if (amount1 > amount0As1) {
 			// Cast is safe because uint256 / 2 fits in int256
+			// forge-lint: disable-next-item(unsafe-typecast)
 			amount = int256((amount1 - amount0As1) / 2);
 			priceLimit = priceLimit0(price, range);
 		} else {
@@ -218,6 +222,7 @@ library LP3Math
 		limit = Math.max(limit, price + 1);
 
 		// Cast is safe because <= MAX_SQRT_RATIO - 1 which is uint160
+		// forge-lint: disable-next-item(unsafe-typecast)
 		return uint160(Math.min(limit, TickMath.MAX_SQRT_RATIO - 1));
 	}
 
@@ -233,6 +238,7 @@ library LP3Math
 		limit = Math.max(limit, TickMath.MIN_SQRT_RATIO + 1);
 
 		// Cast is safe because <= price - 1 which is uint160
+		// forge-lint: disable-next-item(unsafe-typecast)
 		return uint160(Math.min(limit, price - 1));
 	}
 
@@ -243,6 +249,7 @@ library LP3Math
 	{
 		// Cast is safe because log2(uint160) * 2 + 1 - 255 <= 64
 		// Function signature takes uint256 but in reality it is uint160
+		// forge-lint: disable-next-item(unsafe-typecast)
 		uint8 shr = uint8(Math.saturatingSub(
 			Math.log2(price1) + Math.log2(price2) + 1,
 			255
@@ -302,6 +309,8 @@ library LP3Math
 			return low / denominator;
 		}
 
+		// forge-lint: disable-next-item(inline-assembly)
+		// slither-disable-next-line assembly
 		assembly ("memory-safe") {
 			let remainder := mulmod(high, not(0), denominator)
 			remainder := addmod(remainder, high, denominator)
@@ -317,6 +326,7 @@ library LP3Math
 			twos := add(div(sub(0, twos), twos), 1)
 			low := or(low, mul(high, twos))
 
+			// slither-disable-next-line incorrect-exp
 			let inverse := xor(mul(3, denominator), 2)
 			inverse := mul(inverse, sub(2, mul(denominator, inverse)))
 			inverse := mul(inverse, sub(2, mul(denominator, inverse)))

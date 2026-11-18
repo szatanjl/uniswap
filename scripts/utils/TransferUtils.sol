@@ -49,7 +49,7 @@ contract TransferUtils is Script, ConfigUtils
 		string memory tokenName
 	) internal
 	{
-		uint256 gas = 0.0000001 ether;  // < 0.001 USD
+		uint256 gas = 0.000_000_1 ether;  // < 0.001 USD
 
 		return transferAll(sender, recipientName, tokenName, gas);
 	}

@@ -123,7 +123,7 @@ contract TestLiquidityProvider3 is LP3Test
 
 		try LP.burn(type(uint256).max) {
 		} catch (bytes memory err) {
-			/// forge-lint: disable-next-line(unsafe-typecast)
+			// forge-lint: disable-next-item(unsafe-typecast)
 			vm.assume(bytes4(err) != LiquidityProvider3.LP_BA.selector);
 			fail("LP.burn() reverted");
 		}
@@ -158,7 +158,7 @@ contract TestLiquidityProvider3 is LP3Test
 
 		try LP.burn(type(uint256).max) {
 		} catch (bytes memory err) {
-			/// forge-lint: disable-next-line(unsafe-typecast)
+			// forge-lint: disable-next-item(unsafe-typecast)
 			vm.assume(bytes4(err) != LiquidityProvider3.LP_BA.selector);
 			fail("LP.burn() reverted");
 		}

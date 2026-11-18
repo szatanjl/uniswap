@@ -70,8 +70,8 @@ contract TestLiquidityProvider3 is LP3Test
 
 		uint256 len = LP.ratelimitLength();
 		for (uint256 i = 1; i < len; i++) {
-			(uint256 range, uint256 count) = LP.m_ratelimit(i);
-			(uint256 rangePrev, uint256 countPrev) = LP.m_ratelimit(i - 1);
+			(uint256 range, uint256 count) = LP.RATELIMIT(i);
+			(uint256 rangePrev, uint256 countPrev) = LP.RATELIMIT(i - 1);
 			assertLt(range, rangePrev);
 			assertLt(count, countPrev);
 		}

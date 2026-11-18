@@ -1,7 +1,7 @@
 FORGE = forge
 FORGE_BUILD_FLAGS =
 FORGE_TEST_FLAGS = -vvv
-FORGE_LINT_FLAGS = --force -D notes
+FORGE_LINT_FLAGS = --force --report-unused-suppressions -D notes
 ANVIL = anvil
 CHAIN = localhost
 
@@ -28,9 +28,9 @@ SHELLCHECK_FLAGS = -o all -s sh
 
 SLITHER = slither
 SLITHER_FLAGS = --filter-paths lib/
-SLITHER_EXCLUDE_SRC = assembly,divide-before-multiply,incorrect-exp,naming-convention,solc-version,too-many-digits,unused-return
+SLITHER_EXCLUDE_SRC = divide-before-multiply,naming-convention,solc-version,timestamp,unindexed-event-address,unused-return
 SLITHER_EXCLUDE_SCRIPTS = $(SLITHER_EXCLUDE_SRC),calls-loop,dead-code
-SLITHER_EXCLUDE_TESTS = $(SLITHER_EXCLUDE_SCRIPTS),cyclomatic-complexity,function-init-state,reentrancy-benign,reentrancy-no-eth
+SLITHER_EXCLUDE_TESTS = $(SLITHER_EXCLUDE_SCRIPTS),function-init-state,reentrancy-benign,reentrancy-no-eth,too-many-digits
 
 
 all:

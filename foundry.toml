@@ -10,8 +10,18 @@ snapshots = "target/foundry/snapshots"
 test_failures_file = "target/foundry/failures"
 remappings = ["src/=contracts/src/", "tests/=contracts/tests/"]
 optimizer = true
-optimizer_runs = 7_000
+optimizer_runs = 6_000
 fs_permissions = [{ access = "read", path = "target/contracts/Pool3Factory.sol" }]
+
+[lint]
+severity = []
+exclude_lints = [
+	"block-timestamp", "custom-errors", "divide-before-multiply",
+	"event-fields", "literal-instead-of-constant",
+	"missing-events-access-control", "missing-events-arithmetic",
+	"pragma-inconsistent", "reentrancy-events", "require-revert-in-loop",
+	"unused-return", "unwrapped-modifier-logic",
+]
 
 [fuzz]
 failure_persist_dir = "target/foundry/fuzz"

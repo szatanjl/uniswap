@@ -40,21 +40,20 @@ contract TestLP3Math is Test
 		uint128 liquidity = SafeCast.toUint128(liquidity_);
 
 		pool.mint(tickLower, tickUpper, pool.maxLiquidityPerTick());
-
-		// slither-disable-next-line write-after-write
-		(uint256 amount0_, uint256 amount1_) =
-			pool.burn(tickLower, tickUpper, liquidity);
-
-		uint256 amount = LP3Math.as1(amount0_, priceCur) + amount1_;
-		assertGt(amount, amount1);
+		{
+			(uint256 amount0_, uint256 amount1_) =
+				pool.burn(tickLower, tickUpper, liquidity);
+			uint256 amount = LP3Math.as1(amount0_, priceCur) + amount1_;
+			assertGt(amount, amount1);
+		}
 
 		pool.mint(tickLower, tickUpper, liquidity);
-
-		(amount0_, amount1_) =
-			pool.burn(tickLower, tickUpper, liquidity - 1);
-
-		amount = LP3Math.as1(amount0_, priceCur) + amount1_;
-		assertLe(amount, amount1);
+		{
+			(uint256 amount0_, uint256 amount1_) =
+				pool.burn(tickLower, tickUpper, liquidity - 1);
+			uint256 amount = LP3Math.as1(amount0_, priceCur) + amount1_;
+			assertLe(amount, amount1);
+		}
 	}
 
 	/// forge-config: default.allow_internal_expect_revert = true
