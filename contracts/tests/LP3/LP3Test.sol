@@ -3,6 +3,7 @@ pragma solidity ^0.8.24;
 
 import { Test } from "std-ext/Test.sol";
 import { LP3Math, Math, TickMath } from "src/LP3Math.sol";
+// forge-lint: disable-next-item(unused-import)
 import { LP3, LP3Wrapper } from "tests/helpers/LP3Wrapper.sol";
 import { Pool3 } from "tests/helpers/Pool3.sol";
 

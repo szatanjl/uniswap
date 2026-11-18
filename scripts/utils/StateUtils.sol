@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.36;
+pragma solidity ^0.8.24;
 
-import { IERC20, LP3, Math, TickMath } from "src/LP3.sol";
 import { console } from "std-ext/console.sol";
+import { IERC20, LP3, Math, TickMath } from "src/LP3.sol";
 import { ConfigUtils } from "./ConfigUtils.sol";
 
 contract StateUtils is ConfigUtils

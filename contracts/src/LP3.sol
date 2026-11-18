@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: UNLICENSED
+// forge-lint: disable-next-item(pragma-inconsistent)
 pragma solidity ^0.8.24;
 
 import { IERC20, SafeERC20 } from "std/contracts/token/ERC20/utils/SafeERC20.sol";
@@ -56,7 +57,7 @@ error LP_M0(uint256 amount0, uint256 amount1);  // Mint: cannot transfer token0
 error LP_M1(uint256 amount0, uint256 amount1);  // Mint: cannot transfer token1
 
 
-event LP_ConfigureOperator(address operator);
+event LP_ConfigureOperator(address indexed operator);
 event LP_ConfigureSwap(uint64 range);
 event LP_ConfigureMint(uint64 range, uint64 threshold);
 event LP_ConfigureRatelimit(Ratelimit[] ratelimit);
@@ -109,6 +110,7 @@ uint256[] public m_timestamps;
 // forge-lint: disable-end(mixed-case-variable)
 
 
+// forge-lint: disable-next-item(custom-errors)
 constructor(address pool_)
 {
 	require(msg.sender != address(0));

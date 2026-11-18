@@ -62,7 +62,7 @@ function testFuzz_swap(
 		(int256 amount0_, int256 amount1_) =
 			pool.swap(priceLimit < price, amount, priceLimit);
 
-		// Cast is safe because abs(int256) fits in uint256
+		// Casts are safe because abs(int256) fits in uint256
 		// forge-lint: disable-next-item(unsafe-typecast)
 		if (amount0_ < 0) {
 			amount0 += uint256(-amount0_);
@@ -70,7 +70,7 @@ function testFuzz_swap(
 			amount0 -= uint256(amount0_);
 		}
 
-		// Cast is safe because abs(int256) fits in uint256
+		// Casts are safe because abs(int256) fits in uint256
 		// forge-lint: disable-next-item(unsafe-typecast)
 		if (amount1_ < 0) {
 			amount1 += uint256(-amount1_);

@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.36;
+pragma solidity ^0.8.24;
 
 import { Script, console } from "std-ext/Script.sol";
 import { TickMath } from "src/TickMath.sol";
 import { ConfigUtils } from "./utils/ConfigUtils.sol";
-import { LP3, LiquidityProvider3Utils } from "./utils/LiquidityProvider3Utils.sol";
+import { LP3, LP3Utils } from "./utils/LP3Utils.sol";
 import { SwapUtils } from "./utils/SwapUtils.sol";
 import { IERC20, TransferUtils } from "./utils/TransferUtils.sol";
 
-contract ServeScript is Script, ConfigUtils, SwapUtils, TransferUtils, LiquidityProvider3Utils
+contract ServeScript is Script, ConfigUtils, SwapUtils, TransferUtils, LP3Utils
 {
 	function run() public
 	{

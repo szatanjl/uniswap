@@ -122,7 +122,8 @@ function testFuzz_kill_outsideLowerRange(
 	(uint256 amount0Before, uint256 amount1Before) = LP.balance();
 
 	(uint256 amount_,) = POOL.reserves();
-	// Cast is safe because min(uint256, int256.max) fits in int256
+	// Casts are safe because int256.max fits in uint256,
+	// and min(uint256, int256.max) fits in int256
 	// forge-lint: disable-next-item(unsafe-typecast)
 	int256 amount = int256(Math.min(amount_, uint256(type(int256).max)));
 	POOL.swap(true, amount, TickMath.MIN_SQRT_RATIO + 1);
@@ -157,7 +158,8 @@ function testFuzz_kill_outsideUpperRange(
 	(uint256 amount0Before, uint256 amount1Before) = LP.balance();
 
 	(,uint256 amount_) = POOL.reserves();
-	// Cast is safe because min(uint256, int256.max) fits in int256
+	// Casts are safe because int256.max fits in uint256,
+	// and min(uint256, int256.max) fits in int256
 	// forge-lint: disable-next-item(unsafe-typecast)
 	int256 amount = int256(Math.min(amount_, uint256(type(int256).max)));
 	POOL.swap(false, amount, TickMath.MAX_SQRT_RATIO - 1);

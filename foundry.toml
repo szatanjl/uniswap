@@ -16,11 +16,10 @@ fs_permissions = [{ access = "read", path = "target/contracts/Pool3Factory.sol" 
 [lint]
 severity = []
 exclude_lints = [
-	"block-timestamp", "custom-errors", "divide-before-multiply",
-	"event-fields", "literal-instead-of-constant",
-	"missing-events-access-control", "missing-events-arithmetic",
-	"pragma-inconsistent", "reentrancy-events", "require-revert-in-loop",
-	"unused-return", "unwrapped-modifier-logic",
+	"block-timestamp", "divide-before-multiply",
+	"literal-instead-of-constant", "missing-events-access-control",
+	"missing-events-arithmetic", "reentrancy-events",
+	"require-revert-in-loop", "unused-return",
 ]
 
 [fuzz]

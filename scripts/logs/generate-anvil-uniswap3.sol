@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.36;
+pragma solidity ^0.8.24;
 
 import { Script } from "std-ext/Script.sol";
-import { Pool3 } from "tests/helpers/Pool3.sol";
 import { LP3 } from "src/LP3.sol";
+import { Pool3 } from "tests/helpers/Pool3.sol";
 
 contract GenerateScript is Script
 {

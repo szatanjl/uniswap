@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.36;
+pragma solidity ^0.8.24;
 
-import { LP3Math, Math } from "src/LP3Math.sol";
 import { Script } from "std-ext/Script.sol";
-import { LP3 } from "src/LP3.sol";
+import { LP3, LP3Math, Math } from "src/LP3.sol";
 import { ConfigUtils } from "./ConfigUtils.sol";
 
-contract LiquidityProvider3Utils is Script, ConfigUtils
+contract LP3Utils is Script, ConfigUtils
 {
 	function lp3deploy(
 		uint256 admin,

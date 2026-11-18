@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.36;
+pragma solidity ^0.8.24;
 
 // forge-lint: disable-start(unused-import)
 import { ConfigUtils } from "./ConfigUtils.sol";
-import { LP3, LiquidityProvider3Utils } from "./LiquidityProvider3Utils.sol";
+import { LP3, LP3Utils } from "./LP3Utils.sol";
 import { StateUtils } from "./StateUtils.sol";
 import { SwapUtils } from "./SwapUtils.sol";
 import { TornadoUtils } from "./TornadoUtils.sol";
@@ -12,5 +12,5 @@ import { IERC20, TransferUtils } from "./TransferUtils.sol";
 
 contract Utils is
 	ConfigUtils, StateUtils, TransferUtils, SwapUtils, TornadoUtils,
-	LiquidityProvider3Utils
+	LP3Utils
 {}
