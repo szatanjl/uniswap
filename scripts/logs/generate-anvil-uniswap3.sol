@@ -3,7 +3,7 @@ pragma solidity ^0.8.36;
 
 import { Script } from "std-ext/Script.sol";
 import { Pool3 } from "tests/helpers/Pool3.sol";
-import { LiquidityProvider3 } from "src/LiquidityProvider3.sol";
+import { LP3 } from "src/LP3.sol";
 
 contract GenerateScript is Script
 {
@@ -27,7 +27,7 @@ contract GenerateScript is Script
 
 		address pool_ = address(pool.POOL());
 		vm.broadcast(ADMIN);
-		LiquidityProvider3 lp = new LiquidityProvider3(pool_);
+		LP3 lp = new LP3(pool_);
 		vm.broadcast(ADMIN);
 		lp.configureOperator(OPERATOR);
 

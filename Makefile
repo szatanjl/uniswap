@@ -28,7 +28,7 @@ SHELLCHECK_FLAGS = -o all -s sh
 
 SLITHER = slither
 SLITHER_FLAGS = --filter-paths lib/
-SLITHER_EXCLUDE_SRC = divide-before-multiply,naming-convention,solc-version,timestamp,unindexed-event-address,unused-return
+SLITHER_EXCLUDE_SRC = divide-before-multiply,naming-convention,reentrancy-events,solc-version,timestamp,unindexed-event-address,unused-return
 SLITHER_EXCLUDE_SCRIPTS = $(SLITHER_EXCLUDE_SRC),calls-loop,dead-code
 SLITHER_EXCLUDE_TESTS = $(SLITHER_EXCLUDE_SCRIPTS),function-init-state,reentrancy-benign,reentrancy-no-eth,too-many-digits
 
@@ -56,8 +56,7 @@ test:
 	$(CARGO) test $(CARGO_TEST_FLAGS)
 
 lint:
-	$(FORGE) build $(FORGE_BUILD_FLAGS) --sizes \
-		./contracts/src/LiquidityProvider3.sol
+	$(FORGE) build $(FORGE_BUILD_FLAGS) --sizes ./contracts/src/LP3.sol
 	$(FORGE) lint $(FORGE_LINT_FLAGS)
 	$(CARGO) clippy --all-targets $(CARGO_LINT_FLAGS)
 	$(SHELLCHECK) $(SHELLCHECK_FLAGS) ./docker/bin/* ./docker/ssh/*

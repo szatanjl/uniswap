@@ -3,7 +3,7 @@ pragma solidity ^0.8.36;
 
 // forge-lint: disable-start(unused-import)
 import { ConfigUtils } from "./ConfigUtils.sol";
-import { LiquidityProvider3, LiquidityProvider3Utils } from "./LiquidityProvider3Utils.sol";
+import { LP3, LiquidityProvider3Utils } from "./LiquidityProvider3Utils.sol";
 import { StateUtils } from "./StateUtils.sol";
 import { SwapUtils } from "./SwapUtils.sol";
 import { TornadoUtils } from "./TornadoUtils.sol";

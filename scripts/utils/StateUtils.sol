@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.36;
 
-import { IERC20, LiquidityProvider3, Math, TickMath } from "src/LiquidityProvider3.sol";
+import { IERC20, LP3, Math, TickMath } from "src/LP3.sol";
 import { console } from "std-ext/console.sol";
 import { ConfigUtils } from "./ConfigUtils.sol";
 
@@ -51,7 +51,7 @@ contract StateUtils is ConfigUtils
 	function _lp(Contract_ storage lpContract) private view
 	{
 		console.log(lpContract.name, "\t #", lpContract.addr);
-		LiquidityProvider3 lp_ = LiquidityProvider3(lpContract.addr);
+		LP3 lp_ = LP3(lpContract.addr);
 
 		string memory token0Name = "ERROR";
 		string memory token1Name = "ERROR";

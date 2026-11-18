@@ -3,7 +3,7 @@ pragma solidity ^0.8.36;
 
 import { Script } from "std-ext/Script.sol";
 import { Strings } from "std/contracts/utils/Strings.sol";
-import { IERC20, LiquidityProvider3 } from "src/LiquidityProvider3.sol";
+import { IERC20, LP3 } from "src/LP3.sol";
 import { Config } from "scripts/Config.sol";
 
 contract ConfigUtils is Script, Config
@@ -55,17 +55,17 @@ contract ConfigUtils is Script, Config
 		revert(string.concat("Token ", name, " not found"));
 	}
 
-	function lp(string memory name) internal view returns (LiquidityProvider3)
+	function lp(string memory name) internal view returns (LP3)
 	{
 		Contract_[] storage lps = _chain().lps;
 		uint256 len = lps.length;
 		for (uint256 i = 0; i < len; i++) {
 			if (Strings.equal(lps[i].name, name)) {
-				return LiquidityProvider3(lps[i].addr);
+				return LP3(lps[i].addr);
 			}
 		}
 
-		revert(string.concat("LiquidityProvider3 ", name, " not found"));
+		revert(string.concat("LP3 ", name, " not found"));
 	}
 
 	function _chain() internal view returns (Chain_ storage)
@@ -113,8 +113,8 @@ contract ConfigUtils is Script, Config
 			tokenAddr = address(token(tokenName));
 		}
 
-		address token0 = address(LiquidityProvider3(lpAddr).TOKEN0());
-		address token1 = address(LiquidityProvider3(lpAddr).TOKEN1());
+		address token0 = address(LP3(lpAddr).TOKEN0());
+		address token1 = address(LP3(lpAddr).TOKEN1());
 
 		require(
 			tokenAddr == token0 || tokenAddr == token1,

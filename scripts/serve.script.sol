@@ -4,7 +4,7 @@ pragma solidity ^0.8.36;
 import { Script, console } from "std-ext/Script.sol";
 import { TickMath } from "src/TickMath.sol";
 import { ConfigUtils } from "./utils/ConfigUtils.sol";
-import { LiquidityProvider3, LiquidityProvider3Utils } from "./utils/LiquidityProvider3Utils.sol";
+import { LP3, LiquidityProvider3Utils } from "./utils/LiquidityProvider3Utils.sol";
 import { SwapUtils } from "./utils/SwapUtils.sol";
 import { IERC20, TransferUtils } from "./utils/TransferUtils.sol";
 
@@ -22,8 +22,8 @@ contract ServeScript is Script, ConfigUtils, SwapUtils, TransferUtils, Liquidity
 		transfer(src, "RECIPIENT", 100 ether, "ETH");
 		transfer(admin, "WETH", 30 ether, "ETH");
 
-		LiquidityProvider3 lpUsdc = lp3deploy(admin, "ETH", "USDC", 500);
-		LiquidityProvider3 lpUsdt = lp3deploy(admin, "ETH", "USDT", 500);
+		LP3 lpUsdc = lp3deploy(admin, "ETH", "USDC", 500);
+		LP3 lpUsdt = lp3deploy(admin, "ETH", "USDT", 500);
 
 		vm.broadcast(admin);
 		require(weth.transfer(address(lpUsdc), 10 ether));

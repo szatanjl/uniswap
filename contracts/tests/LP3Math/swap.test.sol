@@ -142,10 +142,7 @@ function testFuzz_priceLimit0(
 }
 
 /// forge-config: default.allow_internal_expect_revert = true
-function testFuzzRevert_priceLimit0_price(
-	uint160 price,
-	uint160 range
-) public
+function testFuzzRevert_priceLimit0_price(uint160 price, uint160 range) public
 {
 	vm.assume(price >= TickMath.MAX_SQRT_RATIO - 1);
 	vm.assume(range > (1 << 96));
@@ -155,10 +152,7 @@ function testFuzzRevert_priceLimit0_price(
 }
 
 /// forge-config: default.allow_internal_expect_revert = true
-function testFuzzRevert_priceLimit0_range(
-	uint160 price,
-	uint160 range
-) public
+function testFuzzRevert_priceLimit0_range(uint160 price, uint160 range) public
 {
 	vm.assume(price < TickMath.MAX_SQRT_RATIO - 1);
 	vm.assume(range <= (1 << 96));
@@ -207,10 +201,7 @@ function testFuzz_priceLimit1(
 }
 
 /// forge-config: default.allow_internal_expect_revert = true
-function testFuzzRevert_priceLimit1_price(
-	uint160 price,
-	uint160 range
-) public
+function testFuzzRevert_priceLimit1_price(uint160 price, uint160 range) public
 {
 	vm.assume(price <= TickMath.MIN_SQRT_RATIO + 1);
 	vm.assume(range > (1 << 96));
@@ -220,10 +211,7 @@ function testFuzzRevert_priceLimit1_price(
 }
 
 /// forge-config: default.allow_internal_expect_revert = true
-function testFuzzRevert_priceLimit1_range(
-	uint160 price,
-	uint160 range
-) public
+function testFuzzRevert_priceLimit1_range(uint160 price, uint160 range) public
 {
 	vm.assume(price > TickMath.MIN_SQRT_RATIO + 1);
 	vm.assume(range <= (1 << 96));

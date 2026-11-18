@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.36;
+pragma solidity ^0.8.24;
 
-import { LiquidityProvider3 } from "src/LiquidityProvider3.sol";
+import { LP3 } from "src/LP3.sol";
 
-contract LiquidityProvider3Wrapper is LiquidityProvider3
+contract LP3Wrapper is LP3
 {
 
-constructor(address pool) LiquidityProvider3(pool)
+constructor(address pool) LP3(pool)
 {
 }
 
@@ -24,9 +24,11 @@ function balance() public view returns (uint256, uint256)
 
 function liquidity() public view returns (uint128)
 {
-	bytes memory pos =
-		abi.encodePacked(address(this), m_range.lower, m_range.upper);
-	(uint128 liquidity_,,,,) = POOL.positions(keccak256(pos));
+	(uint128 liquidity_,,,,) = POOL.positions(keccak256(abi.encodePacked(
+		address(this),
+		m_range.lower,
+		m_range.upper
+	)));
 	return liquidity_;
 }
 

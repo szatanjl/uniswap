@@ -3,7 +3,7 @@ pragma solidity ^0.8.36;
 
 import { LP3Math, Math } from "src/LP3Math.sol";
 import { Script } from "std-ext/Script.sol";
-import { LiquidityProvider3 } from "src/LiquidityProvider3.sol";
+import { LP3 } from "src/LP3.sol";
 import { ConfigUtils } from "./ConfigUtils.sol";
 
 contract LiquidityProvider3Utils is Script, ConfigUtils
@@ -13,14 +13,14 @@ contract LiquidityProvider3Utils is Script, ConfigUtils
 		string memory token0Name,
 		string memory token1Name,
 		uint24 fee
-	) internal returns (LiquidityProvider3)
+	) internal returns (LP3)
 	{
 		address token0 = address(token(token0Name));
 		address token1 = address(token(token1Name));
 		address pool = _pool(token0, token1, fee);
 
 		vm.broadcast(admin);
-		return new LiquidityProvider3(pool);
+		return new LP3(pool);
 	}
 
 	function lp3withdraw(
@@ -35,7 +35,7 @@ contract LiquidityProvider3Utils is Script, ConfigUtils
 		uint64 ratio = uint64(Math.min(limit / 1e12, type(uint64).max));
 		uint160 range = LP3Math.sqrtRatio(ratio);
 
-		LiquidityProvider3 lp_ = lp(lpName);
+		LP3 lp_ = lp(lpName);
 		(uint160 price,,,,,,) = lp_.POOL().slot0();
 		address token_ = address(token(tokenName));
 

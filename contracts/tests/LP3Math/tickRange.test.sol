@@ -130,10 +130,7 @@ function testFuzzRevert_tickRange_tickTooLarge(
 }
 
 /// forge-config: default.allow_internal_expect_revert = true
-function testFuzzRevert_tickRange_spacing(
-	int24 tick,
-	int24 range
-) public
+function testFuzzRevert_tickRange_spacing(int24 tick, int24 range) public
 {
 	vm.assume(tick >= TickMath.MIN_TICK && tick <= TickMath.MAX_TICK);
 	vm.assume(range >= 0 && range <= TickMath.MAX_TICK * 2 + 1);
