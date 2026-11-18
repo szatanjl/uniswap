@@ -5,60 +5,58 @@ import { LiquidityProvider3 } from "src/LiquidityProvider3.sol";
 
 contract LiquidityProvider3Wrapper is LiquidityProvider3
 {
-	constructor(address pool) LiquidityProvider3(pool)
-	{
-	}
 
-	function ratelimitLength() public view returns (uint256)
-	{
-		return RATELIMIT.length;
-	}
+constructor(address pool) LiquidityProvider3(pool)
+{
+}
 
-	function balance() public view returns (uint256, uint256)
-	{
-		uint256 amount0 = TOKEN0.balanceOf(address(this));
-		uint256 amount1 = TOKEN1.balanceOf(address(this));
-		return (amount0, amount1);
-	}
+function ratelimitLength() public view returns (uint256)
+{
+	return RATELIMIT.length;
+}
 
-	function liquidity() public view returns (uint128)
-	{
-		(uint128 liquidity_,,,,) = POOL.positions(
-			keccak256(abi.encodePacked(
-				address(this),
-				m_range.lower,
-				m_range.upper
-			))
-		);
-		return liquidity_;
-	}
+function balance() public view returns (uint256, uint256)
+{
+	uint256 amount0 = TOKEN0.balanceOf(address(this));
+	uint256 amount1 = TOKEN1.balanceOf(address(this));
+	return (amount0, amount1);
+}
 
-	function tryMint() public
-	{
-		POOL.mint(address(this), m_range.lower, m_range.upper, 1, "");
-	}
+function liquidity() public view returns (uint128)
+{
+	bytes memory pos =
+		abi.encodePacked(address(this), m_range.lower, m_range.upper);
+	(uint128 liquidity_,,,,) = POOL.positions(keccak256(pos));
+	return liquidity_;
+}
 
-	function burn(uint256 liquidity_) public
-	{
-		_burn(liquidity_);
-	}
+function tryMint() public
+{
+	POOL.mint(address(this), m_range.lower, m_range.upper, 1, "");
+}
 
-	function swap(uint160 price) public
-	{
-		_swap(price);
-	}
+function burn(uint256 liquidity_) public
+{
+	_burn(liquidity_);
+}
 
-	function recalculateTicks() public
-	{
-		_recalculateTicks();
-	}
+function swap(uint160 price) public
+{
+	_swap(price);
+}
 
-	function mint() public
-	{
-		_mint();
-	}
+function recalculateTicks() public
+{
+	_recalculateTicks();
+}
 
-	function _overflow() internal view override
-	{
-	}
+function mint() public
+{
+	_mint();
+}
+
+function _overflow() internal view override
+{
+}
+
 }

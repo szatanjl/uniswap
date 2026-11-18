@@ -6,37 +6,39 @@ import { ITickMathOrig } from "./ITickMathOrig.sol";
 
 contract TickMathOrig is ITickMathOrig
 {
-	// forge-lint: disable-start(mixed-case-function)
 
-	function MIN_TICK() public override pure returns (int24)
-	{
-		return TickMath.MIN_TICK;
-	}
+// forge-lint: disable-start(mixed-case-function)
 
-	function MAX_TICK() public override pure returns (int24)
-	{
-		return TickMath.MAX_TICK;
-	}
+function MIN_TICK() public override pure returns (int24)
+{
+	return TickMath.MIN_TICK;
+}
 
-	function MIN_SQRT_RATIO() public override pure returns (uint160)
-	{
-		return TickMath.MIN_SQRT_RATIO;
-	}
+function MAX_TICK() public override pure returns (int24)
+{
+	return TickMath.MAX_TICK;
+}
 
-	function MAX_SQRT_RATIO() public override pure returns (uint160)
-	{
-		return TickMath.MAX_SQRT_RATIO;
-	}
+function MIN_SQRT_RATIO() public override pure returns (uint160)
+{
+	return TickMath.MIN_SQRT_RATIO;
+}
 
-	// forge-lint: disable-end(mixed-case-function)
+function MAX_SQRT_RATIO() public override pure returns (uint160)
+{
+	return TickMath.MAX_SQRT_RATIO;
+}
 
-	function getSqrtRatioAtTick(int24 tick) public override pure returns (uint160)
-	{
-		return TickMath.getSqrtRatioAtTick(tick);
-	}
+// forge-lint: disable-end(mixed-case-function)
 
-	function getTickAtSqrtRatio(uint160 ratio) public override pure returns (int24)
-	{
-		return TickMath.getTickAtSqrtRatio(ratio);
-	}
+function getSqrtRatioAtTick(int24 tick) public override pure returns (uint160)
+{
+	return TickMath.getSqrtRatioAtTick(tick);
+}
+
+function getTickAtSqrtRatio(uint160 ratio) public override pure returns (int24)
+{
+	return TickMath.getTickAtSqrtRatio(ratio);
+}
+
 }
