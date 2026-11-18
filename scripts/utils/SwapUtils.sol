@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.24;
+pragma solidity ^0.8.27;
 
 import { Strings } from "std/contracts/utils/Strings.sol";
 import { IERC20, SafeERC20 } from "std/contracts/token/ERC20/utils/SafeERC20.sol";

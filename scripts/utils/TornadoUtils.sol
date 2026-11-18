@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.24;
+pragma solidity ^0.8.27;
 
 import { Strings } from "std/contracts/utils/Strings.sol";
 import { Script, console } from "std-ext/Script.sol";

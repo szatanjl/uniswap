@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.24;
+pragma solidity ^0.8.27;
 
 import { LP3, LP3Test, Math, TickMath } from "./LP3Test.sol";
 

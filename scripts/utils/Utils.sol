@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.24;
+pragma solidity ^0.8.27;
 
 // forge-lint: disable-start(unused-import)
 import { ConfigUtils } from "./ConfigUtils.sol";

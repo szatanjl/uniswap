@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.24;
+pragma solidity ^0.8.27;
 
 import { console } from "std-ext/console.sol";
 import { IERC20, LP3, Math, TickMath } from "src/LP3.sol";

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.24;
+pragma solidity ^0.8.27;
 
 import { Script } from "std-ext/Script.sol";
 import { LP3, LP3Math, Math } from "src/LP3.sol";

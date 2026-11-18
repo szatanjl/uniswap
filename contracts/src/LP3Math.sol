@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.20;
+pragma solidity ^0.8.27;
 
 import { Math } from "std/contracts/utils/math/Math.sol";
 import { SignedMath } from "std/contracts/utils/math/SignedMath.sol";
