@@ -34,6 +34,7 @@ error LP_CT();  // Configure: invalid mint threshold
 error LP_CL();  // Configure: invalid ratelimit
 
 error LP_KS();                              // Kill: swap failed
+error LP_WE();                              // Withdraw: ETH withdraw failed
 
 error LP_UA();                              // Safety: Unauthorized admin
 error LP_UO();                              // Safety: Unauthorized operator
@@ -63,8 +64,7 @@ event LP_ConfigureMint(uint64 range, uint64 threshold);
 event LP_ConfigureRatelimit(Ratelimit[] ratelimit);
 
 event LP_Kill(uint256 liquidity, bool zeroForOne, uint160 priceLimit);
-event LP_WithdrawAll0(uint256 amount);
-event LP_WithdrawAll1(uint256 amount);
+event LP_Withdraw(address indexed token, uint256 amount);
 event LP_Withdraw0(
 	uint256 requested, uint256 withdrawn,
 	bool burn, bool swap, bool limit
@@ -91,7 +91,7 @@ event LP_RecalculateTicks(
 event LP_Mint(uint256 amount0, uint256 amount1, uint128 liquidity);
 
 
-address public immutable ADMIN = msg.sender;
+address public immutable ADMIN;
 IUniswapV3Pool public immutable POOL;
 IERC20 public immutable TOKEN0;
 IERC20 public immutable TOKEN1;
@@ -111,11 +111,11 @@ uint256[] public m_timestamps;
 
 
 // forge-lint: disable-next-item(custom-errors)
-constructor(address pool_)
+constructor(address pool_, address admin_)
 {
-	require(msg.sender != address(0));
 	require(pool_ != address(0));
-	require(pool_ != msg.sender);
+	require(admin_ != address(0));
+	require(pool_ != admin_);
 
 	IUniswapV3Pool pool = IUniswapV3Pool(pool_);
 
@@ -129,6 +129,7 @@ constructor(address pool_)
 		(spacing == 200 && fee == 10000 && max == 38350317471085141830651933667504588)
 	);
 
+	ADMIN = admin_;
 	POOL = pool;
 	TOKEN0 = IERC20(pool.token0());
 	TOKEN1 = IERC20(pool.token1());
@@ -251,18 +252,18 @@ function kill(
 	}
 }
 
-function withdrawAll0() public admin
+function withdraw(address token, uint256 amount) public admin
 {
-	uint256 amount = TOKEN0.balanceOf(address(this));
-	emit LP_WithdrawAll0(amount);
-	SafeERC20.safeTransfer(TOKEN0, msg.sender, amount);
-}
+	emit LP_Withdraw(token, amount);
 
-function withdrawAll1() public admin
-{
-	uint256 amount = TOKEN1.balanceOf(address(this));
-	emit LP_WithdrawAll1(amount);
-	SafeERC20.safeTransfer(TOKEN1, msg.sender, amount);
+	if (token != address(0)) {
+		SafeERC20.safeTransfer(IERC20(token), msg.sender, amount);
+	} else {
+		// forge-lint: disable-next-item(low-level-calls)
+		// slither-disable-next-line low-level-calls
+		(bool result,) = msg.sender.call{ value: amount }("");
+		require(result, LP_WE());
+	}
 }
 
 function withdraw0(uint256 amount, uint160 priceLimit) public admin
@@ -295,9 +296,9 @@ function withdraw0(uint256 amount, uint160 priceLimit) public admin
 	}
 
 	(bool swap, bool limit) = _trySwap(false, amountAs1, priceLimit);
-	uint256 withdraw = Math.min(amount, TOKEN0.balanceOf(address(this)));
-	emit LP_Withdraw0(amount, withdraw, burn, swap, limit);
-	SafeERC20.safeTransfer(TOKEN0, msg.sender, withdraw);
+	uint256 withdrawn = Math.min(amount, TOKEN0.balanceOf(address(this)));
+	emit LP_Withdraw0(amount, withdrawn, burn, swap, limit);
+	SafeERC20.safeTransfer(TOKEN0, msg.sender, withdrawn);
 }
 
 function withdraw1(uint256 amount, uint160 priceLimit) public admin
@@ -331,9 +332,9 @@ function withdraw1(uint256 amount, uint160 priceLimit) public admin
 	}
 
 	(bool swap, bool limit) = _trySwap(true, amountAs0, priceLimit);
-	uint256 withdraw = Math.min(amount, TOKEN1.balanceOf(address(this)));
-	emit LP_Withdraw1(amount, withdraw, burn, swap, limit);
-	SafeERC20.safeTransfer(TOKEN1, msg.sender, withdraw);
+	uint256 withdrawn = Math.min(amount, TOKEN1.balanceOf(address(this)));
+	emit LP_Withdraw1(amount, withdrawn, burn, swap, limit);
+	SafeERC20.safeTransfer(TOKEN1, msg.sender, withdrawn);
 }
 
 

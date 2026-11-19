@@ -19,7 +19,7 @@ contract LP3Utils is Script, ConfigUtils
 		address pool = _pool(token0, token1, fee);
 
 		vm.broadcast(admin);
-		return new LP3(pool);
+		return new LP3(pool, vm.addr(admin));
 	}
 
 	function lp3withdraw(

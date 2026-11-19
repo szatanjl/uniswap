@@ -27,7 +27,7 @@ function run(int24 spacing) public
 
 	address pool_ = address(pool.POOL());
 	vm.broadcast(ADMIN);
-	LP3 lp = new LP3(pool_);
+	LP3 lp = new LP3(pool_, vm.addr(ADMIN));
 
 	require(address(pool) == POOL);
 	require(address(lp) == LP);

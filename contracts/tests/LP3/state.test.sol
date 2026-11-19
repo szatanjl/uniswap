@@ -38,10 +38,13 @@ function testFuzz_state_allNorm(
 		assertApproxEqRel(allNorm_, allNorm, 1e10);
 	}
 	{
+		address token0 = address(LP.TOKEN0());
+		address token1 = address(LP.TOKEN1());
+		(uint256 amount0_, uint256 amount1_) = LP.balance();
 		vm.prank(ADMIN);
-		LP.withdrawAll0();
+		LP.withdraw(token0, amount0_);
 		vm.prank(ADMIN);
-		LP.withdrawAll1();
+		LP.withdraw(token1, amount1_);
 		(
 			uint256 allNorm_, uint256 all0_, uint256 all1_,
 			,,uint128 liquidity,,,,

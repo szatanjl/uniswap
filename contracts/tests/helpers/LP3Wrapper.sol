@@ -6,7 +6,7 @@ import { LP3 } from "src/LP3.sol";
 contract LP3Wrapper is LP3
 {
 
-constructor(address pool) LP3(pool)
+constructor(address pool, address admin_) LP3(pool, admin_)
 {
 }
 

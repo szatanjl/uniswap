@@ -52,7 +52,7 @@ function _setUp(uint160 price, int24 spacing) internal
 
 	address pool_ = address(POOL.POOL());
 	vm.prank(ADMIN);
-	LP = new LP3Wrapper(pool_);
+	LP = new LP3Wrapper(pool_, ADMIN);
 	vm.prank(ADMIN);
 	LP.configureOperator(OPERATOR);
 
