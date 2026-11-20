@@ -1,63 +1,58 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.27;
 
-import { Script } from "std-ext/Script.sol";
-import { LP3, LP3Math, Math } from "src/LP3.sol";
-import { ConfigUtils } from "./ConfigUtils.sol";
+import { LP3Math, Math } from "src/LP3Math.sol";
+import { Config, LP3 } from "./Config.sol";
 
-contract LP3Utils is Script, ConfigUtils
+contract LP3Utils is Config
 {
-	function lp3deploy(
-		uint256 admin,
-		string memory token0Name,
-		string memory token1Name,
-		uint24 fee
-	) internal returns (LP3)
-	{
-		address token0 = address(token(token0Name));
-		address token1 = address(token(token1Name));
-		address pool = _pool(token0, token1, fee);
 
+function lp3deploy(string memory name) internal returns (LP3)
+{
+	address admin = _account("ADMIN");
+	(address pool, bytes32 salt) = _pool3(name);
+
+	vm.broadcast(admin);
+	return new LP3{ salt: salt }(pool, admin);
+}
+
+function lp3withdraw(
+	string memory name,
+	uint256 amount,
+	string memory tokenName,
+	uint256 limit
+) internal
+{
+	address admin = _account("ADMIN");
+	LP3 lp = LP3(_lp3(name));
+	address token = _token(tokenName);
+
+	// Cast is safe because min(uint256, uint64.max) fits in uint64
+	// forge-lint: disable-next-item(unsafe-typecast)
+	uint64 ratio = uint64(Math.min(limit / 1e12, type(uint64).max));
+	uint160 range = LP3Math.sqrtRatio(ratio);
+	(uint160 price,,,,,,) = lp.POOL().slot0();
+
+	if (token == address(lp.TOKEN0())) {
+		uint160 priceLimit = LP3Math.priceLimit0(price, range);
 		vm.broadcast(admin);
-		return new LP3(pool, vm.addr(admin));
+		lp.withdraw0(amount, priceLimit);
+	} else if (token == address(lp.TOKEN1())) {
+		uint160 priceLimit = LP3Math.priceLimit1(price, range);
+		vm.broadcast(admin);
+		lp.withdraw1(amount, priceLimit);
+	} else {
+		revert(string.concat("Cannot withdraw ", tokenName, " from ", name));
 	}
+}
 
-	function lp3withdraw(
-		uint256 admin,
-		string memory lpName,
-		uint256 amount,
-		string memory tokenName,
-		uint256 limit
-	) internal
-	{
-		// Cast is safe because min(uint256, uint64.max) fits in uint64
-		uint64 ratio = uint64(Math.min(limit / 1e12, type(uint64).max));
-		uint160 range = LP3Math.sqrtRatio(ratio);
+function lp3withdraw(
+	string memory name,
+	uint256 amount,
+	string memory tokenName
+) internal
+{
+	return lp3withdraw(name, amount, tokenName, 0.0005 ether);
+}
 
-		LP3 lp_ = lp(lpName);
-		(uint160 price,,,,,,) = lp_.POOL().slot0();
-		address token_ = address(token(tokenName));
-
-		if (token_ == address(lp_.TOKEN0())) {
-			uint160 priceLimit = LP3Math.priceLimit0(price, range);
-			vm.broadcast(admin);
-			lp_.withdraw0(amount, priceLimit);
-		} else if (token_ == address(lp_.TOKEN1())) {
-			uint160 priceLimit = LP3Math.priceLimit1(price, range);
-			vm.broadcast(admin);
-			lp_.withdraw1(amount, priceLimit);
-		} else {
-			revert("Invalid token");
-		}
-	}
-
-	function lp3withdraw(
-		uint256 admin,
-		string memory lpName,
-		uint256 amount,
-		string memory tokenName
-	) internal
-	{
-		return lp3withdraw(admin, lpName, amount, tokenName, 0.0005 ether);
-	}
 }

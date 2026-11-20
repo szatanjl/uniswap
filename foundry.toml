@@ -11,7 +11,10 @@ test_failures_file = "target/foundry/failures"
 remappings = ["src/=contracts/src/", "tests/=contracts/tests/"]
 optimizer = true
 optimizer_runs = 10_000
-fs_permissions = [{ access = "read", path = "target/contracts/Pool3Factory.sol" }]
+fs_permissions = [
+	{ access = "read", path = "foundry.toml" },
+	{ access = "read", path = "target/contracts/Pool3Factory.sol" },
+]
 
 [lint]
 severity = []
@@ -35,3 +38,34 @@ mainnet_a = "https://eth-mainnet.g.alchemy.com/v2/<token>"
 arbitrum_a = "https://arb-mainnet.g.alchemy.com/v2/<token>"
 mainnet_d = "https://lb.drpc.live/ethereum/<token>"
 arbitrum_d = "https://lb.drpc.live/arbitrum/<token>"
+
+[external.accounts]
+ADMIN = "0x0000000000000000000000000000000000000000"
+OPERATOR = "0x0000000000000000000000000000000000000000"
+TMP = "0x0000000000000000000000000000000000000000"
+
+[external.mainnet]
+uniswap3.factory = "0x1F98431c8aD98523631AE4a59f267346ea31F984"
+uniswap3.router = "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45"
+tornado.router = "0xd90e2f925DA726b50C4Ed8D0Fb90Ad053324F31b"
+tornado.01  = "0x12D66f87A04A9E220743712cE6d9bB1B5616B8Fc"
+tornado.1   = "0x47CE0C6eD5B0Ce3d3A51fdb1C52DC66a7c3c2936"
+tornado.10  = "0x910Cbd523D972eb0a6f4cAe4618aD62622b39DbF"
+tornado.100 = "0xA160cdAB225685dA1d56aa342Ad8841c3b53f291"
+WETH = "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2"
+USDC = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"
+USDT = "0xdAC17F958D2ee523a2206206994597C13D831ec7"
+lp3 = []
+
+[external.arbitrum]
+uniswap3.factory = "0x1F98431c8aD98523631AE4a59f267346ea31F984"
+uniswap3.router = "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45"
+tornado.router = "0x0D5550d52428E7e3175bfc9550207e4ad3859b17"
+tornado.01  = "0x84443CFd09A48AF6eF360C6976C5392aC5023a1F"
+tornado.1   = "0xd47438C816c9E7f2E2888E060936a499Af9582b3"
+tornado.10  = "0x330bdFADE01eE9bF63C209Ee33102DD334618e0a"
+tornado.100 = "0x1E34A77868E19A6647b1f2F47B51ed72dEDE95DD"
+WETH = "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1"
+USDC = "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"
+USDT = "0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9"
+lp3 = []

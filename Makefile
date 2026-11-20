@@ -2,8 +2,8 @@ FORGE = forge
 FORGE_BUILD_FLAGS =
 FORGE_TEST_FLAGS = -vvv
 FORGE_LINT_FLAGS = --force --report-unused-suppressions -D notes
-ANVIL = anvil
 CHAIN = localhost
+WALLET = --ledger --mnemonic-indexes 0
 
 CARGO = cargo
 CARGO_BUILD_FLAGS = -r
@@ -38,7 +38,7 @@ all:
 -include config.mk
 
 .PHONY: all contracts bin check test lint clean distclean
-.PHONY: serve state state-all logs dry-run run
+.PHONY: logs state state-all dry-run run run-force
 .PHONY: docker docker-run docker-install
 
 all: contracts bin docker
@@ -70,11 +70,8 @@ clean:
 distclean: clean
 	rm -f config.mk
 
-serve:
-	$(ANVIL) -f $(CHAIN) --host 0.0.0.0 & \
-	sleep 5; \
-	$(FORGE) script -r localhost --broadcast ./scripts/serve.script.sol; \
-	wait
+logs:
+	$(CARGO) run $(CARGO_RUN_FLAGS) -- download
 
 state:
 	@echo 'STATE FOR $(CHAIN)'
@@ -83,16 +80,19 @@ state:
 state-all:
 	$(FORGE) script -s runAll ./scripts/state.script.sol
 
-logs:
-	$(CARGO) run $(CARGO_RUN_FLAGS) -- download
-
 dry-run: target/release/uniswap
 	@echo 'DRY-RUN ON $(CHAIN)'
 	$(FORGE) script -r $(CHAIN) --ffi ./scripts/run.script.sol
 
 run: target/release/uniswap
 	@echo 'RUNNING ON $(CHAIN)'
-	$(FORGE) script -r $(CHAIN) --ffi --broadcast ./scripts/run.script.sol
+	$(FORGE) script -r $(CHAIN) --ffi --broadcast \
+		$(WALLET) ./scripts/run.script.sol
+
+run-force: target/release/uniswap
+	@echo 'RUNNING ON $(CHAIN)'
+	$(FORGE) script -r $(CHAIN) --ffi --broadcast --start-fresh \
+		$(WALLET) ./scripts/run.script.sol
 
 docker:
 	$(DOCKER) build $(DOCKER_FLAGS) -t $(DOCKERNAME) .
