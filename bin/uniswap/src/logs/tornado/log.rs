@@ -1,7 +1,7 @@
 use std::{fmt::{Display, Formatter, Result as FmtResult}, str::FromStr};
 
 use alloy::{
-	primitives::{Address, B256, TxHash},
+	primitives::{Address, B256, TxHash, U256},
 	providers::Provider as _,
 	rpc::types::Log as RawLog,
 	sol_types::SolEvent as _,
@@ -18,7 +18,7 @@ pub const EVENTS: &[B256] = &[
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Log {
 	Deposit { index: u32, commitment: B256, from: Address, to: Address },
-	Withdrawal { nullifier_hash: B256, to: Address, relayer: Address },
+	Withdrawal { nullifier_hash: B256, to: Address, relayer: Address, fee: U256 },
 }
 
 impl Display for Log
@@ -30,8 +30,8 @@ fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult
 		Self::Deposit { index, commitment, from, to } => {
 			write!(f, "Deposit {} {} {} {}", index, commitment, from, to)
 		},
-		Self::Withdrawal { nullifier_hash, to, relayer } => {
-			write!(f, "Withdrawal {} {} {}", nullifier_hash, to, relayer)
+		Self::Withdrawal { nullifier_hash, to, relayer, fee } => {
+			write!(f, "Withdrawal {} {} {} {}", nullifier_hash, to, relayer, fee)
 		},
 	}
 }
@@ -64,12 +64,13 @@ fn from_str(s: &str) -> Result<Self, Self::Err>
 		let nullifier_hash = s.next().ok_or(())?.parse().map_err(|_| ())?;
 		let to = s.next().ok_or(())?.parse().map_err(|_| ())?;
 		let relayer = s.next().ok_or(())?.parse().map_err(|_| ())?;
+		let fee = s.next().ok_or(())?.parse().map_err(|_| ())?;
 
 		if s.next().is_some() {
 			return Err(());
 		}
 
-		Ok(Self::Withdrawal { nullifier_hash, to, relayer })
+		Ok(Self::Withdrawal { nullifier_hash, to, relayer, fee })
 	} else {
 		Err(())
 	}
@@ -108,6 +109,7 @@ pub async fn decode(
 				nullifier_hash: data.nullifierHash,
 				to: data.to,
 				relayer: data.relayer,
+				fee: data.fee,
 			}))
 		},
 		_ => Ok(None),

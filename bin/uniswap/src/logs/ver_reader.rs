@@ -11,6 +11,7 @@ use thiserror::Error;
 use crate::provider::Provider;
 use super::{
 	log::{Log, LogType},
+	lp3::Verificator as Lp3,
 	path::{Error as FsError, Info, Part},
 	reader::Reader,
 	tornado::Verificator as Tornado,
@@ -102,7 +103,11 @@ pub async fn new(
 			provider,
 			&load,
 		).await.map(Verify::boxed),
-		LogType::Lp3 => unimplemented!("Cannot verify log type: lp3"),
+		LogType::Lp3 => Lp3::new(
+			reader.info().addr,
+			provider,
+			&load,
+		).await.map(Verify::boxed),
 	}.map_err(|e| Error::Verify(reader.path().into(), e))?;
 
 	Ok(Self {

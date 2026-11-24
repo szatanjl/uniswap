@@ -5,7 +5,10 @@ use async_trait::async_trait;
 use thiserror::Error;
 
 use crate::provider::Provider;
-use super::{log::Log, tornado::Error as Tornado, uniswap3::Error as Uniswap3};
+use super::{
+	log::Log, lp3::Error as Lp3, tornado::Error as Tornado,
+	uniswap3::Error as Uniswap3,
+};
 
 #[derive(Debug, Error)]
 pub enum Error {
@@ -13,6 +16,8 @@ pub enum Error {
 	Tornado(#[from] Tornado),
 	#[error("{0}")]
 	Uniswap3(#[from] Uniswap3),
+	#[error("{0}")]
+	Lp3(#[from] Lp3),
 }
 
 pub type Result<T, E = Error> = StdResult<T, E>;

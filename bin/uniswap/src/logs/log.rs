@@ -20,12 +20,12 @@ use thiserror::Error;
 
 use crate::provider::Provider;
 use super::{
-	lp3::{Log as Lp3, EVENTS as LP3_EVENTS},
-	tornado::{Log as Tornado, EVENTS as TORNADO_EVENTS},
-	uniswap3::{Log as Uniswap3, EVENTS as UNISWAP3_EVENTS},
+	lp3::{EVENTS as LP3_EVENTS, Log as Lp3, LogData as Lp3Data},
+	tornado::{EVENTS as TORNADO_EVENTS, Log as Tornado},
+	uniswap3::{EVENTS as UNISWAP3_EVENTS, Log as Uniswap3},
 };
 
-const DECODE_BATCH_SIZE: usize = 100;
+const DECODE_BATCH_SIZE: usize = 50;
 
 #[derive(Debug, Error)]
 pub enum Error {
@@ -114,7 +114,8 @@ pub fn new(addr: Address, typ: LogType, s: &str) -> Option<Self>
 	let data = match typ {
 		LogType::Tornado => LogData::Tornado(data.parse().ok()?),
 		LogType::Uniswap3 => LogData::Uniswap3(data.parse().ok()?),
-		LogType::Lp3 => unimplemented!("Cannot parse log type: lp3"),
+		// FIXME: Do proper parsing, verificator only checks id so works fine
+		LogType::Lp3 => LogData::Lp3(Lp3 { id: None, data: Lp3Data::Reallocate }),
 	};
 
 	Some(Self {

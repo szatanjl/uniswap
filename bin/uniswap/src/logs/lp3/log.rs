@@ -1,54 +1,58 @@
 use std::fmt::{Display, Formatter, Result as FmtResult};
 
 use alloy::{
-	primitives::{B256, I256, U160, U256},
+	primitives::{Address, B256, I256, U160, U256},
 	rpc::types::Log as RawLog,
 	sol_types::SolEvent as _,
 };
 
-use super::{sol::LiquidityProvider, super::log::Result};
+use super::{sol::LP3::{self, Ratelimit}, super::log::Result};
 
 pub const EVENTS: &[B256] = &[
-	LiquidityProvider::LP_Kill::SIGNATURE_HASH,
-	LiquidityProvider::LP_Kill0::SIGNATURE_HASH,
-	LiquidityProvider::LP_Kill1::SIGNATURE_HASH,
+	LP3::LP_ConfigureOperator::SIGNATURE_HASH,
+	LP3::LP_ConfigureSwap::SIGNATURE_HASH,
+	LP3::LP_ConfigureMint::SIGNATURE_HASH,
+	LP3::LP_ConfigureRatelimit::SIGNATURE_HASH,
 
-	LiquidityProvider::LP_WithdrawAll0::SIGNATURE_HASH,
-	LiquidityProvider::LP_WithdrawAll1::SIGNATURE_HASH,
-	LiquidityProvider::LP_Withdraw0::SIGNATURE_HASH,
-	LiquidityProvider::LP_Withdraw1::SIGNATURE_HASH,
+	LP3::LP_Kill::SIGNATURE_HASH,
+	LP3::LP_Withdraw::SIGNATURE_HASH,
+	LP3::LP_Withdraw0::SIGNATURE_HASH,
+	LP3::LP_Withdraw1::SIGNATURE_HASH,
 
-	LiquidityProvider::LP_Configure::SIGNATURE_HASH,
-	LiquidityProvider::LP_Reallocate::SIGNATURE_HASH,
-	LiquidityProvider::LP_Collect::SIGNATURE_HASH,
-
-	LiquidityProvider::LP_Burn::SIGNATURE_HASH,
-	LiquidityProvider::LP_Swap::SIGNATURE_HASH,
-	LiquidityProvider::LP_RecalculateTicks::SIGNATURE_HASH,
-	LiquidityProvider::LP_Mint::SIGNATURE_HASH,
+	LP3::LP_Reallocate::SIGNATURE_HASH,
+	LP3::LP_Collect::SIGNATURE_HASH,
+	LP3::LP_Burn::SIGNATURE_HASH,
+	LP3::LP_Swap::SIGNATURE_HASH,
+	LP3::LP_RecalculateTicks::SIGNATURE_HASH,
+	LP3::LP_Mint::SIGNATURE_HASH,
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub enum Log {
-	Kill,
-	Kill0 { swap: bool },
-	Kill1 { swap: bool },
+pub struct Log {
+	pub id: Option<U256>,
+	pub data: LogData,
+}
 
-	WithdrawAll0 { amount: U256, transfer: bool },
-	WithdrawAll1 { amount: U256, transfer: bool },
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum LogData {
+	ConfigureOperator { operator: Address },
+	ConfigureSwap { range: u64 },
+	ConfigureMint { range: u64, threshold: u64 },
+	ConfigureRatelimit { ratelimit: Vec<Ratelimit> },
+
+	Kill { liquidity: U256, zero_for_one: bool, price_limit: U160 },
+	Withdraw { token: Address, amount: U256 },
 	Withdraw0 {
 		requested: U256, withdrawn: U256,
-		burn: bool, swap: bool, transfer: bool,
+		burn: bool, swap: bool, limit: bool,
 	},
 	Withdraw1 {
 		requested: U256, withdrawn: U256,
-		burn: bool, swap: bool, transfer: bool,
+		burn: bool, swap: bool, limit: bool,
 	},
 
-	Configure { swap_range: u64, mint_range: u64, mint_threshold: u64 },
 	Reallocate,
 	Collect,
-
 	Burn {
 		liquidity: u128,
 		burned0: U256, burned1: U256,
@@ -70,45 +74,55 @@ impl Display for Log
 
 fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult
 {
-	match *self {
-		Self::Kill => {
-			write!(f, "Kill")
+	write!(f, "{}", self.data)
+}
+
+}
+
+impl Display for LogData
+{
+
+#[expect(clippy::pattern_type_mismatch, reason = "To avoid using `ref`")]
+#[expect(clippy::use_debug, reason = "Exception")]
+fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult
+{
+	match self {
+		Self::ConfigureOperator { operator } => {
+			write!(f, "Configure operator={}", operator)
 		},
-		Self::Kill0 { swap } => {
-			write!(f, "Kill0 swap={}", swap)
+		Self::ConfigureSwap { range } => {
+			write!(f, "Configure range={}", range)
 		},
-		Self::Kill1 { swap } => {
-			write!(f, "Kill1 swap={}", swap)
+		Self::ConfigureMint { range, threshold } => {
+			write!(f, "Configure range={} threshold={}",
+				range, threshold)
+		},
+		Self::ConfigureRatelimit { ratelimit } => {
+			write!(f, "Configure ratelimit={:?}", ratelimit)
 		},
 
-		Self::WithdrawAll0 { amount, transfer } => {
-			write!(f, "WithdrawAll0 amount={} transfer={}",
-				amount, transfer)
+		Self::Kill { liquidity, zero_for_one, price_limit } => {
+			write!(f, "Kill liquidity={} zeroForOne={} priceLimit={}",
+				liquidity, zero_for_one, price_limit)
 		},
-		Self::WithdrawAll1 { amount, transfer } => {
-			write!(f, "WithdrawAll1 amount={} transfer={}",
-				amount, transfer)
+		Self::Withdraw { token, amount } => {
+			write!(f, "Withdraw token={} amount={}", token, amount)
 		},
-		Self::Withdraw0 { requested, withdrawn, burn, swap, transfer } => {
-			write!(f, "Withdraw0 requested={} withdrawn={} (burn={} swap={} transfer={})",
-				requested, withdrawn, burn, swap, transfer)
+		Self::Withdraw0 { requested, withdrawn, burn, swap, limit } => {
+			write!(f, "Withdraw0 requested={} withdrawn={} (burn={} swap={} limit={})",
+				requested, withdrawn, burn, swap, limit)
 		},
-		Self::Withdraw1 { requested, withdrawn, burn, swap, transfer } => {
-			write!(f, "Withdraw1 requested={} withdrawn={} (burn={} swap={} transfer={})",
-				requested, withdrawn, burn, swap, transfer)
+		Self::Withdraw1 { requested, withdrawn, burn, swap, limit } => {
+			write!(f, "Withdraw1 requested={} withdrawn={} (burn={} swap={} limit={})",
+				requested, withdrawn, burn, swap, limit)
 		},
 
-		Self::Configure { swap_range, mint_range, mint_threshold } => {
-			write!(f, "Configure swap_range={} mint_range={} mint_threshold={}",
-				swap_range, mint_range, mint_threshold)
-		},
 		Self::Reallocate => {
 			write!(f, "Reallocate")
 		},
 		Self::Collect => {
 			write!(f, "Collect")
 		},
-
 		Self::Burn { liquidity, burned0, burned1, collected0, collected1 } => {
 			write!(f, "Burn liquidity={} -> burned=({} {}) collected=({} {})",
 				liquidity, burned0, burned1, collected0, collected1)
@@ -148,102 +162,120 @@ impl Log
 pub fn decode(topic: B256, log: &RawLog) -> Result<Option<Self>>
 {
 	match topic {
-		LiquidityProvider::LP_Kill::SIGNATURE_HASH => {
-			log.log_decode_validate::<LiquidityProvider::LP_Kill>()?;
-			Ok(Some(Self::Kill))
-		},
-		LiquidityProvider::LP_Kill0::SIGNATURE_HASH => {
-			let data: LiquidityProvider::LP_Kill0 =
+		LP3::LP_ConfigureOperator::SIGNATURE_HASH => {
+			let data: LP3::LP_ConfigureOperator =
 				log.log_decode_validate()?.inner.data;
-			Ok(Some(Self::Kill0 { swap: data.swap }))
+			let log = LogData::ConfigureOperator {
+				operator: data.operator,
+			};
+			Ok(Some(Self { id: Some(data.id), data: log }))
 		},
-		LiquidityProvider::LP_Kill1::SIGNATURE_HASH => {
-			let data: LiquidityProvider::LP_Kill1 =
+		LP3::LP_ConfigureSwap::SIGNATURE_HASH => {
+			let data: LP3::LP_ConfigureSwap =
 				log.log_decode_validate()?.inner.data;
-			Ok(Some(Self::Kill1 { swap: data.swap }))
+			let log = LogData::ConfigureSwap {
+				range: data.range,
+			};
+			Ok(Some(Self { id: Some(data.id), data: log }))
+		},
+		LP3::LP_ConfigureMint::SIGNATURE_HASH => {
+			let data: LP3::LP_ConfigureMint =
+				log.log_decode_validate()?.inner.data;
+			let log = LogData::ConfigureMint {
+				range: data.range,
+				threshold: data.threshold,
+			};
+			Ok(Some(Self { id: Some(data.id), data: log }))
+		},
+		LP3::LP_ConfigureRatelimit::SIGNATURE_HASH => {
+			let data: LP3::LP_ConfigureRatelimit =
+				log.log_decode_validate()?.inner.data;
+			let log = LogData::ConfigureRatelimit {
+				ratelimit: data.ratelimit,
+			};
+			Ok(Some(Self { id: Some(data.id), data: log }))
 		},
 
-		LiquidityProvider::LP_WithdrawAll0::SIGNATURE_HASH => {
-			let data: LiquidityProvider::LP_WithdrawAll0 =
+		LP3::LP_Kill::SIGNATURE_HASH => {
+			let data: LP3::LP_Kill =
 				log.log_decode_validate()?.inner.data;
-			Ok(Some(Self::WithdrawAll0 {
-				amount: data.amount,
-				transfer: data.transfer,
-			}))
+			let log = LogData::Kill {
+				liquidity: data.liquidity,
+				zero_for_one: data.zeroForOne,
+				price_limit: data.priceLimit,
+			};
+			Ok(Some(Self { id: Some(data.id), data: log }))
 		},
-		LiquidityProvider::LP_WithdrawAll1::SIGNATURE_HASH => {
-			let data: LiquidityProvider::LP_WithdrawAll1 =
+		LP3::LP_Withdraw::SIGNATURE_HASH => {
+			let data: LP3::LP_Withdraw =
 				log.log_decode_validate()?.inner.data;
-			Ok(Some(Self::WithdrawAll1 {
+			let log = LogData::Withdraw {
+				token: data.token,
 				amount: data.amount,
-				transfer: data.transfer,
-			}))
+			};
+			Ok(Some(Self { id: Some(data.id), data: log }))
 		},
-		LiquidityProvider::LP_Withdraw0::SIGNATURE_HASH => {
-			let data: LiquidityProvider::LP_Withdraw0 =
+		LP3::LP_Withdraw0::SIGNATURE_HASH => {
+			let data: LP3::LP_Withdraw0 =
 				log.log_decode_validate()?.inner.data;
-			Ok(Some(Self::Withdraw0 {
+			let log = LogData::Withdraw0 {
 				requested: data.requested,
 				withdrawn: data.withdrawn,
 				burn: data.burn,
 				swap: data.swap,
-				transfer: data.transfer,
-			}))
+				limit: data.limit,
+			};
+			Ok(Some(Self { id: Some(data.id), data: log }))
 		},
-		LiquidityProvider::LP_Withdraw1::SIGNATURE_HASH => {
-			let data: LiquidityProvider::LP_Withdraw1 =
+		LP3::LP_Withdraw1::SIGNATURE_HASH => {
+			let data: LP3::LP_Withdraw1 =
 				log.log_decode_validate()?.inner.data;
-			Ok(Some(Self::Withdraw1 {
+			let log = LogData::Withdraw1 {
 				requested: data.requested,
 				withdrawn: data.withdrawn,
 				burn: data.burn,
 				swap: data.swap,
-				transfer: data.transfer,
-			}))
+				limit: data.limit,
+			};
+			Ok(Some(Self { id: Some(data.id), data: log }))
 		},
 
-		LiquidityProvider::LP_Configure::SIGNATURE_HASH => {
-			let data: LiquidityProvider::LP_Configure =
+		LP3::LP_Reallocate::SIGNATURE_HASH => {
+			let data: LP3::LP_Reallocate =
 				log.log_decode_validate()?.inner.data;
-			Ok(Some(Self::Configure {
-				swap_range: data.swapRange,
-				mint_range: data.mintRange,
-				mint_threshold: data.mintThreshold,
-			}))
+			Ok(Some(Self { id: Some(data.id), data: LogData::Reallocate }))
 		},
-		LiquidityProvider::LP_Reallocate::SIGNATURE_HASH => {
-			log.log_decode_validate::<LiquidityProvider::LP_Reallocate>()?;
-			Ok(Some(Self::Reallocate))
-		},
-		LiquidityProvider::LP_Collect::SIGNATURE_HASH => {
-			log.log_decode_validate::<LiquidityProvider::LP_Collect>()?;
-			Ok(Some(Self::Collect))
-		},
-
-		LiquidityProvider::LP_Burn::SIGNATURE_HASH => {
-			let data: LiquidityProvider::LP_Burn =
+		LP3::LP_Collect::SIGNATURE_HASH => {
+			let data: LP3::LP_Collect =
 				log.log_decode_validate()?.inner.data;
-			Ok(Some(Self::Burn {
+			Ok(Some(Self { id: Some(data.id), data: LogData::Collect }))
+		},
+		LP3::LP_Burn::SIGNATURE_HASH => {
+			let data: LP3::LP_Burn =
+				log.log_decode_validate()?.inner.data;
+			let log = LogData::Burn {
 				liquidity: data.liquidity,
 				burned0: data.burned0,
 				burned1: data.burned1,
 				collected0: data.collected0,
 				collected1: data.collected1,
-			}))
+			};
+			Ok(Some(Self { id: Some(data.id), data: log }))
 		},
-		LiquidityProvider::LP_Swap::SIGNATURE_HASH => {
-			let data: LiquidityProvider::LP_Swap =
+		LP3::LP_Swap::SIGNATURE_HASH => {
+			let data: LP3::LP_Swap =
 				log.log_decode_validate()?.inner.data;
-			Ok(Some(Self::Swap {
+			let log = LogData::Swap {
 				amount0: data.amount0,
 				amount1: data.amount1,
 				limit: data.limit,
-			}))
+			};
+			Ok(Some(Self { id: Some(data.id), data: log }))
 		},
-		LiquidityProvider::LP_RecalculateTicks::SIGNATURE_HASH => {
-			let data: LiquidityProvider::LP_RecalculateTicks =
+		LP3::LP_RecalculateTicks::SIGNATURE_HASH => {
+			let data: LP3::LP_RecalculateTicks =
 				log.log_decode_validate()?.inner.data;
-			Ok(Some(Self::RecalculateTicks {
+			let log = LogData::RecalculateTicks {
 				price: data.price,
 				old_threshold_lower: data.oldThresholdLower,
 				old_threshold_upper: data.oldThresholdUpper,
@@ -253,16 +285,18 @@ pub fn decode(topic: B256, log: &RawLog) -> Result<Option<Self>>
 				old_range_upper: data.oldRangeUpper,
 				new_range_lower: data.newRangeLower,
 				new_range_upper: data.newRangeUpper,
-			}))
+			};
+			Ok(Some(Self { id: Some(data.id), data: log }))
 		},
-		LiquidityProvider::LP_Mint::SIGNATURE_HASH => {
-			let data: LiquidityProvider::LP_Mint =
+		LP3::LP_Mint::SIGNATURE_HASH => {
+			let data: LP3::LP_Mint =
 				log.log_decode_validate()?.inner.data;
-			Ok(Some(Self::Mint {
+			let log = LogData::Mint {
 				amount0: data.amount0,
 				amount1: data.amount1,
 				liquidity: data.liquidity,
-			}))
+			};
+			Ok(Some(Self { id: Some(data.id), data: log }))
 		},
 		_ => Ok(None),
 	}
