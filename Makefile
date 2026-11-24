@@ -38,7 +38,7 @@ all:
 -include config.mk
 
 .PHONY: all contracts bin check test lint clean distclean
-.PHONY: logs state state-all dry-run run run-force
+.PHONY: logs logs-check state state-all dry-run run run-force
 .PHONY: docker docker-run docker-install
 
 all: contracts bin docker
@@ -71,7 +71,10 @@ distclean: clean
 	rm -f config.mk
 
 logs:
-	$(CARGO) run $(CARGO_RUN_FLAGS) -- download
+	$(CARGO) run $(CARGO_RUN_FLAGS) -- download -f
+
+logs-check:
+	$(CARGO) run $(CARGO_RUN_FLAGS) -- -cccc check
 
 state:
 	@echo 'STATE FOR $(CHAIN)'
