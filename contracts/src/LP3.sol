@@ -58,37 +58,47 @@ error LP_M0(uint256 amount0, uint256 amount1);  // Mint: cannot transfer token0
 error LP_M1(uint256 amount0, uint256 amount1);  // Mint: cannot transfer token1
 
 
-event LP_ConfigureOperator(address indexed operator);
-event LP_ConfigureSwap(uint64 range);
-event LP_ConfigureMint(uint64 range, uint64 threshold);
-event LP_ConfigureRatelimit(Ratelimit[] ratelimit);
+event LP_ConfigureOperator(uint256 id, address operator);
+event LP_ConfigureSwap(uint256 id, uint64 range);
+event LP_ConfigureMint(uint256 id, uint64 range, uint64 threshold);
+event LP_ConfigureRatelimit(uint256 id, Ratelimit[] ratelimit);
 
-event LP_Kill(uint256 liquidity, bool zeroForOne, uint160 priceLimit);
-event LP_Withdraw(address indexed token, uint256 amount);
+event LP_Kill(
+	uint256 id,
+	uint256 liquidity, bool zeroForOne, uint160 priceLimit
+);
+event LP_Withdraw(uint256 id, address token, uint256 amount);
 event LP_Withdraw0(
+	uint256 id,
 	uint256 requested, uint256 withdrawn,
 	bool burn, bool swap, bool limit
 );
 event LP_Withdraw1(
+	uint256 id,
 	uint256 requested, uint256 withdrawn,
 	bool burn, bool swap, bool limit
 );
 
-event LP_Reallocate();
-event LP_Collect();
+event LP_Reallocate(uint256 id);
+event LP_Collect(uint256 id);
 event LP_Burn(
+	uint256 id,
 	uint128 liquidity, uint256 burned0, uint256 burned1,
 	uint128 collected0, uint128 collected1
 );
-event LP_Swap(int256 amount0, int256 amount1, bool limit);
+event LP_Swap(uint256 id, int256 amount0, int256 amount1, bool limit);
 event LP_RecalculateTicks(
+	uint256 id,
 	uint160 price,
 	uint160 oldThresholdLower, uint160 oldThresholdUpper,
 	uint160 newThresholdLower, uint160 newThresholdUpper,
 	uint160 oldRangeLower, uint160 oldRangeUpper,
 	uint160 newRangeLower, uint160 newRangeUpper
 );
-event LP_Mint(uint256 amount0, uint256 amount1, uint128 liquidity);
+event LP_Mint(
+	uint256 id,
+	uint256 amount0, uint256 amount1, uint128 liquidity
+);
 
 
 address public immutable ADMIN;
@@ -103,6 +113,7 @@ int24 public MINT_RANGE     = 1397;  // 15%
 int24 public MINT_THRESHOLD = 953;   // 10%
 Ratelimit[] public RATELIMIT;
 
+uint256 public m_events = 0;
 Prices public m_prices;
 Ticks public m_range;
 Ticks public m_threshold;
@@ -184,14 +195,14 @@ function state() public view returns (
 // slither-disable-next-line missing-zero-check
 function configureOperator(address operator_) public admin
 {
-	emit LP_ConfigureOperator(operator_);
+	emit LP_ConfigureOperator(m_events++, operator_);
 
 	OPERATOR = operator_;
 }
 
 function configureSwap(uint64 swapRange) public admin
 {
-	emit LP_ConfigureSwap(swapRange);
+	emit LP_ConfigureSwap(m_events++, swapRange);
 
 	SWAP_RANGE = LP3Math.sqrtRatio(swapRange);
 	require(SWAP_RANGE > (1 << 96), LP_CS());
@@ -199,7 +210,7 @@ function configureSwap(uint64 swapRange) public admin
 
 function configureMint(uint64 range, uint64 threshold) public operator
 {
-	emit LP_ConfigureMint(range, threshold);
+	emit LP_ConfigureMint(m_events++, range, threshold);
 
 	require(range >= threshold, LP_CR());
 
@@ -217,7 +228,7 @@ function configureMint(uint64 range, uint64 threshold) public operator
 
 function configureRatelimit(Ratelimit[] calldata ratelimit) public admin
 {
-	emit LP_ConfigureRatelimit(ratelimit);
+	emit LP_ConfigureRatelimit(m_events++, ratelimit);
 
 	for (uint256 i = 1; i < ratelimit.length; i++) {
 		require(
@@ -240,7 +251,7 @@ function kill(
 	uint160 priceLimit
 ) public operator
 {
-	emit LP_Kill(liquidity, zeroForOne, priceLimit);
+	emit LP_Kill(m_events++, liquidity, zeroForOne, priceLimit);
 
 	OPERATOR = address(0);
 
@@ -254,7 +265,7 @@ function kill(
 
 function withdraw(address token, uint256 amount) public admin
 {
-	emit LP_Withdraw(token, amount);
+	emit LP_Withdraw(m_events++, token, amount);
 
 	if (token != address(0)) {
 		SafeERC20.safeTransfer(IERC20(token), msg.sender, amount);
@@ -272,7 +283,7 @@ function withdraw0(uint256 amount, uint160 priceLimit) public admin
 
 	uint256 amount0 = TOKEN0.balanceOf(address(this));
 	if (amount <= amount0) {
-		emit LP_Withdraw0(amount, amount, false, false, false);
+		emit LP_Withdraw0(m_events++, amount, amount, false, false, false);
 		SafeERC20.safeTransfer(TOKEN0, msg.sender, amount);
 		return;
 	}
@@ -297,7 +308,7 @@ function withdraw0(uint256 amount, uint160 priceLimit) public admin
 
 	(bool swap, bool limit) = _trySwap(false, amountAs1, priceLimit);
 	uint256 withdrawn = Math.min(amount, TOKEN0.balanceOf(address(this)));
-	emit LP_Withdraw0(amount, withdrawn, burn, swap, limit);
+	emit LP_Withdraw0(m_events++, amount, withdrawn, burn, swap, limit);
 	SafeERC20.safeTransfer(TOKEN0, msg.sender, withdrawn);
 }
 
@@ -307,7 +318,7 @@ function withdraw1(uint256 amount, uint160 priceLimit) public admin
 
 	uint256 amount1 = TOKEN1.balanceOf(address(this));
 	if (amount <= amount1) {
-		emit LP_Withdraw1(amount, amount, false, false, false);
+		emit LP_Withdraw1(m_events++, amount, amount, false, false, false);
 		SafeERC20.safeTransfer(TOKEN1, msg.sender, amount);
 		return;
 	}
@@ -333,7 +344,7 @@ function withdraw1(uint256 amount, uint160 priceLimit) public admin
 
 	(bool swap, bool limit) = _trySwap(true, amountAs0, priceLimit);
 	uint256 withdrawn = Math.min(amount, TOKEN1.balanceOf(address(this)));
-	emit LP_Withdraw1(amount, withdrawn, burn, swap, limit);
+	emit LP_Withdraw1(m_events++, amount, withdrawn, burn, swap, limit);
 	SafeERC20.safeTransfer(TOKEN1, msg.sender, withdrawn);
 }
 
@@ -346,11 +357,9 @@ function shouldReallocate() public view returns (bool, uint160)
 	return (res, price);
 }
 
-// False positive because of nonReentrant
-// slither-disable-next-line reentrancy-benign,reentrancy-no-eth
 function reallocate(uint160 price) public operator
 {
-	emit LP_Reallocate();
+	emit LP_Reallocate(m_events++);
 
 	_overflow();
 	_ratelimit();
@@ -362,7 +371,7 @@ function reallocate(uint160 price) public operator
 
 function collect() public operator
 {
-	emit LP_Collect();
+	emit LP_Collect(m_events++);
 
 	_overflow();
 	_burn(0);
@@ -449,14 +458,12 @@ function _ratelimit() private
 	m_timestamps.push(block.timestamp);
 }
 
-// False positive because of nonReentrant
-// forge-lint: disable-next-item(reentrancy-no-eth)
 function _burn(uint256 liquidity) internal
 {
 	(uint128 liquidity_,,) = _position();
 
 	if (liquidity_ <= 0) {
-		emit LP_Burn(0, 0, 0, 0, 0);
+		emit LP_Burn(m_events++, 0, 0, 0, 0, 0);
 		return;
 	}
 
@@ -479,11 +486,12 @@ function _burn(uint256 liquidity) internal
 		LP_BA(burned0, burned1, collected0, collected1)
 	);
 
-	emit LP_Burn(liquidity_, burned0, burned1, collected0, collected1);
+	emit LP_Burn(
+		m_events++,
+		liquidity_, burned0, burned1, collected0, collected1
+	);
 }
 
-// False positive because of nonReentrant
-// forge-lint: disable-next-item(reentrancy-no-eth)
 function _swap(uint160 price) internal
 {
 	uint256 amount0 = TOKEN0.balanceOf(address(this));
@@ -493,7 +501,7 @@ function _swap(uint160 price) internal
 		LP3Math.swap(amount0, amount1, price, SWAP_RANGE);
 
 	if (amount <= 0) {
-		emit LP_Swap(0, 0, false);
+		emit LP_Swap(m_events++, 0, 0, false);
 		return;
 	}
 
@@ -510,7 +518,7 @@ function _swap(uint160 price) internal
 		(price_ > price && price_ >= priceLimit) ||
 		(price_ < price && price_ <= priceLimit);
 
-	emit LP_Swap(amount0_, amount1_, limit);
+	emit LP_Swap(m_events++, amount0_, amount1_, limit);
 }
 
 function _trySwap(
@@ -538,7 +546,7 @@ function _trySwap(
 			(price_ > price && price_ >= priceLimit) ||
 			(price_ < price && price_ <= priceLimit);
 
-		emit LP_Swap(amount0, amount1, limit);
+		emit LP_Swap(m_events++, amount0, amount1, limit);
 		return (true, limit);
 	} catch {
 		return (false, false);
@@ -568,6 +576,7 @@ function _recalculateTicks() internal
 	m_prices.upper = TickMath.getSqrtRatioAtTick(m_range.upper);
 
 	emit LP_RecalculateTicks(
+		m_events++,
 		price,
 		oldThresholdLower, oldThresholdUpper,
 		newThresholdLower, newThresholdUpper,
@@ -603,7 +612,7 @@ function _mint() internal
 	uint128 liquidity = uint128(Math.min(liquidity_, max));
 
 	if (liquidity <= 0) {
-		emit LP_Mint(0, 0, 0);
+		emit LP_Mint(m_events++, 0, 0, 0);
 		return;
 	}
 
@@ -615,7 +624,7 @@ function _mint() internal
 		""
 	);
 
-	emit LP_Mint(amount0_, amount1_, liquidity);
+	emit LP_Mint(m_events++, amount0_, amount1_, liquidity);
 }
 
 function uniswapV3SwapCallback(

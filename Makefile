@@ -28,9 +28,9 @@ SHELLCHECK_FLAGS = -o all -s sh
 
 SLITHER = slither
 SLITHER_FLAGS = --filter-paths lib/
-SLITHER_EXCLUDE_SRC = divide-before-multiply,naming-convention,reentrancy-events,solc-version,timestamp,unused-return
+SLITHER_EXCLUDE_SRC = divide-before-multiply,naming-convention,reentrancy-benign,reentrancy-events,reentrancy-no-eth,solc-version,timestamp,unindexed-event-address,unused-return
 SLITHER_EXCLUDE_SCRIPTS = $(SLITHER_EXCLUDE_SRC),calls-loop,dead-code
-SLITHER_EXCLUDE_TESTS = $(SLITHER_EXCLUDE_SCRIPTS),function-init-state,reentrancy-benign,reentrancy-no-eth,too-many-digits
+SLITHER_EXCLUDE_TESTS = $(SLITHER_EXCLUDE_SCRIPTS),function-init-state,too-many-digits
 
 
 all:

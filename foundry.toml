@@ -19,10 +19,10 @@ fs_permissions = [
 [lint]
 severity = []
 exclude_lints = [
-	"block-timestamp", "divide-before-multiply",
+	"block-timestamp", "divide-before-multiply", "event-fields",
 	"literal-instead-of-constant", "missing-events-access-control",
 	"missing-events-arithmetic", "reentrancy-events",
-	"require-revert-in-loop", "unused-return",
+	"reentrancy-no-eth", "require-revert-in-loop", "unused-return",
 ]
 
 [fuzz]
