@@ -7,10 +7,7 @@ mod proof;
 
 use std::result::Result as StdResult;
 
-use alloy::{
-	primitives::{Address, B256, FixedBytes, U256},
-	sol_types::SolValue as _,
-};
+use alloy::primitives::{Address, B256, FixedBytes, U256};
 use ark_bn254::{Fq, Fr};
 use ark_ff::PrimeField as _;
 use lib_tornado::KEY;
@@ -19,7 +16,7 @@ use thiserror::Error;
 use self::{
 	circuit::{Pedersen, Withdraw},
 	fr_ext::FrExt as _,
-	proof::Proof,
+	proof::Proof as GrothProof,
 	merkle_tree::MerkleTree,
 };
 
@@ -45,6 +42,13 @@ pub enum Error {
 
 pub type Result<T, E = Error> = StdResult<T, E>;
 
+#[expect(clippy::struct_field_names, reason = "False positive")]
+pub struct Proof {
+	pub root: B256,
+	pub nullifier_hash: B256,
+	pub proof: Vec<u8>,
+}
+
 pub type B248 = FixedBytes<31>;
 
 pub fn commitment(nullifier: B248, secret: B248) -> Result<B256>
@@ -68,7 +72,7 @@ pub fn proof(
 	secret: B248,
 	recipient: Address,
 	relayer_fee: Option<(Address, U256)>,
-) -> Result<Vec<u8>>
+) -> Result<Proof>
 {
 	let leaves = commitments.into_iter().map(|commitment| {
 		Fr::from_be(commitment.as_slice())
@@ -87,7 +91,7 @@ pub fn proof(
 	let Some(relayer) = Fr::from_be(relayer.as_slice()) else {
 		return Err(Error::InvalidRelayer(relayer));
 	};
-	let Some(fee) = Fr::from_be(fee.as_le_slice()) else {
+	let Some(fee) = Fr::from_le(fee.as_le_slice()) else {
 		return Err(Error::InvalidFee(fee));
 	};
 
@@ -116,19 +120,17 @@ pub fn proof(
 	let nullifier_hash = circuit.nullifier_hash();
 	let witness = circuit.witness();
 
-	let proof = Proof::new(&KEY, &witness, Fr::random(), Fr::random());
+	let proof = GrothProof::new(&KEY, &witness, Fr::random(), Fr::random());
 	let proof: Vec<u8> = [
 		proof.a.x, proof.a.y, proof.b.x.c1, proof.b.x.c0,
 		proof.b.y.c1, proof.b.y.c0, proof.c.x, proof.c.y,
 	].into_iter().flat_map(fq_to_be).collect();
 
-	let data = (
-		B256::new(path.root.to_be()),
-		B256::new(nullifier_hash.to_be()),
+	Ok(Proof {
+		root: B256::new(path.root.to_be()),
+		nullifier_hash: B256::new(nullifier_hash.to_be()),
 		proof,
-	);
-
-	Ok(data.abi_encode_params())
+	})
 }
 
 fn fq_to_be(x: Fq) -> [u8; 32]

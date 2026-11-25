@@ -7,9 +7,13 @@ import { Config, Strings } from "./Config.sol";
 contract Tornado is Config
 {
 
-function tornadoCreateNote(uint256 seed, uint256 amount, uint32 id) internal
-	returns (uint248 nullifier, uint248 secret, bytes32 commitment)
+function tornadoCreateNote(
+	string memory passphrase,
+	uint256 amount,
+	uint32 id
+) internal returns (uint248 nullifier, uint248 secret, bytes32 commitment)
 {
+	uint256 seed = uint256(keccak256(bytes(passphrase)));
 	seed = ((seed ^ amount ^ block.chainid) << 32 | id) << 1;
 	nullifier = uint248(uint256(keccak256(abi.encode(seed))));
 	secret = uint248(uint256(keccak256(abi.encode(seed + 1))));
@@ -86,6 +90,33 @@ function tornadoWithdraw(
 		0,
 		0
 	);
+}
+
+function tornadoWithdrawRelayer(
+	string memory recipientName,
+	uint248 nullifier,
+	uint248 secret,
+	string memory relayer,
+	uint256 fee
+) internal
+{
+	address recipient = _account(recipientName);
+	address tornado = _token("tornado.01");
+
+	string[] memory cmd = new string[](9);
+	cmd[0] = "target/release/uniswap";
+	cmd[1] = "tornado-withdraw-relayer";
+	cmd[2] = Strings.toHexString(abi.encodePacked(nullifier));
+	cmd[3] = Strings.toHexString(abi.encodePacked(secret));
+	cmd[4] = vm.getChain(block.chainid).name;
+	cmd[5] = Strings.toHexString(tornado);
+	cmd[6] = Strings.toHexString(recipient);
+	cmd[7] = relayer;
+	cmd[8] = Strings.toString(fee);
+	// forge-lint: disable-next-item(unsafe-cheatcode)
+	bytes memory result = vm.ffi(cmd);
+
+	console.log("Tornado withdraw status:", string(result));
 }
 
 function _tornado(uint256 amount) private view returns (address)

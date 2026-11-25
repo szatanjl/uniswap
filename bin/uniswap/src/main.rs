@@ -18,12 +18,10 @@ use std::{
 use alloy::{
 	hex::ToHexExt as _,
 	primitives::{Address, BlockNumber, U256},
+	sol_types::SolValue as _,
 };
 use alloy_chains::NamedChain;
-use clap::{
-	ArgAction, Args, Error as CliError, Parser, Subcommand,
-	error::ErrorKind as CliErrorKind,
-};
+use clap::{ArgAction, Args, Error as CliError, Parser, Subcommand};
 use thiserror::Error;
 use tokio::{
 	select,
@@ -37,6 +35,7 @@ use self::{
 		B248, CheckError, CheckOpts, CleanError, DownloadError,
 		GetLogsError, TornadoError, check, clean, download,
 		get_logs, tornado_commitment, tornado_proof,
+		tornado_relayer_addr, tornado_relayer_withdraw,
 	},
 	config::{Error as ConfigError, Config},
 	log::{error, init_logs},
@@ -92,6 +91,7 @@ enum Cmd {
 	GetLogs(GetLogs),
 	TornadoCommitment(TornadoCommitment),
 	TornadoProof(TornadoProof),
+	TornadoWithdrawRelayer(TornadoWithdrawRelayer),
 }
 
 #[derive(Debug, Args)]
@@ -132,8 +132,19 @@ struct TornadoProof {
 	chain: NamedChain,
 	tornado: Address,
 	recipient: Address,
-	relayer: Option<Address>,
-	fee: Option<U256>,
+}
+
+#[derive(Debug, Args)]
+struct TornadoWithdrawRelayer {
+	#[arg(short, long)]
+	fast: bool,
+	nullifier: B248,
+	secret: B248,
+	chain: NamedChain,
+	tornado: Address,
+	recipient: Address,
+	relayer: String,
+	fee: U256,
 }
 
 fn main() -> ExitCode
@@ -230,14 +241,6 @@ async fn run_cmd(cli: Cli) -> Result
 		},
 		Cmd::TornadoProof(args) => {
 			let config = (!args.fast).then(|| Config::new(&cli.config)).transpose()?;
-			let relayer_fee = match (args.relayer, args.fee) {
-				(Some(relayer), Some(fee)) => Some((relayer, fee)),
-				(None, None) => None,
-				_ => {
-					let err = CliErrorKind::MissingRequiredArgument;
-					return Err(Error::Cli(CliError::new(err)));
-				},
-			};
 			let proof = tornado_proof(
 				config.as_ref(),
 				&cli.dir,
@@ -246,9 +249,37 @@ async fn run_cmd(cli: Cli) -> Result
 				args.nullifier,
 				args.secret,
 				args.recipient,
-				relayer_fee,
+				None,
 			).await?;
-			println!("{}", proof.encode_hex_with_prefix());
+			let proof = (proof.root, proof.nullifier_hash, proof.proof)
+				.abi_encode_params().encode_hex_with_prefix();
+			println!("{}", proof);
+		},
+		Cmd::TornadoWithdrawRelayer(args) => {
+			let config = (!args.fast).then(|| Config::new(&cli.config)).transpose()?;
+			let relayer = tornado_relayer_addr(
+				&args.relayer,
+				args.tornado,
+			).await?;
+			let proof = tornado_proof(
+				config.as_ref(),
+				&cli.dir,
+				args.chain,
+				args.tornado,
+				args.nullifier,
+				args.secret,
+				args.recipient,
+				Some((relayer, args.fee)),
+			).await?;
+			let id = tornado_relayer_withdraw(
+				&args.relayer,
+				args.tornado,
+				args.recipient,
+				relayer,
+				args.fee,
+				&proof,
+			).await?;
+			println!("{}/v1/jobs/{}", args.relayer, id);
 		},
 	}
 
