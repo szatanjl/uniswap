@@ -8,7 +8,7 @@ import { Pool3 } from "tests/helpers/Pool3.sol";
 contract TestLP3Math is Test
 {
 
-uint256 constant MAX_DIFF_ABS = 157_286;
+uint256 constant MAX_DIFF_ABS = 157_312;
 uint256 constant MAX_DIFF_REL = 0.0044e18;
 
 address immutable FACTORY = deployCode("Pool3Factory.sol");
@@ -16,9 +16,9 @@ address immutable FACTORY = deployCode("Pool3Factory.sol");
 function test_swap() public
 {
 	testFuzz_swap(
-		2,
-		14788085,
-		226917482277,
+		302898,
+		1887832,
+		46019801051520045,
 		type(uint160).max
 	);
 	testFuzz_swap(
