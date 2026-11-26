@@ -9,6 +9,8 @@ broadcast = "target/foundry/broadcast"
 snapshots = "target/foundry/snapshots"
 test_failures_file = "target/foundry/failures"
 remappings = ["src/=contracts/src/", "tests/=contracts/tests/"]
+bytecode_hash = "none"
+cbor_metadata = false
 optimizer = true
 optimizer_runs = 10_000
 fs_permissions = [

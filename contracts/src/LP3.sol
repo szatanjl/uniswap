@@ -200,11 +200,11 @@ function configureOperator(address operator_) public admin
 	OPERATOR = operator_;
 }
 
-function configureSwap(uint64 swapRange) public admin
+function configureSwap(uint64 range) public admin
 {
-	emit LP_ConfigureSwap(m_events++, swapRange);
+	emit LP_ConfigureSwap(m_events++, range);
 
-	SWAP_RANGE = LP3Math.sqrtRatio(swapRange);
+	SWAP_RANGE = LP3Math.sqrtRatio(range);
 	require(SWAP_RANGE > (1 << 96), LP_CS());
 }
 

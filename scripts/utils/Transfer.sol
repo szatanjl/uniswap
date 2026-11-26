@@ -67,7 +67,7 @@ function transferAll(
 	string memory token
 ) internal
 {
-	uint256 gas = 0.000_000_1 ether;  // < 0.001 USD
+	uint256 gas = 0.00001 ether;  // < 0.10 USD
 	return transferAll(sender, recipient, token, gas);
 }
 

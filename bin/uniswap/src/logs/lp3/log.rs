@@ -91,10 +91,10 @@ fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult
 			write!(f, "Configure operator={}", operator)
 		},
 		Self::ConfigureSwap { range } => {
-			write!(f, "Configure range={}", range)
+			write!(f, "Configure swap range={}", range)
 		},
 		Self::ConfigureMint { range, threshold } => {
-			write!(f, "Configure range={} threshold={}",
+			write!(f, "Configure mint range={} threshold={}",
 				range, threshold)
 		},
 		Self::ConfigureRatelimit { ratelimit } => {

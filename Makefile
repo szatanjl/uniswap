@@ -89,11 +89,6 @@ dry-run: target/release/uniswap
 
 run: target/release/uniswap
 	@echo 'RUNNING ON $(CHAIN)'
-	$(FORGE) script -r $(CHAIN) --ffi --broadcast \
-		$(WALLET) ./scripts/run.script.sol
-
-run-force: target/release/uniswap
-	@echo 'RUNNING ON $(CHAIN)'
 	$(FORGE) script -r $(CHAIN) --ffi --broadcast --start-fresh \
 		$(WALLET) ./scripts/run.script.sol
 
