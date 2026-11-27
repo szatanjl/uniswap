@@ -18,21 +18,23 @@ function state() internal view
 		console.log("\n");
 	}
 
-	console.log("--- TORNADO");
 	string memory chain = vm.getChain(block.chainid).name;
 	string memory tkey = string.concat(".external.", chain, ".tornado");
-	string[] memory tornados = vm.parseTomlKeys(_CONFIG, tkey);
-	uint256 tlen = tornados.length;
-	for (uint256 i = 0; i < tlen; i++) {
-		if (Strings.equal(tornados[i], "router")) {
-			continue;
+	if (vm.keyExistsToml(_CONFIG, tkey)) {
+		console.log("--- TORNADO");
+		string[] memory tornados = vm.parseTomlKeys(_CONFIG, tkey);
+		uint256 tlen = tornados.length;
+		for (uint256 i = 0; i < tlen; i++) {
+			if (Strings.equal(tornados[i], "router")) {
+				continue;
+			}
+			address tornado = _token(string.concat("tornado.", tornados[i]));
+			uint256 denomination = ITornado(tornado).denomination();
+			uint256 deposits = tornado.balance / denomination;
+			console.log("     %s \t %d", tornados[i], deposits);
 		}
-		address tornado = _token(string.concat("tornado.", tornados[i]));
-		uint256 denomination = ITornado(tornado).denomination();
-		uint256 deposits = tornado.balance / denomination;
-		console.log("     %s \t %d", tornados[i], deposits);
+		console.log("\n");
 	}
-	console.log("\n");
 
 	console.log("--- LP3");
 	string memory lkey = string.concat(".external.", chain, ".lp3");
