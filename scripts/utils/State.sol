@@ -10,6 +10,8 @@ contract State is Config
 
 function state() internal view
 {
+	string memory chain = vm.getChain(vm.getChainId()).name;
+
 	console.log("--- ACCOUNTS");
 	string[] memory accounts = vm.parseTomlKeys(_CONFIG, ".external.accounts");
 	uint256 alen = accounts.length;
@@ -18,7 +20,6 @@ function state() internal view
 		console.log("\n");
 	}
 
-	string memory chain = vm.getChain(block.chainid).name;
 	string memory tkey = string.concat(".external.", chain, ".tornado");
 	if (vm.keyExistsToml(_CONFIG, tkey)) {
 		console.log("--- TORNADO");
@@ -36,13 +37,15 @@ function state() internal view
 		console.log("\n");
 	}
 
-	console.log("--- LP3");
 	string memory lkey = string.concat(".external.", chain, ".lp3");
-	string[] memory lp3s = vm.parseTomlStringArray(_CONFIG, lkey);
-	uint256 llen = lp3s.length;
-	for (uint256 i = 0; i < llen; i++) {
-		_lp3State(lp3s[i]);
-		console.log("\n");
+	if (vm.keyExistsToml(_CONFIG, lkey)) {
+		console.log("--- LP3");
+		string[] memory lp3s = vm.parseTomlStringArray(_CONFIG, lkey);
+		uint256 llen = lp3s.length;
+		for (uint256 i = 0; i < llen; i++) {
+			_lp3State(lp3s[i]);
+			console.log("\n");
+		}
 	}
 }
 
@@ -63,7 +66,7 @@ function _accountState(string memory name) private view
 		return;
 	}
 
-	string memory chain = vm.getChain(block.chainid).name;
+	string memory chain = vm.getChain(vm.getChainId()).name;
 	string memory key = string.concat(".external.", chain);
 	string[] memory tokens = vm.parseTomlKeys(_CONFIG, key);
 	uint256 len = tokens.length;

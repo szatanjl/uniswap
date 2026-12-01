@@ -33,7 +33,7 @@ function _account(string memory name) internal view returns (address)
 
 function _token(string memory name) internal view returns (address)
 {
-	string memory chain = vm.getChain(block.chainid).name;
+	string memory chain = vm.getChain(vm.getChainId()).name;
 	string memory key = string.concat(".external.", chain, ".", name);
 
 	return vm.parseTomlAddress(_CONFIG, key);
