@@ -72,6 +72,7 @@ function _accountState(string memory name) private view
 	uint256 len = tokens.length;
 	for (uint256 i = 0; i < len; i++) {
 		if (Strings.equal(tokens[i], "uniswap3") ||
+		    Strings.equal(tokens[i], "stargate") ||
 		    Strings.equal(tokens[i], "tornado") ||
 		    Strings.equal(tokens[i], "lp3") ||
 		    Strings.equal(tokens[i], "WETH") ||

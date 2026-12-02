@@ -8,77 +8,64 @@ import { Config, Strings } from "./Config.sol";
 contract Bridge is Config
 {
 
-address constant BASE_BRIDGE = 0x3154Cf16ccdb4C6d922629664174b904d80F2C35;
-IStargate constant BASE_STARGATE =
-	IStargate(0xdc181Bd607330aeeBEF6ea62e03e5e1Fb4B6F7C7);
+address constant BRIDGE_UNI  = 0x81014F44b0a345033bB2b3B21C7a1A308B35fEeA;
+address constant BRIDGE_BASE = 0x3154Cf16ccdb4C6d922629664174b904d80F2C35;
+address constant BRIDGE_ARB  = 0x4Dbd4fc535Ac27206064B68FfCf827b0A60BAB3f;
 
-IArbBridge constant ARB_BRIDGE =
-	IArbBridge(0x4Dbd4fc535Ac27206064B68FfCf827b0A60BAB3f);
-IStargate constant ARB_STARGATE =
-	IStargate(0xA45B5130f36CDcA45667738e2a258AB09f4A5f7F);
-
-function bridgeToBase(string memory senderName, uint256 amount) internal
-{
-	require(block.chainid == 1);
-	address sender = _account(senderName);
-	vm.broadcast(sender);
-	// forge-lint: disable-next-item(low-level-calls)
-	// slither-disable-next-line low-level-calls
-	(bool result,) = BASE_BRIDGE.call{ value: amount }("");
-	require(result, "ETH -> BASE bridge failed");
-}
-
-function bridgeFromBase(
+function bridge(
 	string memory senderName,
 	uint256 amount,
+	string memory dst,
 	uint256 limit
 ) internal
 {
-	require(block.chainid == 8453);
 	address sender = _account(senderName);
-	_stargate(BASE_STARGATE, sender, amount, limit);
+	if (vm.getChainId() == 1) {
+		return _native(sender, amount, dst);
+	} else {
+		return _stargate(sender, amount, dst, limit);
+	}
 }
 
-function bridgeFromBase(string memory sender, uint256 amount) internal
+function bridge(string memory sender, uint256 amount, string memory dst) internal
 {
-	bridgeFromBase(sender, amount, 0.003 ether);
+	return bridge(sender, amount, dst, 0.003 ether);
 }
 
-function bridgeToArb(string memory senderName, uint256 amount) internal
+function _native(address sender, uint256 amount, string memory dst) private
 {
-	require(block.chainid == 1);
-	address sender = _account(senderName);
-	vm.broadcast(sender);
-	ARB_BRIDGE.depositEth{ value: amount }();
-}
-
-function bridgeFromArb(
-	string memory senderName,
-	uint256 amount,
-	uint256 limit
-) internal
-{
-	require(block.chainid == 42161);
-	address sender = _account(senderName);
-	_stargate(ARB_STARGATE, sender, amount, limit);
-}
-
-function bridgeFromArb(string memory sender, uint256 amount) internal
-{
-	bridgeFromArb(sender, amount, 0.003 ether);
+	if (Strings.equal(dst, "unichain")) {
+		vm.broadcast(sender);
+		// forge-lint: disable-next-item(low-level-calls)
+		// slither-disable-next-line low-level-calls
+		(bool result,) = BRIDGE_UNI.call{ value: amount }("");
+		require(result, "ETH -> UNI bridge failed");
+	} else if (Strings.equal(dst, "base")) {
+		vm.broadcast(sender);
+		// forge-lint: disable-next-item(low-level-calls)
+		// slither-disable-next-line low-level-calls
+		(bool result,) = BRIDGE_BASE.call{ value: amount }("");
+		require(result, "ETH -> BASE bridge failed");
+	} else if (Strings.equal(dst, "arbitrum")) {
+		vm.broadcast(sender);
+		IArbBridge(BRIDGE_ARB).depositEth{ value: amount }();
+	} else {
+		revert("Cannot bridge: native");
+	}
 }
 
 function _stargate(
-	IStargate stargate,
 	address sender,
 	uint256 amount,
+	string memory dst,
 	uint256 limit
 ) private
 {
+	IStargate stargate = IStargate(_token("stargate.addr"));
 	require(stargate.token() == address(0), "Cannot bridge: token");
 
 	IStargate.Params memory params = IStargate.Params({
-		dstEid: 30101,
+		dstEid: 0,
 		to: bytes32(uint256(uint160(sender))),
 		amount: amount,
 		minAmount: amount,
@@ -86,27 +73,41 @@ function _stargate(
 		composeMsg: "",
 		oftCmd: ""
 	});
+	IStargate.SendFee memory fee = IStargate.SendFee({ native: 0, token: 0 });
 
-	(IStargate.OFTLimit memory limit_,, IStargate.OFTReceipt memory receipt) =
-		stargate.quoteOFT(params);
-	require(
-		amount >= limit_.min && amount <= limit_.max && receipt.sent == amount,
-		"Cannot bridge: quoteOft"
-	);
-	params.minAmount = receipt.recv;
+	{
+		string memory key = string.concat(".external.", dst, ".stargate.id");
+		params.dstEid = uint32(vm.parseTomlUint(_CONFIG, key));
 
-	IStargate.SendFee memory fee = stargate.quoteSend(params, false);
-	require(fee.token == 0, "Cannot bridge: quoteSend");
-	amount += fee.native;
+		(
+			IStargate.OFTLimit memory limit_,,
+			IStargate.OFTReceipt memory receipt
+		) = stargate.quoteOFT(params);
+		require(
+			amount >= limit_.min && amount <= limit_.max &&
+			receipt.sent == amount,
+			"Cannot bridge: quoteOft"
+		);
+		params.minAmount = receipt.recv;
 
-	uint256 amountMin = Math.mulDiv(amount, 1 ether - limit, 1 ether);
-	require(receipt.recv >= amountMin, "Cannot bridge: too little received");
+		fee = stargate.quoteSend(params, false);
+		require(fee.token == 0, "Cannot bridge: quoteSend");
+		amount += fee.native;
+
+		uint256 amountMin = Math.mulDiv(amount, 1 ether - limit, 1 ether);
+		require(
+			receipt.recv >= amountMin,
+			"Cannot bridge: too little received"
+		);
+	}
 
 	vm.broadcast(sender);
 	(IStargate.SendReceipt memory send, IStargate.OFTReceipt memory oft) =
 		stargate.send{ value: amount }(params, fee, sender);
 
-	console.log("BRIDGE:", amount, oft.recv, Strings.toHexString(uint256(send.guid)));
+	string memory src = vm.getChain(vm.getChainId()).name;
+	console.log(string.concat("BRIDGE ", src, " -> ", dst, ":"),
+		amount, oft.recv, Strings.toHexString(uint256(send.guid)));
 }
 
 }
