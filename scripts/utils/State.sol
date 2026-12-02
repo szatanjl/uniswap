@@ -101,6 +101,7 @@ function _lp3State(string memory name) private view
 
 	{
 		string memory operator = lp.OPERATOR() != address(0) ? "++" : "--";
+		string memory pool = address(lp.SWAP_POOL()) != address(lp.POOL()) ? "++" : "--";
 		uint256 swapRange = lp.SWAP_RANGE();
 		swapRange = Math.mulShr(swapRange, swapRange * 1_000_000, 192);
 		uint256 mintRange = TickMath.getSqrtRatioAtTick(lp.MINT_RANGE());
@@ -108,8 +109,8 @@ function _lp3State(string memory name) private view
 		uint256 mintThreshold = TickMath.getSqrtRatioAtTick(lp.MINT_THRESHOLD());
 		mintThreshold = Math.mulShr(mintThreshold, mintThreshold * 1_000_000, 192);
 
-		console.log(string.concat("        CONF  OP SR MR MT\t", operator),
-			swapRange, mintRange, mintThreshold);
+		console.log(string.concat("        CONF  OP SP SR MR MT\t",
+			operator, " ", pool), swapRange, mintRange, mintThreshold);
 	}
 
 	(

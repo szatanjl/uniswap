@@ -36,7 +36,7 @@ pub struct Log {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum LogData {
 	ConfigureOperator { operator: Address },
-	ConfigureSwap { range: u64 },
+	ConfigureSwap { pool: Address, range: u64 },
 	ConfigureMint { range: u64, threshold: u64 },
 	ConfigureRatelimit { ratelimit: Vec<Ratelimit> },
 
@@ -90,8 +90,8 @@ fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult
 		Self::ConfigureOperator { operator } => {
 			write!(f, "Configure operator={}", operator)
 		},
-		Self::ConfigureSwap { range } => {
-			write!(f, "Configure swap range={}", range)
+		Self::ConfigureSwap { pool, range } => {
+			write!(f, "Configure swap pool={} range={}", pool, range)
 		},
 		Self::ConfigureMint { range, threshold } => {
 			write!(f, "Configure mint range={} threshold={}",
@@ -174,6 +174,7 @@ pub fn decode(topic: B256, log: &RawLog) -> Result<Option<Self>>
 			let data: LP3::LP_ConfigureSwap =
 				log.log_decode_validate()?.inner.data;
 			let log = LogData::ConfigureSwap {
+				pool: data.pool,
 				range: data.range,
 			};
 			Ok(Some(Self { id: Some(data.id), data: log }))

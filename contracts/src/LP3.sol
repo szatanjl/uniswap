@@ -28,6 +28,7 @@ struct Ratelimit {
 }
 
 
+error LP_CP();  // Configure: invalid swap pool
 error LP_CS();  // Configure: invalid swap range
 error LP_CR();  // Configure: invalid mint range
 error LP_CT();  // Configure: invalid mint threshold
@@ -59,7 +60,7 @@ error LP_M1(uint256 amount0, uint256 amount1);  // Mint: cannot transfer token1
 
 
 event LP_ConfigureOperator(uint256 id, address operator);
-event LP_ConfigureSwap(uint256 id, uint64 range);
+event LP_ConfigureSwap(uint256 id, address pool, uint64 range);
 event LP_ConfigureMint(uint256 id, uint64 range, uint64 threshold);
 event LP_ConfigureRatelimit(uint256 id, Ratelimit[] ratelimit);
 
@@ -108,6 +109,7 @@ IERC20 public immutable TOKEN1;
 
 // forge-lint: disable-start(mixed-case-variable)
 address public OPERATOR     = address(0);
+IUniswapV3Pool public SWAP_POOL;
 uint160 public SWAP_RANGE   = 79247967079631601766367806747;  // 0.05%
 int24 public MINT_RANGE     = 1397;  // 15%
 int24 public MINT_THRESHOLD = 953;   // 10%
@@ -142,6 +144,7 @@ constructor(address pool_, address admin_)
 
 	ADMIN = admin_;
 	POOL = pool;
+	SWAP_POOL = pool;
 	TOKEN0 = IERC20(pool.token0());
 	TOKEN1 = IERC20(pool.token1());
 
@@ -200,9 +203,16 @@ function configureOperator(address operator_) public admin
 	OPERATOR = operator_;
 }
 
-function configureSwap(uint64 range) public admin
+function configureSwap(address pool, uint64 range) public admin
 {
-	emit LP_ConfigureSwap(m_events++, range);
+	emit LP_ConfigureSwap(m_events++, pool, range);
+
+	SWAP_POOL = IUniswapV3Pool(pool);
+	require(
+		SWAP_POOL.token0() == address(TOKEN0) &&
+		SWAP_POOL.token1() == address(TOKEN1),
+		LP_CP()
+	);
 
 	SWAP_RANGE = LP3Math.sqrtRatio(range);
 	require(SWAP_RANGE > (1 << 96), LP_CS());
@@ -351,7 +361,8 @@ function withdraw1(uint256 amount, uint160 priceLimit) public admin
 
 function shouldReallocate() public view returns (bool, uint160)
 {
-	(uint160 price, int24 tick,,,,,) = POOL.slot0();
+	(,int24 tick,,,,,) = POOL.slot0();
+	(uint160 price,,,,,,) = SWAP_POOL.slot0();
 	bool res = tick < m_threshold.lower || tick > m_threshold.upper;
 
 	return (res, price);
@@ -505,7 +516,7 @@ function _swap(uint160 price) internal
 		return;
 	}
 
-	(int256 amount0_, int256 amount1_) = POOL.swap(
+	(int256 amount0_, int256 amount1_) = SWAP_POOL.swap(
 		address(this),
 		priceLimit < price,
 		amount,
@@ -513,7 +524,7 @@ function _swap(uint160 price) internal
 		""
 	);
 
-	(uint160 price_,,,,,,) = POOL.slot0();
+	(uint160 price_,,,,,,) = SWAP_POOL.slot0();
 	bool limit =
 		(price_ > price && price_ >= priceLimit) ||
 		(price_ < price && price_ <= priceLimit);
@@ -527,7 +538,7 @@ function _trySwap(
 	uint160 priceLimit
 ) internal returns (bool, bool)
 {
-	(uint160 price,,,,,,) = POOL.slot0();
+	(uint160 price,,,,,,) = SWAP_POOL.slot0();
 	uint256 max = zeroForOne ?
 		TOKEN0.balanceOf(address(this)) :
 		TOKEN1.balanceOf(address(this));
@@ -538,10 +549,10 @@ function _trySwap(
 	// forge-lint: disable-next-item(unsafe-typecast)
 	int256 amount_ = int256(Math.min(amount, max));
 
-	try POOL.swap(address(this), zeroForOne, amount_, priceLimit, "")
+	try SWAP_POOL.swap(address(this), zeroForOne, amount_, priceLimit, "")
 		returns (int256 amount0, int256 amount1)
 	{
-		(uint160 price_,,,,,,) = POOL.slot0();
+		(uint160 price_,,,,,,) = SWAP_POOL.slot0();
 		bool limit =
 			(price_ > price && price_ >= priceLimit) ||
 			(price_ < price && price_ <= priceLimit);
@@ -633,7 +644,7 @@ function uniswapV3SwapCallback(
 	bytes calldata
 ) external override
 {
-	require(msg.sender == address(POOL), LP_SP(msg.sender));
+	require(msg.sender == address(SWAP_POOL), LP_SP(msg.sender));
 	require(amount0 < 0 || amount1 < 0, LP_SA(amount0, amount1));
 
 	if (amount0 > 0) {
