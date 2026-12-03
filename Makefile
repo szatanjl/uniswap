@@ -32,11 +32,11 @@ all:
 
 -include config.mk
 
-.PHONY: all contracts bin bin-uniswap bin-uniswapd
+.PHONY: all contracts bin bin-cli bin-daemon
 .PHONY: check test lint clean distclean install
 .PHONY: logs logs-check state state-all dry-run run
 
-all: contracts bin bin-uniswap bin-uniswapd
+all: contracts bin bin-cli bin-daemon
 
 contracts:
 	$(FORGE) build $(FORGE_BUILD_FLAGS)
@@ -45,11 +45,11 @@ bin:
 	$(CARGO) check $(CARGO_CHECK_FLAGS)
 	$(CARGO) build $(CARGO_BUILD_FLAGS)
 
-bin-uniswap:
-	$(CARGO) build -r --bin uniswap
+bin-cli:
+	$(CARGO) build -r --bin cli
 
-bin-uniswapd:
-	$(CARGO) build -r --bin uniswapd --target x86_64-unknown-linux-musl
+bin-daemon:
+	$(CARGO) build -r --bin daemon --target x86_64-unknown-linux-musl
 
 check: lint test
 
@@ -72,7 +72,7 @@ clean:
 distclean: clean
 	rm -f config.mk
 
-install: foundry.toml scripts/uniswapd/uniswapd.sh bin-uniswapd
+install: foundry.toml scripts/daemon/openrc.sh bin-daemon
 	rm -Rf target/install
 	mkdir -p target/install
 	awk ' \
@@ -82,16 +82,16 @@ install: foundry.toml scripts/uniswapd/uniswapd.sh bin-uniswapd
 		/^lp3/ || /^rpc/ { line = 2 } \
 		section && line; \
 		line < 2 || /\]$$/ { line = 0 } \
-	' foundry.toml > target/install/uniswapd.conf
-	cp -f scripts/uniswapd/uniswapd.sh target/install/
-	cp -f target/x86_64-unknown-linux-musl/release/uniswapd target/install/
-	cd target/install && $(SHA1SUM) uniswapd* > sha1sums
+	' foundry.toml > target/install/daemon.conf
+	cp -f scripts/daemon/openrc.sh target/install/daemon.sh
+	cp -f target/x86_64-unknown-linux-musl/release/daemon target/install/daemon.bin
+	cd target/install && $(SHA1SUM) daemon.* > sha1sums
 	$(SCP) target/install/* $(SSH_MACHINE):/tmp/
 	$(SSH) $(SSH_MACHINE) 'cd /tmp && sha1sum -c sha1sums'
 	$(SSH) $(SSH_MACHINE) ' \
-		cp -f /tmp/uniswapd.conf /etc/ && \
-		cp -f /tmp/uniswapd.sh /etc/init.d/uniswapd && \
-		cp -f /tmp/uniswapd /usr/local/sbin/ && \
+		cp -f /tmp/daemon.conf /etc/uniswapd.conf && \
+		cp -f /tmp/daemon.sh /etc/init.d/uniswapd && \
+		cp -f /tmp/daemon.bin /usr/local/sbin//uniswapd && \
 		chmod +x /etc/init.d/uniswapd /usr/local/sbin/uniswapd \
 	'
 
@@ -108,11 +108,11 @@ state:
 state-all:
 	$(FORGE) script -s runAll scripts/state.script.sol
 
-dry-run: bin-uniswap
+dry-run: bin-cli
 	@echo 'DRY-RUN ON $(CHAIN)'
 	$(FORGE) script -r $(CHAIN) --ffi scripts/run.script.sol
 
-run: bin-uniswap
+run: bin-cli
 	@echo 'RUNNING ON $(CHAIN)'
 	$(FORGE) script -r $(CHAIN) --ffi --broadcast --start-fresh \
 		$(WALLET) scripts/run.script.sol

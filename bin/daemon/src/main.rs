@@ -34,9 +34,9 @@ type Result<T = (), E = Error> = StdResult<T, E>;
 struct Cli {
 	#[arg(short, long, default_value = "foundry.toml")]
 	config: PathBuf,
-	#[arg(short, long, default_value = "target/uniswapd/db")]
+	#[arg(short, long, default_value = "target/daemon/db")]
 	db: PathBuf,
-	#[arg(short, long, default_value = "target/uniswapd/logs")]
+	#[arg(short, long, default_value = "target/daemon/logs")]
 	logs: PathBuf,
 }
 

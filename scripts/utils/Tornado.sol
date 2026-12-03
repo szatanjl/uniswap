@@ -19,7 +19,7 @@ function tornadoCreateNote(
 	secret = uint248(uint256(keccak256(abi.encode(seed + 1))));
 
 	string[] memory cmd = new string[](4);
-	cmd[0] = "target/release/uniswap";
+	cmd[0] = "target/release/cli";
 	cmd[1] = "tornado-commitment";
 	cmd[2] = Strings.toHexString(abi.encodePacked(nullifier));
 	cmd[3] = Strings.toHexString(abi.encodePacked(secret));
@@ -66,7 +66,7 @@ function tornadoWithdraw(
 	ITornadoRouter router = ITornadoRouter(_token("tornado.router"));
 
 	string[] memory cmd = new string[](7);
-	cmd[0] = "target/release/uniswap";
+	cmd[0] = "target/release/cli";
 	cmd[1] = "tornado-proof";
 	cmd[2] = Strings.toHexString(abi.encodePacked(nullifier));
 	cmd[3] = Strings.toHexString(abi.encodePacked(secret));
@@ -104,7 +104,7 @@ function tornadoWithdrawRelayer(
 	address tornado = _token("tornado.01");
 
 	string[] memory cmd = new string[](9);
-	cmd[0] = "target/release/uniswap";
+	cmd[0] = "target/release/cli";
 	cmd[1] = "tornado-withdraw-relayer";
 	cmd[2] = Strings.toHexString(abi.encodePacked(nullifier));
 	cmd[3] = Strings.toHexString(abi.encodePacked(secret));

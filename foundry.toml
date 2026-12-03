@@ -53,7 +53,7 @@ unichain_d = "https://lb.drpc.live/unichain/<token>"
 base_d = "https://lb.drpc.live/base/<token>"
 arbitrum_d = "https://lb.drpc.live/arbitrum/<token>"
 
-[external.uniswapd]
+[external.daemon]
 privkey = "0x0000000000000000000000000000000000000000000000000000000000000000"
 smtp = "<user>:<pass>@smtp.gmail.com:587"
 

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["bin/lib-tornado", "bin/uniswap", "bin/uniswapd"]
+members = ["bin/lib-tornado", "bin/cli", "bin/daemon"]
 
 [workspace.package]
 version = "0.11.0"
