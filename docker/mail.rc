@@ -1,3 +1,0 @@
-set v15-compat
-set mta=submission://<user>:<pass>@smtp.gmail.com:587 smtp-use-starttls
-alias reports <mail>

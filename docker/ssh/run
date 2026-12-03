@@ -1,4 +1,0 @@
-#!/bin/sh -Ceu
-
-cd
-exec docker run -d --rm --init --name uniswap -v ./uniswap:/mnt uniswap:latest
