@@ -75,6 +75,7 @@ function _accountState(string memory name) private view
 		    Strings.equal(tokens[i], "stargate") ||
 		    Strings.equal(tokens[i], "tornado") ||
 		    Strings.equal(tokens[i], "lp3") ||
+		    Strings.equal(tokens[i], "rpc") ||
 		    Strings.equal(tokens[i], "WETH") ||
 		    Strings.equal(tokens[i], "USDC")) {
 			continue;

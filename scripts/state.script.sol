@@ -17,7 +17,8 @@ function runAll() public
 	uint256 len = chains.length;
 
 	for (uint256 i = 0; i < len; i++) {
-		if (!Strings.equal(chains[i], "accounts")) {
+		if (!Strings.equal(chains[i], "daemon") &&
+		    !Strings.equal(chains[i], "accounts")) {
 			console.log("===", chains[i]);
 			vm.createSelectFork(chains[i]);
 			state();
