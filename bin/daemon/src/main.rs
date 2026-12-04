@@ -1,3 +1,5 @@
+mod log;
+
 use std::{
 	error::Error as ErrorTrait,
 	io::Error as IoError,
@@ -13,8 +15,8 @@ use tokio::{
 	task::JoinSet,
 	time::{Duration, Instant, sleep_until}
 };
-use tracing::{error, info};
-use tracing_subscriber::fmt::try_init;
+
+use self::log::{error, info, init_logs};
 
 #[derive(Debug, Error)]
 enum Error {
@@ -62,7 +64,7 @@ fn run() -> Result
 {
 	let cli = Cli::try_parse()?;
 
-	try_init().map_err(Error::Logs)?;
+	init_logs(&cli.logs).map_err(Error::Logs)?;
 	info!("=== RUN ===");
 	info!("Config:   {}", cli.config.display());
 	info!("Database: {}", cli.db.display());
