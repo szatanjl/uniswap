@@ -240,7 +240,8 @@ function configureRatelimit(Ratelimit[] calldata ratelimit) public admin
 {
 	emit LP_ConfigureRatelimit(m_events++, ratelimit);
 
-	for (uint256 i = 1; i < ratelimit.length; i++) {
+	uint256 len = ratelimit.length;
+	for (uint256 i = 1; i < len; i++) {
 		require(
 			ratelimit[i].range < ratelimit[i - 1].range &&
 			ratelimit[i].count < ratelimit[i - 1].count,
@@ -249,7 +250,7 @@ function configureRatelimit(Ratelimit[] calldata ratelimit) public admin
 	}
 
 	delete RATELIMIT;
-	for (uint256 i = 0; i < ratelimit.length; i++) {
+	for (uint256 i = 0; i < len; i++) {
 		RATELIMIT.push(ratelimit[i]);
 	}
 }

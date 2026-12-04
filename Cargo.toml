@@ -12,7 +12,9 @@ alloy = { version = "2.5", default-features = false, features = [
 	"contract", "json-rpc", "provider-anvil-node",
 	"reqwest-rustls-tls", "rpc-types", "sol-types",
 ] }
-alloy-chains = { version = "0.2", default-features = false, features = ["std"] }
+alloy-chains = { version = "0.2", default-features = false, features = [
+	"serde", "std",
+] }
 ark-bn254 = { version = "0.6", default-features = false, features = ["curve"] }
 ark-ec = { version = "0.6", default-features = false }
 ark-ff = { version = "0.6", default-features = false }

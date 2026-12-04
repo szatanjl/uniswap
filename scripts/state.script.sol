@@ -14,9 +14,7 @@ function run() public view
 function runAll() public
 {
 	string[] memory chains = vm.parseTomlKeys(_CONFIG, ".external");
-	uint256 len = chains.length;
-
-	for (uint256 i = 0; i < len; i++) {
+	for (uint256 i = 0; i < chains.length; i++) {
 		if (!Strings.equal(chains[i], "daemon") &&
 		    !Strings.equal(chains[i], "accounts")) {
 			console.log("===", chains[i]);

@@ -36,24 +36,24 @@ all:
 .PHONY: check test lint clean distclean install
 .PHONY: logs logs-check state state-all dry-run run
 
-all: contracts bin bin-cli bin-daemon
+all: contracts bin bin-cli bin-daemon target/daemon/daemon.conf
 
 contracts:
 	$(FORGE) build $(FORGE_BUILD_FLAGS)
 
-bin:
+bin: target/daemon/daemon.conf
 	$(CARGO) check $(CARGO_CHECK_FLAGS)
 	$(CARGO) build $(CARGO_BUILD_FLAGS)
 
 bin-cli:
 	$(CARGO) build -r --bin cli
 
-bin-daemon:
+bin-daemon: target/daemon/daemon.conf
 	$(CARGO) build -r --bin daemon --target x86_64-unknown-linux-musl
 
 check: lint test
 
-test:
+test: target/daemon/daemon.conf
 	$(FORGE) test $(FORGE_TEST_FLAGS)
 	$(CARGO) test $(CARGO_TEST_FLAGS)
 
@@ -72,21 +72,11 @@ clean:
 distclean: clean
 	rm -f config.mk
 
-install: foundry.toml scripts/daemon/openrc.sh bin-daemon
-	rm -Rf target/install
-	mkdir -p target/install
-	awk ' \
-		/^\[/ { if (section) print ""; section = 0 } \
-		/^\[external\./ && !/\[external\.accounts\]$$/ { section = 1; line = 1 } \
-		/^privkey/ || /^smtp/ || /^uniswap3\.factory/ { line = 1 } \
-		/^lp3/ || /^rpc/ { line = 2 } \
-		section && line; \
-		line < 2 || /\]$$/ { line = 0 } \
-	' foundry.toml > target/install/daemon.conf
-	cp -f scripts/daemon/openrc.sh target/install/daemon.sh
-	cp -f target/x86_64-unknown-linux-musl/release/daemon target/install/daemon.bin
-	cd target/install && $(SHA1SUM) daemon.* > sha1sums
-	$(SCP) target/install/* $(SSH_MACHINE):/tmp/
+install: scripts/daemon/openrc.sh bin-daemon target/daemon/daemon.conf
+	cp -f scripts/daemon/openrc.sh target/daemon/daemon.sh
+	cp -f target/x86_64-unknown-linux-musl/release/daemon target/daemon/daemon.bin
+	cd target/daemon && $(SHA1SUM) daemon.* > sha1sums
+	$(SCP) target/daemon/daemon.* target/daemon/sha1sums $(SSH_MACHINE):/tmp/
 	$(SSH) $(SSH_MACHINE) 'cd /tmp && sha1sum -c sha1sums'
 	$(SSH) $(SSH_MACHINE) ' \
 		cp -f /tmp/daemon.conf /etc/uniswapd.conf && \
@@ -116,3 +106,7 @@ run: bin-cli
 	@echo 'RUNNING ON $(CHAIN)'
 	$(FORGE) script -r $(CHAIN) --ffi --broadcast --start-fresh \
 		$(WALLET) scripts/run.script.sol
+
+target/daemon/daemon.conf: foundry.toml scripts/daemon/generate-config.sol
+	mkdir -p target/daemon
+	$(FORGE) script scripts/daemon/generate-config.sol

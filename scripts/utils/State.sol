@@ -14,8 +14,7 @@ function state() internal view
 
 	console.log("--- ACCOUNTS");
 	string[] memory accounts = vm.parseTomlKeys(_CONFIG, ".external.accounts");
-	uint256 alen = accounts.length;
-	for (uint256 i = 0; i < alen; i++) {
+	for (uint256 i = 0; i < accounts.length; i++) {
 		_accountState(accounts[i]);
 		console.log("\n");
 	}
@@ -24,8 +23,7 @@ function state() internal view
 	if (vm.keyExistsToml(_CONFIG, tkey)) {
 		console.log("--- TORNADO");
 		string[] memory tornados = vm.parseTomlKeys(_CONFIG, tkey);
-		uint256 tlen = tornados.length;
-		for (uint256 i = 0; i < tlen; i++) {
+		for (uint256 i = 0; i < tornados.length; i++) {
 			if (Strings.equal(tornados[i], "router")) {
 				continue;
 			}
@@ -41,8 +39,7 @@ function state() internal view
 	if (vm.keyExistsToml(_CONFIG, lkey)) {
 		console.log("--- LP3");
 		string[] memory lp3s = vm.parseTomlStringArray(_CONFIG, lkey);
-		uint256 llen = lp3s.length;
-		for (uint256 i = 0; i < llen; i++) {
+		for (uint256 i = 0; i < lp3s.length; i++) {
 			_lp3State(lp3s[i]);
 			console.log("\n");
 		}
@@ -69,8 +66,7 @@ function _accountState(string memory name) private view
 	string memory chain = vm.getChain(vm.getChainId()).name;
 	string memory key = string.concat(".external.", chain);
 	string[] memory tokens = vm.parseTomlKeys(_CONFIG, key);
-	uint256 len = tokens.length;
-	for (uint256 i = 0; i < len; i++) {
+	for (uint256 i = 0; i < tokens.length; i++) {
 		if (Strings.equal(tokens[i], "uniswap3") ||
 		    Strings.equal(tokens[i], "stargate") ||
 		    Strings.equal(tokens[i], "tornado") ||

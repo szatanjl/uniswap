@@ -5,11 +5,15 @@ edition = { workspace = true }
 rust-version = { workspace = true }
 
 [dependencies]
+alloy = { workspace = true }
+alloy-chains = { workspace = true }
 chrono = { workspace = true }
 clap = { workspace = true }
 parking_lot = { workspace = true }
+serde = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true }
+toml = { workspace = true }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
 
@@ -43,6 +47,7 @@ uninlined_format_args = "allow"
 
 arithmetic_side_effects = "allow"
 cargo_common_metadata = "allow"
+error_impl_error = "allow"
 implicit_return = "allow"
 infinite_loop = "allow"
 let_underscore_must_use = "allow"
@@ -50,6 +55,7 @@ let_underscore_untyped = "allow"
 min_ident_chars = "allow"
 missing_docs_in_private_items = "allow"
 missing_trait_methods = "allow"
+multiple_crate_versions = "allow"
 pub_use = "allow"
 question_mark_used = "allow"
 single_call_fn = "allow"

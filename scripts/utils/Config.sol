@@ -11,7 +11,7 @@ contract Config is Script
 bytes32 constant _INIT_CODE_HASH_UNISWAP3 =
 	0xe34f199b19b2b4f47f68442619d555527d244f78a3297ea89325f843f87b8b54;
 bytes32 constant _INIT_CODE_HASH_LP3 =
-	0xcc59670d0293128b2357b8dd5dbb3c768869e5a606438b0f421953e2e57c9a8d;
+	0xc42b6d9b6cb128eff9fb7573b1b2c433ee33b75c75b4e4f94ab0bec8aa2364f4;
 
 // forge-lint: disable-next-item(unsafe-cheatcode)
 // slither-disable-next-line constable-states
@@ -86,13 +86,11 @@ function _split(string memory name_) internal pure returns (string[4] memory)
 {
 	string[4] memory split = ["", "", "", ""];
 	uint256 s = 0;
-
 	bytes memory name = bytes(name_);
-	uint256 len = name.length;
 	uint256 k = 0;
 
-	for (uint256 i = 0; i <= len && s < 4; i++) {
-		if (i >= len || name[i] == "-") {
+	for (uint256 i = 0; i <= name.length && s < 4; i++) {
+		if (i >= name.length || name[i] == "-") {
 			bytes memory part = new bytes(i - k);
 			for (uint256 j = 0; j < i - k; j++) {
 				part[j] = name[k + j];

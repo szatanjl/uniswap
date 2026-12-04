@@ -16,6 +16,7 @@ optimizer_runs = 10_000
 fs_permissions = [
 	{ access = "read", path = "foundry.toml" },
 	{ access = "read", path = "target/contracts/Pool3Factory.sol" },
+	{ access = "write", path = "target/daemon/daemon.conf" },
 ]
 
 [lint]
