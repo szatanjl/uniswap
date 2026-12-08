@@ -6,7 +6,11 @@ use std::{
 	result::Result as StdResult,
 };
 
-use alloy::primitives::{Address, U256};
+use alloy::{
+	primitives::Address,
+	providers::transport::TransportError,
+	signers::local::{LocalSignerError, PrivateKeySigner},
+};
 use alloy_chains::NamedChain;
 use lettre::{
 	AsyncSmtpTransport, Tokio1Executor,
@@ -16,22 +20,26 @@ use serde::Deserialize;
 use thiserror::Error;
 use toml::de::Error as TomlError;
 
+use crate::provider::Provider;
+
 #[derive(Debug, Error)]
 pub enum Error {
 	#[error("Filesystem error: {0}: {1}")]
 	Io(PathBuf, IoError),
 	#[error("Parsing toml error: {0}: {1}")]
 	Toml(PathBuf, TomlError),
+	#[error("Privkey error: {0}")]
+	Privkey(#[from] LocalSignerError),
 	#[error("Smtp error: {0}")]
 	Smtp(#[from] SmtpError),
+	#[error("Rpc error: {0}")]
+	Rpc(#[from] TransportError),
 }
 
 pub type Result<T = (), E = Error> = StdResult<T, E>;
 
-#[derive(Debug, Deserialize)]
-#[serde(try_from = "SerdeConfig")]
+#[derive(Debug)]
 pub struct Config {
-	pub privkey: U256,
 	pub smtp: AsyncSmtpTransport<Tokio1Executor>,
 	pub chains: Vec<Chain>,
 }
@@ -39,7 +47,7 @@ pub struct Config {
 #[derive(Debug)]
 pub struct Chain {
 	pub name: NamedChain,
-	pub rpc: Vec<String>,
+	pub rpc: Provider,
 	pub lp3: Vec<Address>,
 }
 
@@ -52,7 +60,7 @@ struct SerdeConfig {
 
 #[derive(Debug, Deserialize)]
 struct SerdeDaemon {
-	privkey: U256,
+	privkey: String,
 	smtp: String,
 }
 
@@ -62,39 +70,25 @@ struct SerdeChain {
 	lp3: Vec<Address>,
 }
 
-impl TryFrom<SerdeConfig> for Config
-{
-
-type Error = Error;
-
-fn try_from(config: SerdeConfig) -> Result<Self, Self::Error>
-{
-	let smtp = AsyncSmtpTransport::<Tokio1Executor>::from_url(&config.daemon.smtp)?.build();
-
-	let chains = config.chains.into_iter().map(|(name, chain)| {
-		Chain {
-			name,
-			rpc: chain.rpc,
-			lp3: chain.lp3,
-		}
-	}).collect();
-
-	Ok(Self {
-		privkey: config.daemon.privkey,
-		smtp,
-		chains,
-	})
-}
-
-}
-
 impl Config
 {
 
-pub fn new(path: &Path) -> Result<Self>
+pub async fn new(path: &Path) -> Result<Self>
 {
 	let config = read(path).map_err(|e| Error::Io(path.into(), e))?;
-	toml::from_slice(&config).map_err(|e| Error::Toml(path.into(), e))
+	let config: SerdeConfig = toml::from_slice(&config)
+		.map_err(|e| Error::Toml(path.into(), e))?;
+
+	let privkey: PrivateKeySigner = config.daemon.privkey.parse()?;
+	let smtp = AsyncSmtpTransport::<Tokio1Executor>::from_url(&config.daemon.smtp)?.build();
+
+	let mut chains = Vec::new();
+	for (name, chain) in config.chains {
+		let rpc = Provider::new(&privkey, &chain.rpc).await?;
+		chains.push(Chain { name, rpc, lp3: chain.lp3 });
+	}
+
+	Ok(Self { smtp, chains })
 }
 
 }

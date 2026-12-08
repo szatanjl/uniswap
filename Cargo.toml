@@ -10,7 +10,7 @@ rust-version = "1.95"
 [workspace.dependencies]
 alloy = { version = "2.5", default-features = false, features = [
 	"contract", "json-rpc", "provider-anvil-node",
-	"reqwest-rustls-tls", "rpc-types", "sol-types",
+	"reqwest-rustls-tls", "rpc-types", "signer-local", "sol-types",
 ] }
 alloy-chains = { version = "0.2", default-features = false, features = [
 	"serde", "std",

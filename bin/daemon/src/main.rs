@@ -1,5 +1,6 @@
 mod db;
 mod log;
+mod provider;
 mod tasks;
 
 use std::{
@@ -75,19 +76,17 @@ fn run() -> Result
 	info!("Database: {}", cli.db.display());
 	info!("Logs:     {}", cli.logs.display());
 
-	let config = Config::new(&cli.config)?;
-	let db = Db::new(config, &cli.db)?;
-
 	let rt = Runtime::new().map_err(Error::Runtime)?;
-	rt.block_on(run_async(cli, db));
-
-	Ok(())
+	rt.block_on(run_async(cli))
 }
 
-async fn run_async(cli: Cli, db: Db)
+async fn run_async(cli: Cli) -> Result
 {
-	let mut tasks = JoinSet::new();
+	let config = Config::new(&cli.config).await?;
+	let db = Db::new(config, &cli.db)?;
 	init_error_logs(db.last_error);
+
+	let mut tasks = JoinSet::new();
 
 	info!("Run reports task...");
 	let reports = Reports {
@@ -99,14 +98,12 @@ async fn run_async(cli: Cli, db: Db)
 	};
 	tasks.spawn(reports.spawn());
 
-	info!("Run reallocate tasks...");
 	for chain in db.chains {
-		let reallocate = Reallocate {
-			privkey: db.privkey,
-			chain,
-		};
+		info!("Run reallocate task {}...", chain.name);
+		let reallocate = Reallocate { chain };
 		tasks.spawn(reallocate.spawn());
 	}
 
 	tasks.join_next().await;
+	Ok(())
 }

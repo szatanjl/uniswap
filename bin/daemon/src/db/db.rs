@@ -5,11 +5,12 @@ use std::{
 	result::Result as StdResult,
 };
 
-use alloy::primitives::{Address, U256};
+use alloy::primitives::Address;
 use alloy_chains::NamedChain;
 use lettre::{AsyncSmtpTransport, Tokio1Executor};
 use thiserror::Error;
 
+use crate::provider::Provider;
 use super::{
 	config::{Config, Chain as ConfigChain},
 	date::{DateFile, Error as DateError},
@@ -27,7 +28,6 @@ pub type Result<T = (), E = Error> = StdResult<T, E>;
 
 #[derive(Debug)]
 pub struct Db {
-	pub privkey: U256,
 	pub smtp: AsyncSmtpTransport<Tokio1Executor>,
 	pub chains: Vec<Chain>,
 	pub report_errors: DateFile,
@@ -35,11 +35,10 @@ pub struct Db {
 	pub last_error: DateFile,
 }
 
-#[expect(dead_code, reason = "TODO")]
 #[derive(Debug)]
 pub struct Chain {
 	pub name: NamedChain,
-	pub rpc: Vec<String>,
+	pub rpc: Provider,
 	pub lp3: Vec<(Address, DateFile)>,
 }
 
@@ -60,7 +59,7 @@ pub fn new(config: Config, dir: &Path) -> Result<Self>
 	}
 
 	Ok(Self {
-		privkey: config.privkey, smtp: config.smtp, chains,
+		smtp: config.smtp, chains,
 		report_errors, report_summary, last_error,
 	})
 }

@@ -15,7 +15,7 @@ use std::{
 };
 
 use parking_lot::Mutex;
-pub use tracing::info;
+pub use tracing::{info, warn};
 use tracing_subscriber::fmt::{MakeWriter, fmt, time::ChronoUtc};
 use thiserror::Error;
 
@@ -100,7 +100,7 @@ pub fn get(&self) -> Date
 pub fn push(&self, s: String)
 {
 	let mut inner = self.0.lock();
-	let _ = inner.date.set();
+	inner.date.set();
 	let idx = inner.idx;
 	inner.buf[idx] = s;
 	inner.idx = (inner.idx + 1) % 16;
@@ -186,7 +186,7 @@ pub fn init_logs(dir: &Path) -> Result
 
 pub fn init_error_logs(mut date: DateFile) -> &'static LastError
 {
-	let _ = date.set();
+	date.set();
 	LAST_ERROR.0.lock().date = date;
 
 	&LAST_ERROR

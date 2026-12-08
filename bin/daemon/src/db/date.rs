@@ -1,14 +1,16 @@
 use std::{
-	io::Error as IoError,
 	fmt::{Display, Formatter, Result as FmtResult},
 	fs::{read, write},
 	path::PathBuf,
 	result::Result as StdResult,
 	str::Utf8Error,
+	time::Duration,
 };
 
 use chrono::{DateTime, Datelike as _, ParseError, Utc};
 use thiserror::Error;
+
+use crate::log::error;
 
 #[derive(Debug, Error)]
 pub enum Error {
@@ -16,8 +18,6 @@ pub enum Error {
 	Utf8(#[from] Utf8Error),
 	#[error("Parse date error: {0}")]
 	Parse(#[from] ParseError),
-	#[error("Filesystem error: {0}: {1}")]
-	Io(PathBuf, IoError),
 }
 
 pub type Result<T = (), E = Error> = StdResult<T, E>;
@@ -95,6 +95,11 @@ pub fn month(&self) -> Month
 	}
 }
 
+pub fn add(self, duration: Duration) -> Self
+{
+	Self(self.0 + duration)
+}
+
 }
 
 impl Display for Day
@@ -156,16 +161,13 @@ pub const fn get(&self) -> Date
 	self.date
 }
 
-pub fn set(&mut self) -> Result
+pub fn set(&mut self)
 {
-	let date = Date::now();
-	if !self.fname.as_os_str().is_empty() {
-		write(&self.fname, date.to_string())
-			.map_err(|e| Error::Io(self.fname.clone(), e))?;
+	self.date = Date::now();
+	if !self.fname.as_os_str().is_empty() &&
+	   let Err(e) = write(&self.fname, self.date.to_string()) {
+		error!("Filesystem error: {}: {}", self.fname.display(), e);
 	}
-	self.date = date;
-
-	Ok(())
 }
 
 }
