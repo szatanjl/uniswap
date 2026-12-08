@@ -8,6 +8,10 @@ use std::{
 
 use alloy::primitives::{Address, U256};
 use alloy_chains::NamedChain;
+use lettre::{
+	AsyncSmtpTransport, Tokio1Executor,
+	transport::smtp::Error as SmtpError,
+};
 use serde::Deserialize;
 use thiserror::Error;
 use toml::de::Error as TomlError;
@@ -18,6 +22,8 @@ pub enum Error {
 	Io(PathBuf, IoError),
 	#[error("Parsing toml error: {0}: {1}")]
 	Toml(PathBuf, TomlError),
+	#[error("Smtp error: {0}")]
+	Smtp(#[from] SmtpError),
 }
 
 pub type Result<T = (), E = Error> = StdResult<T, E>;
@@ -26,7 +32,7 @@ pub type Result<T = (), E = Error> = StdResult<T, E>;
 #[serde(try_from = "SerdeConfig")]
 pub struct Config {
 	pub privkey: U256,
-	pub smtp: String,
+	pub smtp: AsyncSmtpTransport<Tokio1Executor>,
 	pub chains: Vec<Chain>,
 }
 
@@ -63,6 +69,8 @@ type Error = Error;
 
 fn try_from(config: SerdeConfig) -> Result<Self, Self::Error>
 {
+	let smtp = AsyncSmtpTransport::<Tokio1Executor>::from_url(&config.daemon.smtp)?.build();
+
 	let chains = config.chains.into_iter().map(|(name, chain)| {
 		Chain {
 			name,
@@ -73,7 +81,7 @@ fn try_from(config: SerdeConfig) -> Result<Self, Self::Error>
 
 	Ok(Self {
 		privkey: config.daemon.privkey,
-		smtp: config.daemon.smtp,
+		smtp,
 		chains,
 	})
 }

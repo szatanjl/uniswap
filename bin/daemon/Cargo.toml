@@ -10,6 +10,7 @@ alloy-chains = { workspace = true }
 async-trait = { workspace = true }
 chrono = { workspace = true }
 clap = { workspace = true }
+lettre = { workspace = true }
 parking_lot = { workspace = true }
 serde = { workspace = true }
 thiserror = { workspace = true }
@@ -51,6 +52,7 @@ cargo_common_metadata = "allow"
 error_impl_error = "allow"
 implicit_return = "allow"
 infinite_loop = "allow"
+integer_division_remainder_used = "allow"
 let_underscore_must_use = "allow"
 let_underscore_untyped = "allow"
 min_ident_chars = "allow"
@@ -62,6 +64,7 @@ multiple_crate_versions = "allow"
 pub_use = "allow"
 question_mark_used = "allow"
 redundant_test_prefix = "allow"
+separated_literal_suffix = "allow"
 shadow_reuse = "allow"
 single_call_fn = "allow"
 single_char_lifetime_names = "allow"

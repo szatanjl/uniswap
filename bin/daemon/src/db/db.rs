@@ -7,6 +7,7 @@ use std::{
 
 use alloy::primitives::{Address, U256};
 use alloy_chains::NamedChain;
+use lettre::{AsyncSmtpTransport, Tokio1Executor};
 use thiserror::Error;
 
 use super::{
@@ -27,7 +28,7 @@ pub type Result<T = (), E = Error> = StdResult<T, E>;
 #[derive(Debug)]
 pub struct Db {
 	pub privkey: U256,
-	pub smtp: String,
+	pub smtp: AsyncSmtpTransport<Tokio1Executor>,
 	pub chains: Vec<Chain>,
 	pub report_errors: DateFile,
 	pub report_summary: DateFile,

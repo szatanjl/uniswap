@@ -4,11 +4,14 @@
 )]
 
 use std::{
+	array,
 	error::Error as ErrorTrait,
+	fmt::{Display, Formatter, Result as FmtResult},
 	fs::{File, create_dir_all},
 	io::{Error as IoError, Write, stderr},
 	path::{Path, PathBuf},
 	result::Result as StdResult,
+	sync::LazyLock,
 };
 
 use parking_lot::Mutex;
@@ -21,13 +24,14 @@ use crate::db::{Date, DateFile, Month};
 macro_rules! error
 {
 	($($arg:tt)*) => {{
-		let _ = $crate::log::LAST_ERROR.lock().set();
+		let s = format!($($arg)*);
+		let _ = $crate::log::LAST_ERROR.push(s);
 		tracing::error!($($arg)*);
 	}};
 }
 pub(crate) use error;
 
-pub static LAST_ERROR: Mutex<DateFile> = Mutex::new(DateFile::null());
+pub static LAST_ERROR: LazyLock<LastError> = LazyLock::new(LastError::new);
 
 #[derive(Debug, Error)]
 pub enum Error {
@@ -40,6 +44,16 @@ pub enum Error {
 pub type Result<T = (), E = Error> = StdResult<T, E>;
 
 #[derive(Debug)]
+pub struct LastError(Mutex<LastErrorInner>);
+
+#[derive(Debug)]
+pub struct LastErrorInner {
+	date: DateFile,
+	buf: [String; 16],
+	idx: usize,
+}
+
+#[derive(Debug)]
 struct Writer {
 	dir: PathBuf,
 	state: Mutex<State>,
@@ -49,6 +63,58 @@ struct Writer {
 struct State {
 	file: File,
 	month: Month,
+}
+
+impl Display for LastError
+{
+
+#[expect(
+	clippy::indexing_slicing, clippy::significant_drop_tightening,
+	reason = "False positive",
+)]
+fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult
+{
+	let inner = self.0.lock();
+
+	for i in inner.idx..16 {
+		writeln!(f, "{}", inner.buf[i])?;
+	}
+	for i in 0..inner.idx {
+		writeln!(f, "{}", inner.buf[i])?;
+	}
+
+	Ok(())
+}
+
+}
+
+impl LastError
+{
+
+pub fn get(&self) -> Date
+{
+	self.0.lock().date.get()
+}
+
+#[expect(clippy::indexing_slicing, reason = "Never panics or bug")]
+pub fn push(&self, s: String)
+{
+	let mut inner = self.0.lock();
+	let _ = inner.date.set();
+	let idx = inner.idx;
+	inner.buf[idx] = s;
+	inner.idx = (inner.idx + 1) % 16;
+}
+
+fn new() -> Self
+{
+	Self(Mutex::new(LastErrorInner {
+		date: DateFile::null(),
+		buf: array::from_fn(|_| String::new()),
+		idx: 0,
+	}))
+}
+
 }
 
 impl Write for &Writer
@@ -118,8 +184,10 @@ pub fn init_logs(dir: &Path) -> Result
 	Ok(())
 }
 
-pub fn init_error_logs(mut last_error: DateFile)
+pub fn init_error_logs(mut date: DateFile) -> &'static LastError
 {
-	let _ = last_error.set();
-	*LAST_ERROR.lock() = last_error;
+	let _ = date.set();
+	LAST_ERROR.0.lock().date = date;
+
+	&LAST_ERROR
 }

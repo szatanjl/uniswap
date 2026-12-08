@@ -117,6 +117,22 @@ fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult
 
 }
 
+impl Month
+{
+
+pub fn next(self) -> Self
+{
+	assert!(self.year <= 9999_i32 && self.month <= 12, "Month increment overflow");
+
+	if self.month >= 12 {
+		Self { year: self.year + 1, month: 1 }
+	} else {
+		Self { year: self.year, month: self.month + 1 }
+	}
+}
+
+}
+
 impl DateFile
 {
 

@@ -56,7 +56,7 @@ arbitrum_d = "https://lb.drpc.live/arbitrum/<token>"
 
 [external.daemon]
 privkey = "0x0000000000000000000000000000000000000000000000000000000000000000"
-smtp = "<user>:<pass>@smtp.gmail.com:587"
+smtp = "smtps://<user>:<pass>@smtp.gmail.com:465"
 
 [external.accounts]
 ADMIN = "0x0000000000000000000000000000000000000000"

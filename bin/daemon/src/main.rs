@@ -79,18 +79,19 @@ fn run() -> Result
 	let db = Db::new(config, &cli.db)?;
 
 	let rt = Runtime::new().map_err(Error::Runtime)?;
-	rt.block_on(run_async(db));
+	rt.block_on(run_async(cli, db));
 
 	Ok(())
 }
 
-async fn run_async(db: Db)
+async fn run_async(cli: Cli, db: Db)
 {
 	let mut tasks = JoinSet::new();
 	init_error_logs(db.last_error);
 
 	info!("Run reports task...");
 	let reports = Reports {
+		dir: cli.logs,
 		smtp: db.smtp,
 		report_errors: db.report_errors,
 		report_summary: db.report_summary,
