@@ -1,5 +1,3 @@
-#![expect(dead_code, reason = "TODO")]
-
 use std::{
 	collections::HashMap,
 	fs::read,
@@ -22,9 +20,9 @@ pub enum Error {
 	Toml(PathBuf, TomlError),
 }
 
-pub type Result<T, E = Error> = StdResult<T, E>;
+pub type Result<T = (), E = Error> = StdResult<T, E>;
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Deserialize)]
 #[serde(try_from = "SerdeConfig")]
 pub struct Config {
 	pub privkey: U256,
@@ -32,7 +30,7 @@ pub struct Config {
 	pub chains: Vec<Chain>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug)]
 pub struct Chain {
 	pub name: NamedChain,
 	pub rpc: Vec<String>,
@@ -88,7 +86,6 @@ impl Config
 pub fn new(path: &Path) -> Result<Self>
 {
 	let config = read(path).map_err(|e| Error::Io(path.into(), e))?;
-
 	toml::from_slice(&config).map_err(|e| Error::Toml(path.into(), e))
 }
 

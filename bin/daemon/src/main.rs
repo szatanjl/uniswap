@@ -1,8 +1,8 @@
-mod config;
+mod db;
 mod log;
+mod tasks;
 
 use std::{
-	error::Error as ErrorTrait,
 	io::Error as IoError,
 	path::PathBuf,
 	process::ExitCode,
@@ -11,15 +11,12 @@ use std::{
 
 use clap::{Error as CliError, Parser};
 use thiserror::Error;
-use tokio::{
-	runtime::Runtime,
-	task::JoinSet,
-	time::{Duration, Instant, sleep_until}
-};
+use tokio::{runtime::Runtime, task::JoinSet};
 
 use self::{
-	config::{Config, Error as ConfigError},
-	log::{error, info, init_logs},
+	db::{Config, ConfigError, Db, DbError},
+	log::{Error as LogsError, error, info, init_error_logs, init_logs},
+	tasks::{Reallocate, Reports, Task as _},
 };
 
 #[derive(Debug, Error)]
@@ -28,10 +25,12 @@ enum Error {
 	Quit,
 	#[error("{0}")]
 	Cli(#[from] CliError),
-	#[error("Logs error: {0}")]
-	Logs(Box<dyn ErrorTrait + Send + Sync>),
 	#[error("Config error: {0}")]
 	Config(#[from] ConfigError),
+	#[error("Database error: {0}")]
+	Db(#[from] DbError),
+	#[error("Logs error: {0}")]
+	Logs(LogsError),
 	#[error("Runtime error: {0}")]
 	Runtime(IoError),
 }
@@ -61,7 +60,7 @@ fn main() -> ExitCode
 	ExitCode::from(match err {
 		Error::Quit => 1,
 		Error::Cli(_) => 2,
-		Error::Logs(_) | Error::Config(_) => 253,
+		Error::Config(_) | Error::Db(_) | Error::Logs(_)  => 3,
 		Error::Runtime(_) => 254,
 	})
 }
@@ -69,46 +68,44 @@ fn main() -> ExitCode
 fn run() -> Result
 {
 	let cli = Cli::try_parse()?;
-
 	init_logs(&cli.logs).map_err(Error::Logs)?;
+
 	info!("=== RUN ===");
 	info!("Config:   {}", cli.config.display());
 	info!("Database: {}", cli.db.display());
 	info!("Logs:     {}", cli.logs.display());
 
-	// TODO: init db
-	let _config = Config::new(&cli.config)?;
+	let config = Config::new(&cli.config)?;
+	let db = Db::new(config, &cli.db)?;
 
 	let rt = Runtime::new().map_err(Error::Runtime)?;
-	rt.block_on(run_async());
+	rt.block_on(run_async(db));
 
 	Ok(())
 }
 
-async fn run_async()
+async fn run_async(db: Db)
 {
-	info!("Run tasks...");
-
 	let mut tasks = JoinSet::new();
-	tasks.spawn(run_task(Duration::from_secs(5), async || {
-		info!("Reallocate");
-		Ok::<(), Error>(())
-	}));
+	init_error_logs(db.last_error);
+
+	info!("Run reports task...");
+	let reports = Reports {
+		smtp: db.smtp,
+		report_errors: db.report_errors,
+		report_summary: db.report_summary,
+		last_error: &log::LAST_ERROR,
+	};
+	tasks.spawn(reports.spawn());
+
+	info!("Run reallocate tasks...");
+	for chain in db.chains {
+		let reallocate = Reallocate {
+			privkey: db.privkey,
+			chain,
+		};
+		tasks.spawn(reallocate.spawn());
+	}
 
 	tasks.join_next().await;
-}
-
-async fn run_task<F, Fut, E>(interval: Duration, func: F)
-where
-	F: Fn() -> Fut,
-	Fut: Future<Output = Result<(), E>>,
-	E: ErrorTrait,
-{
-	loop {
-		let instant = Instant::now() + interval;
-		if let Err(e) = func().await {
-			error!("{}", e);
-		}
-		sleep_until(instant).await;
-	}
 }
