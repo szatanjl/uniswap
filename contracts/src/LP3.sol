@@ -80,8 +80,8 @@ event LP_Withdraw1(
 	bool burn, bool swap, bool limit
 );
 
-event LP_Reallocate(uint256 id, int256 normDiff);
-event LP_Collect(uint256 id, int256 normDiff);
+event LP_Reallocate(uint256 id, uint256 normBefore, uint256 normAfter);
+event LP_Collect(uint256 id, uint256 normBefore, uint256 normAfter);
 event LP_Burn(
 	uint256 id,
 	uint128 liquidity, uint256 burned0, uint256 burned1,
@@ -374,25 +374,25 @@ function shouldReallocate() public view returns (bool, uint160)
 
 function reallocate(uint160 price) public operator
 {
-	int256 norm0 = _overflow();
+	uint256 normBefore = _overflow();
 	_ratelimit();
 	_burn(type(uint256).max);
 	_swap(price);
 	_recalculateTicks();
 	_mint();
-	int256 norm1 = _overflow();
+	uint256 normAfter = _overflow();
 
-	emit LP_Reallocate(m_events++, norm1 - norm0);
+	emit LP_Reallocate(m_events++, normBefore, normAfter);
 }
 
 function collect() public operator
 {
-	int256 norm0 = _overflow();
+	uint256 normBefore = _overflow();
 	_burn(0);
 	_mint();
-	int256 norm1 = _overflow();
+	uint256 normAfter = _overflow();
 
-	emit LP_Collect(m_events++, norm1 - norm0);
+	emit LP_Collect(m_events++, normBefore, normAfter);
 }
 
 
@@ -438,15 +438,12 @@ function _position() private view returns (
 	);
 }
 
-function _overflow() internal view virtual returns (int256)
+function _overflow() internal view virtual returns (uint256)
 {
 	uint256 max = type(uint128).max / 1024;
 	(uint256 allNorm, uint256 all0, uint256 all1,,,,,,,,) = state();
 	require(all0 < max && all1 < max, LP_OV());
-
-	// Cast is safe because min(uint256, int256.max) fits in int256
-	// forge-lint: disable-next-item(unsafe-typecast)
-	return int256(Math.min(allNorm, uint256(type(int256).max)));
+	return allNorm;
 }
 
 function _ratelimit() private

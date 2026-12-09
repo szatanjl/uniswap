@@ -38,8 +38,8 @@ contract LP3
 		bool burn, bool swap, bool limit
 	);
 
-	event LP_Reallocate(uint256 id, int256 normDiff);
-	event LP_Collect(uint256 id, int256 normDiff);
+	event LP_Reallocate(uint256 id, uint256 normBefore, uint256 normAfter);
+	event LP_Collect(uint256 id, uint256 normBefore, uint256 normAfter);
 	event LP_Burn(
 		uint256 id,
 		uint128 liquidity, uint256 burned0, uint256 burned1,

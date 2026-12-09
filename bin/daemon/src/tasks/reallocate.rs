@@ -4,7 +4,7 @@ use alloy::{
 	sol,
 	contract::Error as ContractError,
 	network::{AnyNetwork, AnyTransactionReceipt},
-	primitives::{I256, TxHash},
+	primitives::{TxHash, U256},
 	sol_types::{Error as LogDecodeError, SolEvent},
 };
 use async_trait::async_trait;
@@ -50,14 +50,17 @@ async fn run(&mut self)
 		let lp3 = LP3Instance::new(*addr, &self.chain.rpc);
 		match reallocate(lp3, date).await {
 			Ok(None) => {},
-			Ok(Some((true, norm_diff))) => {
-				info!("{}:{} reallocate: {}", self.chain.name, addr, norm_diff);
+			Ok(Some((true, norm_before, norm_after))) => {
+				info!("{}:{} reallocate: {} -> {}",
+					self.chain.name, addr, norm_before, norm_after);
 			},
-			Ok(Some((false, norm_diff))) => {
-				info!("{}:{} collect: {}", self.chain.name, addr, norm_diff);
+			Ok(Some((false, norm_before, norm_after))) => {
+				info!("{}:{} collect: {} -> {}",
+					self.chain.name, addr, norm_before, norm_after);
 			},
 			Err(e) => {
-				error!("{}:{} reallocate error: {}", self.chain.name, addr, e);
+				error!("{}:{} reallocate error: {}",
+					self.chain.name, addr, e);
 			},
 		}
 	}
@@ -68,7 +71,7 @@ async fn run(&mut self)
 async fn reallocate(
 	lp3: LP3Instance<&Provider, AnyNetwork>,
 	date: &mut DateFile,
-) -> Result<Option<(bool, I256)>>
+) -> Result<Option<(bool, U256, U256)>>
 {
 	let should_reallocate = lp3.shouldReallocate().call().await?;
 
@@ -84,7 +87,7 @@ async fn reallocate(
 
 	if !should_reallocate.res {
 		let log: LP3::LP_Collect = decode(&tx)?;
-		return Ok(Some((false, log.normDiff)));
+		return Ok(Some((false, log.normBefore, log.normAfter)));
 	}
 
 	let log: LP3::LP_Swap = decode(&tx)?;
@@ -93,7 +96,7 @@ async fn reallocate(
 	}
 
 	let log: LP3::LP_Reallocate = decode(&tx)?;
-	Ok(Some((true, log.normDiff)))
+	Ok(Some((true, log.normBefore, log.normAfter)))
 }
 
 fn decode<T: SolEvent>(tx: &AnyTransactionReceipt) -> Result<T>
@@ -113,8 +116,8 @@ sol!
 #[sol(rpc)]
 contract LP3
 {
-	event LP_Reallocate(uint256 id, int256 normDiff);
-	event LP_Collect(uint256 id, int256 normDiff);
+	event LP_Reallocate(uint256 id, uint256 normBefore, uint256 normAfter);
+	event LP_Collect(uint256 id, uint256 normBefore, uint256 normAfter);
 	event LP_Swap(uint256 id, int256 amount0, int256 amount1, bool limit);
 
 	function shouldReallocate() public view returns (bool res, uint160 price);

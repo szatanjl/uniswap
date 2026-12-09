@@ -51,8 +51,8 @@ pub enum LogData {
 		burn: bool, swap: bool, limit: bool,
 	},
 
-	Reallocate { norm_diff: I256 },
-	Collect { norm_diff: I256 },
+	Reallocate { norm_before: U256, norm_after: U256 },
+	Collect { norm_before: U256, norm_after: U256 },
 	Burn {
 		liquidity: u128,
 		burned0: U256, burned1: U256,
@@ -117,11 +117,31 @@ fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult
 				requested, withdrawn, burn, swap, limit)
 		},
 
-		Self::Reallocate { norm_diff } => {
-			write!(f, "Reallocate norm={}", norm_diff)
+		Self::Reallocate { norm_before, norm_after } => {
+			if norm_after > norm_before {
+				let diff = norm_after - norm_before;
+				let perc = norm_after * U256::from(10000) / norm_before;
+				write!(f, "Reallocate before={} after={} diff=+{} perc=+{}",
+					norm_before, norm_after, diff, perc)
+			} else {
+				let diff = norm_before - norm_after;
+				let perc = norm_before * U256::from(10000) / norm_after;
+				write!(f, "Reallocate before={} after={} diff=-{} perc=-{}",
+					norm_before, norm_after, diff, perc)
+			}
 		},
-		Self::Collect { norm_diff } => {
-			write!(f, "Collect norm={}", norm_diff)
+		Self::Collect { norm_before, norm_after } => {
+			if norm_after > norm_before {
+				let diff = norm_after - norm_before;
+				let perc = norm_after * U256::from(10000) / norm_before;
+				write!(f, "Collect before={} after={} diff=+{} perc=+{}",
+					norm_before, norm_after, diff, perc)
+			} else {
+				let diff = norm_before - norm_after;
+				let perc = norm_before * U256::from(10000) / norm_after;
+				write!(f, "Collect before={} after={} diff=-{} perc=-{}",
+					norm_before, norm_after, diff, perc)
+			}
 		},
 		Self::Burn { liquidity, burned0, burned1, collected0, collected1 } => {
 			write!(f, "Burn liquidity={} -> burned=({} {}) collected=({} {})",
@@ -245,7 +265,8 @@ pub fn decode(topic: B256, log: &RawLog) -> Result<Option<Self>>
 			let data: LP3::LP_Reallocate =
 				log.log_decode_validate()?.inner.data;
 			let log = LogData::Reallocate {
-				norm_diff: data.normDiff,
+				norm_before: data.normBefore,
+				norm_after: data.normAfter,
 			};
 			Ok(Some(Self { id: Some(data.id), data: log }))
 		},
@@ -253,7 +274,8 @@ pub fn decode(topic: B256, log: &RawLog) -> Result<Option<Self>>
 			let data: LP3::LP_Collect =
 				log.log_decode_validate()?.inner.data;
 			let log = LogData::Collect {
-				norm_diff: data.normDiff,
+				norm_before: data.normBefore,
+				norm_after: data.normAfter,
 			};
 			Ok(Some(Self { id: Some(data.id), data: log }))
 		},
