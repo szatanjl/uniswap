@@ -3,7 +3,7 @@ use std::{task::{Context, Poll}, time::Duration};
 use alloy::{
 	network::AnyNetwork,
 	providers::{
-		Identity, Provider as ProviderTrait, RootProvider,
+		Identity, Provider as _, RootProvider,
 		fillers::{FillProvider, JoinFill, RecommendedFillers},
 		transport::{
 			BoxTransport, TransportError, TransportErrorKind,
@@ -25,8 +25,7 @@ const RETRY_DEFAULT: u8 = 3;
 const RETRY_GET_LOGS: u8 = 7;
 const RETRY_GET_TX_RECEIPT: u8 = 5;
 
-#[derive(Debug)]
-pub struct Provider(BaseProvider);
+pub type Provider = FillProvider<Filler, RootProvider<AnyNetwork>, AnyNetwork>;
 
 #[derive(Debug, Clone)]
 struct Transport {
@@ -36,40 +35,6 @@ struct Transport {
 }
 
 type Filler = JoinFill<Identity, <AnyNetwork as RecommendedFillers>::RecommendedFillers>;
-type BaseProvider = FillProvider<Filler, RootProvider<AnyNetwork>, AnyNetwork>;
-
-impl ProviderTrait<AnyNetwork> for Provider
-{
-
-fn root(&self) -> &RootProvider<AnyNetwork>
-{
-	self.0.root()
-}
-
-}
-
-impl Provider
-{
-
-pub async fn new(config: &Config, chain: NamedChain) -> TransportResult<Self>
-{
-	let Some(rpcs) = config.rpcs.get(&chain) else {
-		let err = format!("Unsupported chain: {}", chain);
-		return Err(TransportError::local_usage_str(&err));
-	};
-
-	let default = BuiltInConnectionString::connect(&rpcs.default).await?;
-	let publicnode = BuiltInConnectionString::connect(&rpcs.publicnode).await?;
-	let alchemy = BuiltInConnectionString::connect(&rpcs.alchemy).await?;
-	let transport = Transport { default, publicnode, alchemy };
-
-	let client = RpcClient::builder().transport(transport, false);
-	let provider = Self::builder().network().connect_client(client);
-
-	Ok(Self(provider))
-}
-
-}
 
 impl Service<RequestPacket> for Transport
 {
@@ -112,6 +77,27 @@ fn call(&mut self, req: RequestPacket) -> Self::Future
 	})
 }
 
+}
+
+pub async fn provider_new(
+	config: &Config,
+	chain: NamedChain,
+) -> TransportResult<Provider>
+{
+	let Some(rpcs) = config.rpcs.get(&chain) else {
+		let err = format!("Unsupported chain: {}", chain);
+		return Err(TransportError::local_usage_str(&err));
+	};
+
+	let default = BuiltInConnectionString::connect(&rpcs.default).await?;
+	let publicnode = BuiltInConnectionString::connect(&rpcs.publicnode).await?;
+	let alchemy = BuiltInConnectionString::connect(&rpcs.alchemy).await?;
+	let transport = Transport { default, publicnode, alchemy };
+
+	let client = RpcClient::builder().transport(transport, false);
+	let provider = Provider::builder().network().connect_client(client);
+
+	Ok(provider)
 }
 
 fn is_success(res: &TransportResult<ResponsePacket>) -> bool

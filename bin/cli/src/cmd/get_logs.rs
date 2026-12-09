@@ -11,7 +11,7 @@ use thiserror::Error;
 use crate::{
 	config::Config,
 	logs::{DecodeError, FsError, Log, LogPath},
-	provider::Provider,
+	provider::provider_new,
 };
 
 #[derive(Debug, Error)]
@@ -46,7 +46,7 @@ pub async fn get_logs(
 		return Err(TransportError::local_usage_str(&err).into());
 	};
 
-	let provider = Provider::new(config, info.chain).await?;
+	let provider = provider_new(config, info.chain).await?;
 	let publicnode = ProviderBuilder::new_with_network::<AnyNetwork>()
 		.connect(&rpcs.publicnode).await?;
 	let drpc = ProviderBuilder::new_with_network::<AnyNetwork>()

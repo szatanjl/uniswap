@@ -19,7 +19,7 @@ use crate::{
 	config::Config,
 	log::{Log as Logger, info},
 	logs::{DecodeError, FsError, Log, VerWriter, VerWriterError, Writer},
-	provider::Provider,
+	provider::{Provider, provider_new},
 };
 use super::progress::Progress;
 
@@ -69,7 +69,7 @@ pub async fn new(
 	fast: bool,
 ) -> Result<Self>
 {
-	let provider = Provider::new(config, chain).await?;
+	let provider = provider_new(config, chain).await?;
 	let last_block = provider.get_block_number().await?;
 	let progress = Progress::new(first_block, last_block);
 

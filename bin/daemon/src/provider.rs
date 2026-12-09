@@ -3,7 +3,7 @@ use std::{task::{Context, Poll}, time::Duration};
 use alloy::{
 	network::{AnyNetwork, EthereumWallet},
 	providers::{
-		Identity, Provider as ProviderTrait, RootProvider,
+		Identity, Provider as _, RootProvider,
 		fillers::{FillProvider, JoinFill, RecommendedFillers, WalletFiller},
 		transport::{
 			BoxTransport, TransportError, TransportErrorKind,
@@ -23,51 +23,16 @@ use crate::log::warn;
 
 const RETRY: u8 = 3;
 
-#[derive(Debug)]
-pub struct Provider(BaseProvider);
-
-#[derive(Debug, Clone)]
-struct Transport(Vec<BoxTransport>);
-
-type Filler = JoinFill<Identity, <AnyNetwork as RecommendedFillers>::RecommendedFillers>;
-type BaseProvider = FillProvider<
+pub type Provider = FillProvider<
 	JoinFill<Filler, WalletFiller<EthereumWallet>>,
 	RootProvider<AnyNetwork>,
 	AnyNetwork,
 >;
 
-impl ProviderTrait<AnyNetwork> for Provider
-{
+#[derive(Debug, Clone)]
+struct Transport(Vec<BoxTransport>);
 
-fn root(&self) -> &RootProvider<AnyNetwork>
-{
-	self.0.root()
-}
-
-}
-
-impl Provider
-{
-
-pub async fn new(
-	privkey: &PrivateKeySigner,
-	urls: &[String],
-) -> TransportResult<Self>
-{
-	let mut rpcs = Vec::new();
-	for url in urls {
-		rpcs.push(BuiltInConnectionString::connect(url).await?);
-	}
-	let transport = Transport(rpcs);
-
-	let wallet = EthereumWallet::new(privkey.clone());
-	let client = RpcClient::builder().transport(transport, false);
-	let provider = Self::builder().network().wallet(wallet).connect_client(client);
-
-	Ok(Self(provider))
-}
-
-}
+type Filler = JoinFill<Identity, <AnyNetwork as RecommendedFillers>::RecommendedFillers>;
 
 impl Service<RequestPacket> for Transport
 {
@@ -94,6 +59,24 @@ fn call(&mut self, req: RequestPacket) -> Self::Future
 	})
 }
 
+}
+
+pub async fn provider_new(
+	privkey: &PrivateKeySigner,
+	urls: &[String],
+) -> TransportResult<Provider>
+{
+	let mut rpcs = Vec::new();
+	for url in urls {
+		rpcs.push(BuiltInConnectionString::connect(url).await?);
+	}
+	let transport = Transport(rpcs);
+
+	let wallet = EthereumWallet::new(privkey.clone());
+	let client = RpcClient::builder().transport(transport, false);
+	let provider = Provider::builder().network().wallet(wallet).connect_client(client);
+
+	Ok(provider)
 }
 
 fn is_success(res: &TransportResult<ResponsePacket>) -> bool

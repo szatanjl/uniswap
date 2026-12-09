@@ -20,7 +20,7 @@ use serde::Deserialize;
 use thiserror::Error;
 use toml::de::Error as TomlError;
 
-use crate::provider::Provider;
+use crate::provider::{Provider, provider_new};
 
 #[derive(Debug, Error)]
 pub enum Error {
@@ -84,7 +84,7 @@ pub async fn new(path: &Path) -> Result<Self>
 
 	let mut chains = Vec::new();
 	for (name, chain) in config.chains {
-		let rpc = Provider::new(&privkey, &chain.rpc).await?;
+		let rpc = provider_new(&privkey, &chain.rpc).await?;
 		chains.push(Chain { name, rpc, lp3: chain.lp3 });
 	}
 

@@ -3,9 +3,9 @@ use std::result::Result as StdResult;
 use alloy::{
 	sol,
 	contract::Error as ContractError,
-	network::AnyNetwork,
+	network::{AnyNetwork, AnyTransactionReceipt},
 	primitives::{I256, TxHash},
-	sol_types::{Error as LogDecodeError, SolEvent as _},
+	sol_types::{Error as LogDecodeError, SolEvent},
 };
 use async_trait::async_trait;
 use thiserror::Error;
@@ -25,12 +25,8 @@ enum Error {
 	Contract(#[from] ContractError),
 	#[error("Log decode error: {0}: {1}")]
 	LogDecode(TxHash, LogDecodeError),
-	#[error("Reallocate event not found: {0}")]
-	ReallocateNotFound(TxHash),
-	#[error("Collect event not found: {0}")]
-	CollectNotFound(TxHash),
-	#[error("Swap event not found: {0}")]
-	SwapNotFound(TxHash),
+	#[error("Event not found: {0}: {1}")]
+	NotFound(TxHash, &'static str),
 	#[error("Swap hit limit: {0}")]
 	SwapLimit(TxHash),
 }
@@ -85,32 +81,30 @@ async fn reallocate(
 	};
 
 	date.set();
-	let tx_hash = tx.tx_hash();
 
-	let swap = tx.logs().iter().find(|log| {
-		log.topic0().copied() == Some(LP3::LP_Swap::SIGNATURE_HASH)
-	}).ok_or(Error::SwapNotFound(tx_hash))?;
-	let swap: LP3::LP_Swap = swap.log_decode_validate()
-		.map_err(|e| Error::LogDecode(tx_hash, e))?.inner.data;
-	if swap.limit {
-		return Err(Error::SwapLimit(tx_hash));
+	if !should_reallocate.res {
+		let log: LP3::LP_Collect = decode(&tx)?;
+		return Ok(Some((false, log.normDiff)));
 	}
 
-	let norm_diff = if should_reallocate.res {
-		let log = tx.logs().iter().find(|log| {
-			log.topic0().copied() == Some(LP3::LP_Reallocate::SIGNATURE_HASH)
-		}).ok_or(Error::ReallocateNotFound(tx_hash))?;
-		log.log_decode_validate::<LP3::LP_Reallocate>()
-			.map_err(|e| Error::LogDecode(tx_hash, e))?.inner.data.normDiff
-	} else {
-		let log = tx.logs().iter().find(|log| {
-			log.topic0().copied() == Some(LP3::LP_Collect::SIGNATURE_HASH)
-		}).ok_or(Error::CollectNotFound(tx_hash))?;
-		log.log_decode_validate::<LP3::LP_Collect>()
-			.map_err(|e| Error::LogDecode(tx_hash, e))?.inner.data.normDiff
-	};
+	let log: LP3::LP_Swap = decode(&tx)?;
+	if log.limit {
+		return Err(Error::SwapLimit(tx.tx_hash()));
+	}
 
-	Ok(Some((should_reallocate.res, norm_diff)))
+	let log: LP3::LP_Reallocate = decode(&tx)?;
+	Ok(Some((true, log.normDiff)))
+}
+
+fn decode<T: SolEvent>(tx: &AnyTransactionReceipt) -> Result<T>
+{
+	let log = tx.logs().iter()
+		.find(|log| log.topic0() == Some(&T::SIGNATURE_HASH))
+		.ok_or(Error::NotFound(tx.tx_hash(), T::SIGNATURE))?;
+	let log = log.log_decode_validate()
+		.map_err(|e| Error::LogDecode(tx.tx_hash(), e))?;
+
+	Ok(log.inner.data)
 }
 
 sol!

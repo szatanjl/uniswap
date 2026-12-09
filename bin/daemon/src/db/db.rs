@@ -1,6 +1,6 @@
 use std::{
 	io::Error as IoError,
-	fs::create_dir_all,
+	fs::{create_dir_all, write},
 	path::{Path, PathBuf},
 	result::Result as StdResult,
 };
@@ -13,7 +13,7 @@ use thiserror::Error;
 use crate::provider::Provider;
 use super::{
 	config::{Config, Chain as ConfigChain},
-	date::{DateFile, Error as DateError},
+	date::{Date, DateFile, Error as DateError},
 };
 
 #[derive(Debug, Error)]
@@ -48,6 +48,15 @@ impl Db
 pub fn new(config: Config, dir: &Path) -> Result<Self>
 {
 	create_dir_all(dir).map_err(|e| Error::Io(dir.into(), e))?;
+
+	let fname = dir.join("report_errors");
+	if !fname.exists() {
+		let _ = write(fname, Date::now().to_string());
+	}
+	let fname = dir.join("report_summary");
+	if !fname.exists() {
+		let _ = write(fname, Date::now().to_string());
+	}
 
 	let report_errors = DateFile::new(dir.join("report_errors"))?;
 	let report_summary = DateFile::new(dir.join("report_summary"))?;

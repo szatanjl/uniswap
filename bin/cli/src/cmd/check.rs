@@ -9,7 +9,7 @@ use crate::{
 	config::Config,
 	log::{Log, info},
 	logs::{FsError, Part, Reader, VerReader, VerReaderError},
-	provider::Provider,
+	provider::provider_new,
 };
 
 const BATCH_SIZE: usize = 8;
@@ -58,7 +58,7 @@ async fn check_chunk(
 		return Ok(());
 	};
 
-	let provider = Provider::new(config, first.info().chain).await?;
+	let provider = provider_new(config, first.info().chain).await?;
 	let readers = stream::iter(readers).map(Ok);
 
 	readers.try_for_each_concurrent(BATCH_SIZE, async |reader| {

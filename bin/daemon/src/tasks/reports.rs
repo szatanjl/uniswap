@@ -56,14 +56,20 @@ async fn run(&mut self)
 
 	if now.day() > errors.day() && self.last_error.get() > errors {
 		match self.report_errors(errors.month(), now).await {
-			Ok(()) => info!("Report errors"),
+			Ok(()) => {
+				self.report_errors.set();
+				info!("Report errors");
+			},
 			Err(e) => error!("Report errors: {}", e),
 		}
 	}
 
 	if now.month() > summary.month() {
 		match self.report_summary(summary.month(), now).await {
-			Ok(()) => info!("Report summary"),
+			Ok(()) => {
+				self.report_summary.set();
+				info!("Report summary");
+			},
 			Err(e) => error!("Report summary: {}", e),
 		}
 	}
@@ -117,8 +123,8 @@ fn create_email(
 {
 	let mut email = MultiPart::mixed().singlepart(SinglePart::plain(body));
 
-	while from < to {
-		let fname = dir.join(from.to_string());
+	while from <= to {
+		let fname = dir.join(format!("{}.log", from));
 		let log = read(&fname).map_err(|e| Error::Io(fname, e))?;
 		let attachment = Attachment::new(format!("{}.log", from))
 			.body(log, ContentType::TEXT_PLAIN);
