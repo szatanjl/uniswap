@@ -51,8 +51,8 @@ pub enum LogData {
 		burn: bool, swap: bool, limit: bool,
 	},
 
-	Reallocate,
-	Collect,
+	Reallocate { norm_diff: I256 },
+	Collect { norm_diff: I256 },
 	Burn {
 		liquidity: u128,
 		burned0: U256, burned1: U256,
@@ -117,11 +117,11 @@ fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult
 				requested, withdrawn, burn, swap, limit)
 		},
 
-		Self::Reallocate => {
-			write!(f, "Reallocate")
+		Self::Reallocate { norm_diff } => {
+			write!(f, "Reallocate norm={}", norm_diff)
 		},
-		Self::Collect => {
-			write!(f, "Collect")
+		Self::Collect { norm_diff } => {
+			write!(f, "Collect norm={}", norm_diff)
 		},
 		Self::Burn { liquidity, burned0, burned1, collected0, collected1 } => {
 			write!(f, "Burn liquidity={} -> burned=({} {}) collected=({} {})",
@@ -244,12 +244,18 @@ pub fn decode(topic: B256, log: &RawLog) -> Result<Option<Self>>
 		LP3::LP_Reallocate::SIGNATURE_HASH => {
 			let data: LP3::LP_Reallocate =
 				log.log_decode_validate()?.inner.data;
-			Ok(Some(Self { id: Some(data.id), data: LogData::Reallocate }))
+			let log = LogData::Reallocate {
+				norm_diff: data.normDiff,
+			};
+			Ok(Some(Self { id: Some(data.id), data: log }))
 		},
 		LP3::LP_Collect::SIGNATURE_HASH => {
 			let data: LP3::LP_Collect =
 				log.log_decode_validate()?.inner.data;
-			Ok(Some(Self { id: Some(data.id), data: LogData::Collect }))
+			let log = LogData::Collect {
+				norm_diff: data.normDiff,
+			};
+			Ok(Some(Self { id: Some(data.id), data: log }))
 		},
 		LP3::LP_Burn::SIGNATURE_HASH => {
 			let data: LP3::LP_Burn =

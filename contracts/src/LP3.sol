@@ -80,8 +80,8 @@ event LP_Withdraw1(
 	bool burn, bool swap, bool limit
 );
 
-event LP_Reallocate(uint256 id);
-event LP_Collect(uint256 id);
+event LP_Reallocate(uint256 id, int256 normDiff);
+event LP_Collect(uint256 id, int256 normDiff);
 event LP_Burn(
 	uint256 id,
 	uint128 liquidity, uint256 burned0, uint256 burned1,
@@ -262,8 +262,6 @@ function kill(
 	uint160 priceLimit
 ) public operator
 {
-	emit LP_Kill(m_events++, liquidity, zeroForOne, priceLimit);
-
 	OPERATOR = address(0);
 
 	_burn(liquidity);
@@ -272,12 +270,12 @@ function kill(
 			_trySwap(zeroForOne, type(uint256).max, priceLimit);
 		require(swap && !limit, LP_KS());
 	}
+
+	emit LP_Kill(m_events++, liquidity, zeroForOne, priceLimit);
 }
 
 function withdraw(address token, uint256 amount) public admin
 {
-	emit LP_Withdraw(m_events++, token, amount);
-
 	if (token != address(0)) {
 		SafeERC20.safeTransfer(IERC20(token), msg.sender, amount);
 	} else {
@@ -286,6 +284,8 @@ function withdraw(address token, uint256 amount) public admin
 		(bool result,) = msg.sender.call{ value: amount }("");
 		require(result, LP_WE());
 	}
+
+	emit LP_Withdraw(m_events++, token, amount);
 }
 
 function withdraw0(uint256 amount, uint160 priceLimit) public admin
@@ -294,8 +294,8 @@ function withdraw0(uint256 amount, uint160 priceLimit) public admin
 
 	uint256 amount0 = TOKEN0.balanceOf(address(this));
 	if (amount <= amount0) {
-		emit LP_Withdraw0(m_events++, amount, amount, false, false, false);
 		SafeERC20.safeTransfer(TOKEN0, msg.sender, amount);
+		emit LP_Withdraw0(m_events++, amount, amount, false, false, false);
 		return;
 	}
 
@@ -319,8 +319,9 @@ function withdraw0(uint256 amount, uint160 priceLimit) public admin
 
 	(bool swap, bool limit) = _trySwap(false, amountAs1, priceLimit);
 	uint256 withdrawn = Math.min(amount, TOKEN0.balanceOf(address(this)));
-	emit LP_Withdraw0(m_events++, amount, withdrawn, burn, swap, limit);
 	SafeERC20.safeTransfer(TOKEN0, msg.sender, withdrawn);
+
+	emit LP_Withdraw0(m_events++, amount, withdrawn, burn, swap, limit);
 }
 
 function withdraw1(uint256 amount, uint160 priceLimit) public admin
@@ -329,8 +330,8 @@ function withdraw1(uint256 amount, uint160 priceLimit) public admin
 
 	uint256 amount1 = TOKEN1.balanceOf(address(this));
 	if (amount <= amount1) {
-		emit LP_Withdraw1(m_events++, amount, amount, false, false, false);
 		SafeERC20.safeTransfer(TOKEN1, msg.sender, amount);
+		emit LP_Withdraw1(m_events++, amount, amount, false, false, false);
 		return;
 	}
 
@@ -355,8 +356,9 @@ function withdraw1(uint256 amount, uint160 priceLimit) public admin
 
 	(bool swap, bool limit) = _trySwap(true, amountAs0, priceLimit);
 	uint256 withdrawn = Math.min(amount, TOKEN1.balanceOf(address(this)));
-	emit LP_Withdraw1(m_events++, amount, withdrawn, burn, swap, limit);
 	SafeERC20.safeTransfer(TOKEN1, msg.sender, withdrawn);
+
+	emit LP_Withdraw1(m_events++, amount, withdrawn, burn, swap, limit);
 }
 
 
@@ -371,23 +373,25 @@ function shouldReallocate() public view returns (bool, uint160)
 
 function reallocate(uint160 price) public operator
 {
-	emit LP_Reallocate(m_events++);
-
-	_overflow();
+	int256 norm0 = _overflow();
 	_ratelimit();
 	_burn(type(uint256).max);
 	_swap(price);
 	_recalculateTicks();
 	_mint();
+	int256 norm1 = _overflow();
+
+	emit LP_Reallocate(m_events++, norm1 - norm0);
 }
 
 function collect() public operator
 {
-	emit LP_Collect(m_events++);
-
-	_overflow();
+	int256 norm0 = _overflow();
 	_burn(0);
 	_mint();
+	int256 norm1 = _overflow();
+
+	emit LP_Collect(m_events++, norm1 - norm0);
 }
 
 
@@ -433,11 +437,15 @@ function _position() private view returns (
 	);
 }
 
-function _overflow() internal view virtual
+function _overflow() internal view virtual returns (int256)
 {
 	uint256 max = type(uint128).max / 1024;
-	(,uint256 all0, uint256 all1,,,,,,,) = state();
+	(uint256 allNorm, uint256 all0, uint256 all1,,,,,,,) = state();
 	require(all0 < max && all1 < max, LP_OV());
+
+	// Cast is safe because min(uint256, int256.max) fits in int256
+	// forge-lint: disable-next-item(unsafe-typecast)
+	return int256(Math.min(allNorm, uint256(type(int256).max)));
 }
 
 function _ratelimit() private

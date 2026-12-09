@@ -57,8 +57,9 @@ function mint() public
 	_mint();
 }
 
-function _overflow() internal view override
+function _overflow() internal view override returns (int256)
 {
+	return 0;
 }
 
 }

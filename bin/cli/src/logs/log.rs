@@ -9,7 +9,7 @@ use std::{
 };
 
 use alloy::{
-	primitives::{Address, B256, BlockHash, BlockNumber, TxHash},
+	primitives::{Address, B256, BlockHash, BlockNumber, I256, TxHash},
 	providers::transport::TransportError,
 	rpc::types::Log as RawLog,
 	sol_types::Error as DecodeError,
@@ -115,7 +115,10 @@ pub fn new(addr: Address, typ: LogType, s: &str) -> Option<Self>
 		LogType::Tornado => LogData::Tornado(data.parse().ok()?),
 		LogType::Uniswap3 => LogData::Uniswap3(data.parse().ok()?),
 		// FIXME: Do proper parsing, verificator only checks id so works fine
-		LogType::Lp3 => LogData::Lp3(Lp3 { id: None, data: Lp3Data::Reallocate }),
+		LogType::Lp3 => LogData::Lp3(Lp3 {
+			id: None,
+			data: Lp3Data::Reallocate { norm_diff: I256::ZERO },
+		}),
 	};
 
 	Some(Self {
