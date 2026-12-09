@@ -28,11 +28,11 @@ struct Ratelimit {
 }
 
 
-error LP_CP();  // Configure: invalid swap pool
-error LP_CS();  // Configure: invalid swap range
-error LP_CR();  // Configure: invalid mint range
-error LP_CT();  // Configure: invalid mint threshold
-error LP_CL();  // Configure: invalid ratelimit
+error LP_CP();  // Config: invalid swap pool
+error LP_CS();  // Config: invalid swap range
+error LP_CR();  // Config: invalid mint range
+error LP_CT();  // Config: invalid mint threshold
+error LP_CL();  // Config: invalid ratelimit
 
 error LP_KS();                              // Kill: swap failed
 error LP_WE();                              // Withdraw: ETH withdraw failed
@@ -59,10 +59,10 @@ error LP_M0(uint256 amount0, uint256 amount1);  // Mint: cannot transfer token0
 error LP_M1(uint256 amount0, uint256 amount1);  // Mint: cannot transfer token1
 
 
-event LP_ConfigureOperator(uint256 id, address operator);
-event LP_ConfigureSwap(uint256 id, address pool, uint64 range);
-event LP_ConfigureMint(uint256 id, uint64 range, uint64 threshold);
-event LP_ConfigureRatelimit(uint256 id, Ratelimit[] ratelimit);
+event LP_ConfigOperator(uint256 id, address operator);
+event LP_ConfigSwap(uint256 id, address pool, uint64 range);
+event LP_ConfigMint(uint256 id, uint64 range, uint64 threshold);
+event LP_ConfigRatelimit(uint256 id, Ratelimit[] ratelimit);
 
 event LP_Kill(
 	uint256 id,
@@ -196,16 +196,16 @@ function state() public view returns (
 // Address zero is valid - it means disable operator
 // forge-lint: disable-next-item(missing-zero-check)
 // slither-disable-next-line missing-zero-check
-function configureOperator(address operator_) public admin
+function configOperator(address operator_) public admin
 {
-	emit LP_ConfigureOperator(m_events++, operator_);
+	emit LP_ConfigOperator(m_events++, operator_);
 
 	OPERATOR = operator_;
 }
 
-function configureSwap(address pool, uint64 range) public admin
+function configSwap(address pool, uint64 range) public admin
 {
-	emit LP_ConfigureSwap(m_events++, pool, range);
+	emit LP_ConfigSwap(m_events++, pool, range);
 
 	SWAP_POOL = IUniswapV3Pool(pool);
 	require(
@@ -218,9 +218,9 @@ function configureSwap(address pool, uint64 range) public admin
 	require(SWAP_RANGE > (1 << 96), LP_CS());
 }
 
-function configureMint(uint64 range, uint64 threshold) public operator
+function configMint(uint64 range, uint64 threshold) public operator
 {
-	emit LP_ConfigureMint(m_events++, range, threshold);
+	emit LP_ConfigMint(m_events++, range, threshold);
 
 	require(range >= threshold, LP_CR());
 
@@ -236,9 +236,9 @@ function configureMint(uint64 range, uint64 threshold) public operator
 	require(MINT_THRESHOLD > 1, LP_CT());
 }
 
-function configureRatelimit(Ratelimit[] calldata ratelimit) public admin
+function configRatelimit(Ratelimit[] calldata ratelimit) public admin
 {
-	emit LP_ConfigureRatelimit(m_events++, ratelimit);
+	emit LP_ConfigRatelimit(m_events++, ratelimit);
 
 	uint256 len = ratelimit.length;
 	for (uint256 i = 1; i < len; i++) {

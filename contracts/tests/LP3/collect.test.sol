@@ -14,7 +14,7 @@ function test_collect() public
 	LP.collect();
 
 	vm.prank(ADMIN);
-	LP.configureOperator(address(0));
+	LP.configOperator(address(0));
 
 	vm.prank(OPERATOR);
 	vm.expectRevert(LP3.LP_UO.selector);
@@ -25,7 +25,7 @@ function test_collect() public
 	LP.collect();
 
 	vm.prank(ADMIN);
-	LP.configureOperator(address(1));
+	LP.configOperator(address(1));
 
 	vm.prank(OPERATOR);
 	vm.expectRevert(LP3.LP_UO.selector);

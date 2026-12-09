@@ -182,7 +182,7 @@ function testFuzz_recalculateTicks(
 
 	vm.prank(ADMIN);
 	vm.assumeNoRevert();
-	LP.configureMint(range, threshold);
+	LP.configMint(range, threshold);
 	LP.recalculateTicks();
 
 	int24 tick = TickMath.getTickAtSqrtRatio(price);

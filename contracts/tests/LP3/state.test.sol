@@ -30,7 +30,7 @@ function testFuzz_state_allNorm(
 	}
 	{
 		vm.prank(ADMIN);
-		LP.configureMint(type(uint64).max, type(uint64).max);
+		LP.configMint(type(uint64).max, type(uint64).max);
 		LP.burn(type(uint256).max);
 		LP.recalculateTicks();
 		LP.mint();

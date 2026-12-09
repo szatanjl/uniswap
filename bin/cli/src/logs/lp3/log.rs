@@ -9,10 +9,10 @@ use alloy::{
 use super::{sol::LP3::{self, Ratelimit}, super::log::Result};
 
 pub const EVENTS: &[B256] = &[
-	LP3::LP_ConfigureOperator::SIGNATURE_HASH,
-	LP3::LP_ConfigureSwap::SIGNATURE_HASH,
-	LP3::LP_ConfigureMint::SIGNATURE_HASH,
-	LP3::LP_ConfigureRatelimit::SIGNATURE_HASH,
+	LP3::LP_ConfigOperator::SIGNATURE_HASH,
+	LP3::LP_ConfigSwap::SIGNATURE_HASH,
+	LP3::LP_ConfigMint::SIGNATURE_HASH,
+	LP3::LP_ConfigRatelimit::SIGNATURE_HASH,
 
 	LP3::LP_Kill::SIGNATURE_HASH,
 	LP3::LP_Withdraw::SIGNATURE_HASH,
@@ -35,10 +35,10 @@ pub struct Log {
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum LogData {
-	ConfigureOperator { operator: Address },
-	ConfigureSwap { pool: Address, range: u64 },
-	ConfigureMint { range: u64, threshold: u64 },
-	ConfigureRatelimit { ratelimit: Vec<Ratelimit> },
+	ConfigOperator { operator: Address },
+	ConfigSwap { pool: Address, range: u64 },
+	ConfigMint { range: u64, threshold: u64 },
+	ConfigRatelimit { ratelimit: Vec<Ratelimit> },
 
 	Kill { liquidity: U256, zero_for_one: bool, price_limit: U160 },
 	Withdraw { token: Address, amount: U256 },
@@ -87,18 +87,18 @@ impl Display for LogData
 fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult
 {
 	match self {
-		Self::ConfigureOperator { operator } => {
-			write!(f, "Configure operator={}", operator)
+		Self::ConfigOperator { operator } => {
+			write!(f, "Config operator={}", operator)
 		},
-		Self::ConfigureSwap { pool, range } => {
-			write!(f, "Configure swap pool={} range={}", pool, range)
+		Self::ConfigSwap { pool, range } => {
+			write!(f, "Config swap pool={} range={}", pool, range)
 		},
-		Self::ConfigureMint { range, threshold } => {
-			write!(f, "Configure mint range={} threshold={}",
+		Self::ConfigMint { range, threshold } => {
+			write!(f, "Config mint range={} threshold={}",
 				range, threshold)
 		},
-		Self::ConfigureRatelimit { ratelimit } => {
-			write!(f, "Configure ratelimit={:?}", ratelimit)
+		Self::ConfigRatelimit { ratelimit } => {
+			write!(f, "Config ratelimit={:?}", ratelimit)
 		},
 
 		Self::Kill { liquidity, zero_for_one, price_limit } => {
@@ -162,36 +162,36 @@ impl Log
 pub fn decode(topic: B256, log: &RawLog) -> Result<Option<Self>>
 {
 	match topic {
-		LP3::LP_ConfigureOperator::SIGNATURE_HASH => {
-			let data: LP3::LP_ConfigureOperator =
+		LP3::LP_ConfigOperator::SIGNATURE_HASH => {
+			let data: LP3::LP_ConfigOperator =
 				log.log_decode_validate()?.inner.data;
-			let log = LogData::ConfigureOperator {
+			let log = LogData::ConfigOperator {
 				operator: data.operator,
 			};
 			Ok(Some(Self { id: Some(data.id), data: log }))
 		},
-		LP3::LP_ConfigureSwap::SIGNATURE_HASH => {
-			let data: LP3::LP_ConfigureSwap =
+		LP3::LP_ConfigSwap::SIGNATURE_HASH => {
+			let data: LP3::LP_ConfigSwap =
 				log.log_decode_validate()?.inner.data;
-			let log = LogData::ConfigureSwap {
+			let log = LogData::ConfigSwap {
 				pool: data.pool,
 				range: data.range,
 			};
 			Ok(Some(Self { id: Some(data.id), data: log }))
 		},
-		LP3::LP_ConfigureMint::SIGNATURE_HASH => {
-			let data: LP3::LP_ConfigureMint =
+		LP3::LP_ConfigMint::SIGNATURE_HASH => {
+			let data: LP3::LP_ConfigMint =
 				log.log_decode_validate()?.inner.data;
-			let log = LogData::ConfigureMint {
+			let log = LogData::ConfigMint {
 				range: data.range,
 				threshold: data.threshold,
 			};
 			Ok(Some(Self { id: Some(data.id), data: log }))
 		},
-		LP3::LP_ConfigureRatelimit::SIGNATURE_HASH => {
-			let data: LP3::LP_ConfigureRatelimit =
+		LP3::LP_ConfigRatelimit::SIGNATURE_HASH => {
+			let data: LP3::LP_ConfigRatelimit =
 				log.log_decode_validate()?.inner.data;
-			let log = LogData::ConfigureRatelimit {
+			let log = LogData::ConfigRatelimit {
 				ratelimit: data.ratelimit,
 			};
 			Ok(Some(Self { id: Some(data.id), data: log }))

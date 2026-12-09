@@ -24,7 +24,7 @@ function test_reallocate_permissions() public
 	LP.reallocate(1 << 96);
 
 	vm.prank(ADMIN);
-	LP.configureOperator(address(0));
+	LP.configOperator(address(0));
 
 	vm.prank(OPERATOR);
 	vm.expectRevert(LP3.LP_UO.selector);
@@ -35,7 +35,7 @@ function test_reallocate_permissions() public
 	LP.reallocate(1 << 96);
 
 	vm.prank(ADMIN);
-	LP.configureOperator(address(1));
+	LP.configOperator(address(1));
 
 	vm.prank(OPERATOR);
 	vm.expectRevert(LP3.LP_UO.selector);
@@ -53,7 +53,7 @@ function test_reallocate_ratelimit() public
 	ratelimit[0] = LP3.Ratelimit({ range: 2 minutes, count: 3 });
 	ratelimit[1] = LP3.Ratelimit({ range: 1 minutes, count: 2 });
 	vm.prank(ADMIN);
-	LP.configureRatelimit(ratelimit);
+	LP.configRatelimit(ratelimit);
 
 	vm.prank(OPERATOR);
 	LP.reallocate(price);

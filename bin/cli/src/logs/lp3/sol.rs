@@ -17,10 +17,10 @@ contract LP3
 		uint256 count;
 	}
 
-	event LP_ConfigureOperator(uint256 id, address operator);
-	event LP_ConfigureSwap(uint256 id, address pool, uint64 range);
-	event LP_ConfigureMint(uint256 id, uint64 range, uint64 threshold);
-	event LP_ConfigureRatelimit(uint256 id, Ratelimit[] ratelimit);
+	event LP_ConfigOperator(uint256 id, address operator);
+	event LP_ConfigSwap(uint256 id, address pool, uint64 range);
+	event LP_ConfigMint(uint256 id, uint64 range, uint64 threshold);
+	event LP_ConfigRatelimit(uint256 id, Ratelimit[] ratelimit);
 
 	event LP_Kill(
 		uint256 id,
