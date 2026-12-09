@@ -18,14 +18,14 @@ function testFuzz_state_allNorm(
 	_setUp(price, spacing);
 	POOL.transfer(address(LP), amount0, amount1);
 
-	(uint256 allNorm, uint256 all0, uint256 all1,,,,,,,) = LP.state();
+	(uint256 allNorm, uint256 all0, uint256 all1,,,,,,,,) = LP.state();
 	vm.assume(allNorm < POOL.maxLiquidityPerTick() * 2);
 	vm.assume(all0 > type(uint32).max);
 	vm.assume(all1 > type(uint32).max);
 
 	{
 		LP.mint();
-		(uint256 allNorm_,,,,,,,,,) = LP.state();
+		(uint256 allNorm_,,,,,,,,,,) = LP.state();
 		assertApproxEqRel(allNorm_, allNorm, 1e10);
 	}
 	{
@@ -34,7 +34,7 @@ function testFuzz_state_allNorm(
 		LP.burn(type(uint256).max);
 		LP.recalculateTicks();
 		LP.mint();
-		(uint256 allNorm_,,,,,,,,,) = LP.state();
+		(uint256 allNorm_,,,,,,,,,,) = LP.state();
 		assertApproxEqRel(allNorm_, allNorm, 1e10);
 	}
 	{
@@ -47,7 +47,7 @@ function testFuzz_state_allNorm(
 		LP.withdraw(token1, amount1_);
 		(
 			uint256 allNorm_, uint256 all0_, uint256 all1_,
-			,,uint128 liquidity,,,,
+			,,,uint128 liquidity,,,,
 		) = LP.state();
 		vm.assume(all0_ > type(uint32).max);
 		vm.assume(all1_ > type(uint32).max);

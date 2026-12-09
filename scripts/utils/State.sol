@@ -2,7 +2,7 @@
 pragma solidity ^0.8.27;
 
 import { console } from "std-ext/console.sol";
-import { IERC20, LP3, Math, TickMath } from "src/LP3.sol";
+import { IERC20, LP3, LP3Math, Math, TickMath } from "src/LP3.sol";
 import { Config, Strings } from "./Config.sol";
 
 contract State is Config
@@ -106,7 +106,7 @@ function _lp3State(string memory name) private view
 		uint256 mintThreshold = TickMath.getSqrtRatioAtTick(lp.MINT_THRESHOLD());
 		mintThreshold = Math.mulShr(mintThreshold, mintThreshold * 1_000_000, 192);
 
-		console.log(string.concat("        CONF  OP SP SR MR MT\t",
+		console.log(string.concat("        CONF   OP SP SR MR MT\t",
 			operator, " ", pool), swapRange, mintRange, mintThreshold);
 	}
 
@@ -116,23 +116,18 @@ function _lp3State(string memory name) private view
 		uint256 all1,
 		uint256 free0,
 		uint256 free1,
-		uint128 liquidity,
-		uint256 locked0,
-		uint256 locked1,
-		uint128 owed0,
-		uint128 owed1
+		uint160 price,
+		,,,,
 	) = lp.state();
 
-	console.log("        NORM \t\t", allNorm);
-	console.log("        LIQ  \t\t", liquidity);
-	console.log("        ALL  ", token0, "\t", all0);
-	console.log("        ALL  ", token1, "\t", all1);
-	console.log("        FREE ", token0, "\t", free0);
-	console.log("        FREE ", token1, "\t", free1);
-	console.log("        LOCK ", token0, "\t", locked0);
-	console.log("        LOCK ", token1, "\t", locked1);
-	console.log("        OWED ", token0, "\t", owed0);
-	console.log("        OWED ", token1, "\t", owed1);
+	uint256 freeAs0 = Math.saturatingAdd(free0, LP3Math.as0(free1, price));
+	uint256 freeAs1 = Math.saturatingAdd(LP3Math.as1(free0, price), free1);
+
+	console.log("        NORM  \t", allNorm);
+	console.log("        ALL   ", token0, "\t", all0);
+	console.log("        ALL   ", token1, "\t", all1);
+	console.log("        FREE0 ", token0, "\t", freeAs0);
+	console.log("        FREE1 ", token1, "\t", freeAs1);
 }
 
 }

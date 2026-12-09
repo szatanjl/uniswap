@@ -37,7 +37,7 @@ function testFuzz_constructor(uint160 price, int24 spacing) public
 	(
 		,,,
 		uint256 amount0,
-		uint256 amount1,
+		uint256 amount1,,
 		uint128 liquidity,
 		,,,
 	) = LP.state();
@@ -127,13 +127,13 @@ function _assertState() public view
 		,,,
 		uint256 free0,
 		uint256 free1,
+		uint160 price,
 		uint128 liquidity,
 		uint256 locked0,
 		uint256 locked1,
 		,
 	) = LP.state();
 
-	(uint160 price,,,,,,) = LP.POOL().slot0();
 	(uint160 lower, uint160 upper) = LP.m_prices();
 	(uint256 amount0, uint256 amount1) =
 		LP3Math.amounts(liquidity, price, lower, upper);

@@ -161,6 +161,7 @@ function state() public view returns (
 	uint256 all1,
 	uint256 free0,
 	uint256 free1,
+	uint160 price,
 	uint128 liquidity,
 	uint256 locked0,
 	uint256 locked1,
@@ -173,7 +174,7 @@ function state() public view returns (
 
 	(liquidity, owed0, owed1) = _position();
 
-	(uint160 price,,,,,,) = POOL.slot0();
+	(price,,,,,,) = POOL.slot0();
 	(locked0, locked1) = LP3Math.amounts(
 		liquidity,
 		price,
@@ -440,7 +441,7 @@ function _position() private view returns (
 function _overflow() internal view virtual returns (int256)
 {
 	uint256 max = type(uint128).max / 1024;
-	(uint256 allNorm, uint256 all0, uint256 all1,,,,,,,) = state();
+	(uint256 allNorm, uint256 all0, uint256 all1,,,,,,,,) = state();
 	require(all0 < max && all1 < max, LP_OV());
 
 	// Cast is safe because min(uint256, int256.max) fits in int256
