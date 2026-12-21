@@ -25,7 +25,7 @@ SCP = scp
 SSH_MACHINE =
 
 CHAIN = localhost
-WALLET = --ledger --mnemonic-indexes 0
+WALLET = --trezor --mnemonic-indexes 0 --mnemonic-indexes 1
 
 
 all:
