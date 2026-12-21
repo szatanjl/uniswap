@@ -68,19 +68,16 @@ struct State {
 impl Display for LastError
 {
 
-#[expect(
-	clippy::indexing_slicing, clippy::significant_drop_tightening,
-	reason = "False positive",
-)]
+#[expect(clippy::significant_drop_tightening, reason = "False positive")]
 fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult
 {
 	let inner = self.0.lock();
 
-	for i in inner.idx..16 {
-		writeln!(f, "{}", inner.buf[i])?;
+	for i in inner.buf.iter().skip(inner.idx) {
+		writeln!(f, "{}", i)?;
 	}
-	for i in 0..inner.idx {
-		writeln!(f, "{}", inner.buf[i])?;
+	for i in inner.buf.iter().take(inner.idx) {
+		writeln!(f, "{}", i)?;
 	}
 
 	Ok(())

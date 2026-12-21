@@ -8,7 +8,7 @@ edition = "2024"
 rust-version = "1.95"
 
 [workspace.dependencies]
-alloy = { version = "2.5", default-features = false, features = [
+alloy = { version = "2.9", default-features = false, features = [
 	"contract", "json-rpc", "provider-anvil-node",
 	"reqwest-rustls-tls", "rpc-types", "signer-local", "sol-types",
 ] }
@@ -37,10 +37,10 @@ reqwest = { version = "0.13", default-features = false, features = ["json"] }
 serde = { version = "1.0", default-features = false, features = ["derive", "std"] }
 serde_json = { version = "1.0", default-features = false }
 thiserror = { version = "2.0", default-features = false, features = ["std"] }
-tokio = { version = "1.54", default-features = false, features = [
+tokio = { version = "1.55", default-features = false, features = [
 	"macros", "rt-multi-thread", "signal", "time",
 ] }
-toml = { version = "1.1", default-features = false, features = ["parse", "serde"] }
+toml = { version = "1.2", default-features = false, features = ["parse", "serde"] }
 tower = { version = "0.5", default-features = false }
 tracing = { version = "0.1", default-features = false }
 tracing-subscriber = { version = "0.3", default-features = false, features = [

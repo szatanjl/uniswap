@@ -1,7 +1,4 @@
-#![expect(
-	clippy::arbitrary_source_item_ordering, clippy::pub_with_shorthand,
-	reason = "Macros exports",
-)]
+#![expect(clippy::pub_with_shorthand, reason = "Macros exports")]
 
 use std::{
 	fmt::Arguments,
