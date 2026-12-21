@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: UNLICENSED
 // forge-lint: disable-next-item(pragma-inconsistent)
-pragma solidity ^0.8.27;
+pragma solidity =0.8.39;
 
 import { IERC20, SafeERC20 } from "std/contracts/token/ERC20/utils/SafeERC20.sol";
 import { ReentrancyGuardTransient } from "std/contracts/utils/ReentrancyGuardTransient.sol";
