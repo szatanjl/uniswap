@@ -148,6 +148,8 @@ event Withdrawal(
 	uint256 fee
 );
 
+function denomination() external view returns (uint256);
+
 function deposit(bytes32 commitment) external payable;
 
 function withdraw(

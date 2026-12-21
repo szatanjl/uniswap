@@ -4,6 +4,7 @@ pragma solidity ^0.8.27;
 import { console } from "std-ext/console.sol";
 import { IERC20, LP3, LP3Math, Math, TickMath } from "src/LP3.sol";
 import { Config, Strings } from "./Config.sol";
+import { ITornado } from "./Tornado.sol";
 
 contract State is Config
 {
@@ -129,12 +130,5 @@ function _lp3State(string memory name) private view
 	console.log("        FREE0 ", token0, "\t", freeAs0);
 	console.log("        FREE1 ", token1, "\t", freeAs1);
 }
-
-}
-
-interface ITornado
-{
-
-function denomination() external view returns (uint256);
 
 }
