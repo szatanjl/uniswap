@@ -1,3 +1,5 @@
+[attr]binary -text -diff -merge -delta
+
 /bin/lib-tornado/src/generated.rs    binary
 /bin/cli/utests/tornado/generated/*  binary
 /scripts/tornado/circuit.json        binary

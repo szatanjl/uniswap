@@ -11,7 +11,7 @@ contract Config is Script
 bytes32 constant _INIT_CODE_HASH_UNISWAP3 =
 	0xe34f199b19b2b4f47f68442619d555527d244f78a3297ea89325f843f87b8b54;
 bytes32 constant _INIT_CODE_HASH_LP3 =
-	0xefe4ff9789bb65aad309d11d5e299ae0436270a3a4b4c5b2b2ecd7cf5cadd854;
+	0x82b61534bb0b615f98105a546e4c22569bac03c49b1ca79222c03ab158e0ecad;
 
 // forge-lint: disable-next-item(unsafe-cheatcode)
 // slither-disable-next-line constable-states

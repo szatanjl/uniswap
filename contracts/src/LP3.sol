@@ -443,6 +443,7 @@ function _overflow() internal view virtual returns (uint256)
 	uint256 max = type(uint128).max / 1024;
 	(uint256 allNorm, uint256 all0, uint256 all1,,,,,,,,) = state();
 	require(all0 < max && all1 < max, LP_OV());
+
 	return allNorm;
 }
 
@@ -670,6 +671,7 @@ function uniswapV3SwapCallback(
 			SafeERC20.trySafeTransfer(TOKEN1, msg.sender, amount1_),
 			LP_S1(amount0, amount1)
 		);
+	} else {
 	}
 }
 
