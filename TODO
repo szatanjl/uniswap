@@ -1,0 +1,22 @@
+[ ] test how much it costs to reallocate,
+    move between threshold and range and reallocate,
+    and then move back and reallocate
+[ ] make scan: Uniswap subgraph API to get list of all pools
+    per TVL/fees/APY and historical data
+[ ] make config: tool to decide on swap and mint configuration
+[ ] estimate how long operator has gas
+
+[ ] main: factor out cli.rs
+[ ] main: add cleanup to commands so double ^C works, and we can avoid using Drop,
+    and we can verify when Download/VerWriter finishes
+[ ] log: Turn off ANSI escape codes if stderr is not tty
+[ ] log: Add flag to turn off "magic" and change to simple eprintln!()
+[ ] fs: Add wrappers around File, rename, etc to simplify error handling
+[ ] fs: read_dir_recursive - ignore hidden dirs
+[ ] path: Match filenames by prefix not by full name (this way we can match by type as well)
+[ ] Verify::verify_part() - add search to find exact block that fails
+[ ] `uniswap check` should also check markers but it is impossible
+    right now because Reader skips over markers
+[ ] Add tests for download::download_chunk() + Download::download()
+    I already had two bugs there that caused logs duplication
+[ ] simulate
